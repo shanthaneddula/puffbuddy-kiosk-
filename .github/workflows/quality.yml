@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ui/no-scroll-kiosk-shell
+      - feat/**
     paths:
       - package.json
       - package-lock.json
