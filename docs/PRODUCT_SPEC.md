@@ -88,3 +88,19 @@ Client PIN is a convenience gate, not secure authentication.
 Fits 100dvh landscape with no vertical scroll; portrait shows only
 rotate guard; touch targets arm's-length usable; 45s reset verified;
 typecheck/lint/build pass; owner iPad review of preview.
+
+## Product details table (Reddy, 2026-12-13)
+
+Source: Reddy's Google AI Mode session 2026-12-13 (share.google/aimode/0CuidnYGDEavX9rCS), adopted as the product-details reference. UI benchmark remains the Apple website (chapter strip, lineup cards, split accordion + image stage) per docs/IMG_0123.jpg.
+
+Fields per SKU: brand, series, flavor_name, format (one_piece/pod_kit/pod_refill/hookah_head), draw_style (MTL/DTL/MTL-DTL), nicotine_pct + nicotine_mg_ml (pct x10), liquid_ml, battery_mah, coil_ohm, max_puffs, flavor_family (Fruit, Candy/Sour, Mint/Menthol, Slush/Beverage, Dessert/Cereal/Cream, Tobacco, Shisha/Herbal, Clear), secondary_note, cooling_level 0-3, cooling_type (none/ws23/mint_menthol/mixed), sweetness_level 0-3, sourness_level 0-3, profile_source (official_brand/review_consensus/name_rule/staff_override), in_stock, shelf_slot, price (future), is_active, images.
+
+Meters are 0-3 (supersedes earlier 1-5). Populate profiles: official brand guides first, keyword rules on flavour names second, manual overrides for slang/shisha names, profile_source flag on every row; drafts never presented as official.
+
+Tabs derive from data: DTL Hookah (draw DTL or MTL/DTL), 0%, 2%, 5%. Hookah strengths: Olit 0.35%, Starbuzz 0.6%.
+
+Detail view: three panels - Flavor & Cooling / Nicotine & Tank / Shelf & Notice - fixed no-scroll frame.
+
+Price and in-stock display are FUTURE: fields exist, admin show/hide toggles control customer visibility (default hidden). Shelf slot rides the same toggle family.
+
+Specs from AI/retailer sources must be verified against manufacturer/wholesaler data before display; known inconsistencies (Olit Hookalit 40K battery, Mega puff count) flagged, never shown unverified.
