@@ -2,14 +2,14 @@
 
 ## 1. Current technology baseline
 
-- Next.js App Router
-- React
+- Next.js App Router — 15.5.29 (exactly pinned)
+- React and React DOM — 19.3.1 (exactly pinned)
 - TypeScript with strict mode
 - Tailwind CSS
 - Lucide React icons
 - npm package manager
 
-The exact resolved dependency versions are not yet locked. A committed lockfile and patched Next.js version are required before deployment.
+Other direct dependencies retain compatible semver ranges; the generated npm lockfile will record the exact resolved tree. ESLint and the matching Next.js lint configuration are included. The feature-branch GitHub Actions workflow generates/commits the lockfile and runs audit, typecheck, lint, and build checks.
 
 ## 2. Route boundaries
 
@@ -33,6 +33,8 @@ components/
     KioskExperience.tsx
 config/
   brand.ts
+.eslintrc.json
+.github/workflows/quality.yml
 ```
 
 - `app/layout.tsx`: document metadata, viewport configuration, fonts, and global CSS.
