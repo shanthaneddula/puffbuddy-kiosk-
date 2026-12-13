@@ -1,74 +1,36 @@
 # Puffbuddy Kiosk — Decision Log
 
-## D-001 — iPad 7 is the primary hardware target
+- **D-001 Hardware:** iPad 7 (MW742LL/A), landscape only. Accepted.
+- **D-002 Viewport:** customer views fit 100dvh, no vertical scroll,
+  safe-area support. Accepted.
+- **D-003 Routes:** kiosk isolated under `/kiosk`; root redirects
+  there; never interfere with business-card routes. Accepted.
+- **D-004 No e-commerce:** no accounts, profiles, payment checkout.
+  Accepted (owner spec).
+- **D-005 Brand config:** name/title, idle timeout, kiosk path in
+  `config/brand.ts`. Accepted.
+- **D-006 Idle reset:** 45 seconds, clears session to Layer 0. Accepted.
+- **D-007 Product scope (owner, 2026-12-13):** disposable-vape catalog
+  kiosk — chapter strip, filters, 3-card carousel, compare 2-4,
+  counter selection, QR handoff, request-item, admin stock toggles.
+  Supersedes earlier shell-only/neutral-informational boundary
+  written during initial scaffolding. Owner states the business
+  operates in legal compliance; 21+ gate is part of the design.
+- **D-008 Deployment (owner, 2026-12-13):** repo
+  `shanthaneddula/puffbuddy-kiosk-` linked to existing Vercel project
+  `puffbuddy-kiosk-new`; landscape-shell build kept as production at
+  https://puffbuddy-kiosk-new.vercel.app. Milestone previews for
+  owner review; merges/promotion on owner approval.
+- **D-009 Dependencies:** deliberate pinned versions, reproducible
+  `npm ci`, no blind force upgrades. Accepted.
+- **D-010 Performance:** lightweight for A10 Fusion — local state,
+  CSS transitions, minimal dependencies. Accepted.
+- **D-011 Landscape lock:** manifest requests landscape; guaranteed
+  lock needs managed-device/Single App Mode. Accepted.
 
-**Status:** Accepted
-
-Target Apple iPad (7th generation), model MW742LL/A, with landscape as the only supported kiosk orientation.
-
-## D-002 — Kiosk screens are viewport-contained
-
-**Status:** Accepted
-
-Kiosk screens fit the available viewport and avoid vertical document scrolling. Use viewport-relative sizing and safe-area support.
-
-## D-003 — Kiosk route is isolated
-
-**Status:** Accepted
-
-The customer-facing shell lives under `/kiosk`; the root route redirects there.
-
-## D-004 — No e-commerce checkout
-
-**Status:** Accepted
-
-No customer accounts, profiles, payment checkout, or direct-to-consumer purchase flow.
-
-## D-005 — Brand configuration is centralized
-
-**Status:** Accepted
-
-Brand-level values such as display name, idle timeout, and kiosk path belong in `config/brand.ts`.
-
-## D-006 — Idle reset target is 45 seconds
-
-**Status:** Accepted for current prototype
-
-The shell uses a 45-second inactivity reset. Reset should clear transient session state.
-
-## D-007 — Current age gate is not production verification
-
-**Status:** Accepted limitation / production blocker
-
-The current button is a prototype self-attestation. It does not verify identity or legal age.
-
-## D-008 — Preserve existing Vercel projects and production domains
-
-**Status:** Accepted
-
-The new repository is evaluated independently. Do not overwrite or promote over unrelated projects without explicit approval.
-
-## D-009 — Resolve dependency security before deployment
-
-**Status:** Accepted
-
-Use a deliberate patched-version selection and reproducible dependency install.
-
-## D-010 — Keep implementation lightweight for A10 Fusion
-
-**Status:** Accepted
-
-Prefer local state, small components, CSS transitions, and minimal dependencies.
-
-## D-011 — Landscape-only kiosk
-
-**Status:** Accepted — December 13, 2026
-
-Landscape is the sole supported kiosk orientation. Portrait view displays a rotate-device guard. The PWA manifest requests landscape, but managed-device configuration is required for a guaranteed hardware-level lock.
-
-## Open decisions
-
-- Which age-verification process satisfies the actual retail jurisdiction and workflow?
-- What general informational kiosk functions are appropriate for this project?
-- What staff authentication and persistence are required for any future admin interface?
-- Which separate Vercel project, domain, and deployment workflow will be used?
+## Open decisions (owner)
+- Taste ratings: approve/correct draft sweetness/coolness + flavorType.
+- Detail-stage imagery: 1 photo with treatments vs sourcing 3 angles.
+- Admin persistence: on-device only vs sync (Supabase) phase.
+- Attract screen media: ambient video loop vs calm motion canvas.
+- Final brand/title (config rename point ready).

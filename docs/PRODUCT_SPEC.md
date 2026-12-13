@@ -2,49 +2,89 @@
 
 ## 1. Product summary
 
-Puffbuddy is an iPad-first, in-store kiosk shell. The current implementation milestone is limited to orientation handling, viewport containment, and the supplied visual-reference direction.
+Owner's smoke-shop iPad kiosk MVP (working name: Puffbuddy). A
+landscape-only, no-scroll, touch-first in-store experience that helps
+customers explore the shop's disposable-vape catalog, compare options,
+and hand a selection to staff. UI/UX and operability first: visual
+craft, touch ergonomics at arm's length, effortless operation.
+The owner states the business operates in legal compliance; the 21+
+gate is part of the design.
 
-## 2. Primary device and operating context
+## 2. Device and operating context
 
-- Primary device: Apple iPad (7th generation), model MW742LL/A.
-- Display: 10.2-inch, 4:3 Retina panel; native resolution 2160 × 1620.
-- Operating orientation: **landscape only**.
-- Portrait orientation: show a full-screen rotate-device instruction; do not render the kiosk experience.
-- Interaction: touch-first, used at arm's length in a retail environment.
-- Browser viewport dimensions may differ from native panel dimensions; layout must respond to the viewport rather than hard-code native pixels.
+- iPad 7th generation (MW742LL/A), 10.2-inch 4:3 Retina, landscape only.
+- Portrait: full-screen rotate-device instruction; kiosk not rendered.
+- Touch-first, arm's length, retail environment. Layout responds to
+  viewport, never hard-coded native pixels.
 
-## 3. Experience principles
+## 3. Scope
 
-1. Viewport-first: kiosk screens fit the available viewport without vertical page scrolling.
-2. Touch-first: generous targets, clear affordances, and no hover-only essential actions.
-3. Reliable on older hardware: avoid unnecessary rendering work, heavy blur, large animation loops, and oversized assets.
-4. Premium and calm: use the supplied Apple website screenshots as visual inspiration for restrained typography, neutral surfaces, rounded editorial cards, and horizontal rails.
-5. Landscape-only: a portrait viewport displays a rotate-device screen.
+Disposable vapes only (MVP): Geek Bar, Lost Mary, Foger, Fifty Bar,
+0% Zero Nicotine, 2% Low Nicotine, Fifty Bar Nixodine, Hookah DTL
+(Starbuzz, Olit 100K, Olit 60K). No user accounts, login/profiles,
+payment/checkout.
 
-## 4. Current implementation scope
+## 4. Layered architecture
 
-- Isolated `/kiosk` route.
-- Full-viewport shell and safe-area support.
-- Portrait orientation guard.
-- PWA manifest with requested landscape orientation.
-- Prototype age-attestation flow, explicitly not identity or legal age verification.
-- Centralized brand configuration and inactivity-reset foundation.
+- **Data layer:** catalog items (brand, model, flavor, flavorType,
+  strength/formula, puffCount modes, battery/coil specs, sweetness
+  1-5, coolness/ice 1-5, taste profile, product images, `is_active`
+  stock flag) + `unmet_requests` store. Never fabricate specs, prices,
+  or stock; draft taste ratings are marked drafts for owner review.
+- **State/logic layer:** instant client-side filtering, 2-4 item
+  comparison selection, counter selection list, 45-second inactivity
+  timer clearing session state back to Layer 0.
+- **UI view layer:** 100dvh no-scroll views, app-style transitions.
 
-## 5. Explicit implementation boundary
+### Layer 0 — Idle attract + 21+ gate
+Full-bleed muted ambient loop or calm motion canvas (hardware/flavor
+moods), floating frosted-glass "21+ Tap to Explore" pill, discreet
+lock icon top-right for `/admin`. Tap opens/confirms the 21+ gate.
 
-The current code milestone does not implement a nicotine product catalog, product-selection recommendations, comparison, purchase handoff, or checkout. Keep future work within neutral, non-promotional informational or general kiosk-shell functionality.
+### Layer 1 — Catalog deck (100dvh)
+Top chapter strip (Apple iPad/Watch style): All, Geek Bar, Lost Mary,
+Foger, Fifty Bar, 0% / 2%, Nixodine, Hookah DTL; persistent Start
+Over, search trigger, Request Item. Filter pills: Strength/Formula
+(All, 5%, 2%, 0%, Nixodine, Hookah DTL) and Flavor Vibe (All, Fruity,
+Mint & Ice, Sweet/Candy, Dessert/Bakery, Sour). 3-card horizontal
+carousel (arrows, swipe, dots): product visual, brand & model, flavor,
+puff count, Sweetness 1-5 and Coolness/Ice 1-5 meters, taste note,
++ Compare, View details.
 
-## 6. Content and compliance guardrails
+### Layer 2 — Floating action dock
+Sticky bottom dock: Compare (2-4) active at 2-4 selected;
+Selected for Counter (N).
 
-- The current age prompt is self-attestation only, not verified age.
-- Production use requires a process reviewed for the actual business location and applicable law.
-- Do not make health, safety, cessation, therapeutic, or legal claims.
-- Do not fabricate product attributes, stock, or legal status.
+### Layer 3 — Detail stage and overlays (100dvh)
+Split product detail: left 3-4 single-open accordion tiles
+(1 Taste Profile & meters; 2 Puffs, Modes & Hardware;
+3 Strength/Formula & Nixodine vs traditional nicotine, for Nixodine;
+4 Store Availability & Similar Picks — out-of-stock badge + 3 similar
+in-stock flavors). Right: animated image stage cross-fading/scaling
+per tile. Select for Counter, Back.
+Comparison matrix overlay: 2-4 columns (visual/model, taste note,
+sweetness, coolness, puffs, strength/formula, Pick This One).
+Counter handoff / QR overlay: high-contrast "Show to Staff", client
+QR (`qrcode.react`) encoding selected item IDs into a mobile wishlist
+URL under the kiosk route space; Request a Product modal.
 
-## 7. Current acceptance criteria
+### Layer 4 — `/admin`
+PIN-protected shopkeeper view: 1-tap In Stock / Out of Stock toggles
+(`is_active`) grouped Brand -> Model; submitted product requests list.
+Client PIN is a convenience gate, not secure authentication.
 
-- Works on the target iPad in landscape without vertical page scrolling.
-- Portrait viewport shows only the rotate-device screen.
-- Main controls remain usable by touch and have visible focus states.
-- No unsupported claim that the manifest guarantees device-level orientation locking.
-- Physical iPad Safari/touch testing remains a release requirement.
+## 5. Guardrails
+
+- Brand/title in one config object; kiosk routes isolated under
+  `/kiosk`, never interfering with business-card routes.
+- One focused branch per milestone; owner approves scope, merges,
+  production promotion. Preview deploy per milestone.
+- Lightweight for A10 Fusion; reduced-motion respected.
+- Manifest requests landscape; device-level lock needs managed-device
+  or Single App Mode configuration.
+
+## 6. Acceptance criteria (per milestone)
+
+Fits 100dvh landscape with no vertical scroll; portrait shows only
+rotate guard; touch targets arm's-length usable; 45s reset verified;
+typecheck/lint/build pass; owner iPad review of preview.

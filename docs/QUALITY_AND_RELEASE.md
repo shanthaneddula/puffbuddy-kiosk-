@@ -1,52 +1,31 @@
-# Puffbuddy Kiosk — Quality, Security, and Release Checklist
+# Puffbuddy Kiosk — Quality and Release Checklist
 
-## 1. Current verification status
+## Current status
+Shell live in production (owner-approved 2026-12-13) at
+https://puffbuddy-kiosk-new.vercel.app from
+`feat/landscape-only-kiosk-shell` (49ded96). Physical iPad 7 test by
+owner pending. Catalog layers are roadmap milestones.
 
-- Kiosk shell source exists on `ui/no-scroll-kiosk-shell`.
-- This feature branch adds a landscape-only presentation and PWA orientation request.
-- Physical iPad 7 Safari/touch testing has not yet been performed.
-- The age interaction remains self-attestation only; it is not production age verification.
-- No deployment is authorized or performed by this change.
+## Code gate (every milestone)
+TypeScript strict, no unexplained `any`; no secrets in source/bundle/
+logs; timers/listeners cleaned up; accessible names + focus states;
+reduced-motion respected; `npm ci`, audit reviewed, typecheck, lint,
+production build pass. No `npm audit fix --force`.
 
-## 2. Dependency and supply-chain gate
+## Device/layout gate (physical iPad 7, Safari)
+Landscape fits 100dvh, no vertical scroll or clipped controls;
+portrait shows only rotate guard; arm's-length touch targets;
+safe-area/browser chrome; refresh, sleep/wake, 45s idle reset;
+manifest orientation behavior on target iPadOS. Manifest request is
+not a guaranteed hardware lock — managed-device/Single App Mode for
+enforcement.
 
-Before deployment, review current advisories, pin patched versions intentionally, use `npm ci`, run `npm audit`, typecheck, lint, and production build. Avoid blind force upgrades.
+## Data gate
+No fabricated specs, prices, stock, or ratings presented as fact;
+draft taste ratings marked until owner-approved; out-of-stock state
+honest in UI; similar-picks only from in-stock items.
 
-## 3. Code quality gate
-
-- TypeScript strict mode remains enabled.
-- No unexplained `any` types.
-- No secrets in source, client bundles, commits, or logs.
-- Timers and event listeners are cleaned up.
-- Interactive controls have accessible names and focus indicators.
-- Reduced-motion preferences are respected.
-
-## 4. Device and layout gate
-
-Test on physical iPad 7 (MW742LL/A), preferably in current supported Safari:
-
-- Landscape layout at the actual browser viewport.
-- Portrait viewport displays only the rotate-device guard.
-- No vertical document scroll or clipped primary controls.
-- Touch targets usable at arm's length.
-- Safe-area insets and browser chrome.
-- Refresh, sleep/wake, and idle-reset behavior.
-- Confirm whether the installed web-app manifest orientation is honored by the target iPadOS version.
-
-A web manifest orientation request is not a guaranteed hardware orientation lock. For a managed retail device, configure orientation restriction through the kiosk/MDM or Single App Mode environment.
-
-## 5. Age and product-content gate
-
-The current age interaction is prototype self-attestation only. Before any real retail use, determine applicable age-verification obligations and have the selected process reviewed. Do not publish unsupported health, safety, cessation, therapeutic, or legal claims.
-
-## 6. Release gate
-
-- [ ] Dependency audit reviewed.
-- [ ] Typecheck passes.
-- [ ] Lint passes.
-- [ ] Production build passes.
-- [ ] Physical iPad 7 landscape test passes.
-- [ ] Portrait guard tested.
-- [ ] Age-verification requirements addressed.
-- [ ] Preview deployment reviewed and explicitly approved.
-- [ ] Production deployment explicitly authorized.
+## Release gate
+Milestone branch -> preview deployment -> owner iPad review ->
+owner-approved merge -> production promotion. Rollback = redeploy
+previous production deployment in Vercel.

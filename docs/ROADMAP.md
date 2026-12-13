@@ -1,50 +1,44 @@
 # Puffbuddy Kiosk — Roadmap
 
-Status labels: **Done**, **In progress**, **Planned**, **Blocked**, **Needs verification**.
+Status: **Done**, **In progress**, **Planned**, **Blocked**,
+**Needs verification**. One branch per milestone; preview deploy +
+owner iPad review before merge; owner approves production promotion.
 
-## Milestone 0 — Repository and kiosk foundation
+## Milestone 0 — Foundation shell
+Status: **Done (device verification pending)** — branch
+`feat/landscape-only-kiosk-shell`, live at
+https://puffbuddy-kiosk-new.vercel.app (owner-approved production
+2026-12-13). Repo linked to Vercel project `puffbuddy-kiosk-new`.
+- [x] Next.js + TypeScript + Tailwind foundation, isolated `/kiosk`.
+- [x] Idle, 21+ attestation, welcome states; 100dvh viewport lock,
+      safe-area, portrait rotate guard, PWA landscape manifest.
+- [x] Brand config + 45s idle-reset foundation.
+- [ ] Physical iPad 7 landscape/portrait/touch test by owner.
 
-Status: **In progress — shell and orientation guard implemented; physical-device verification pending**
+## Milestone 1 — Catalog deck (Layers 0-2)
+Branch: `ui/no-scroll-kiosk-shell`. Data layer from owner catalog
+(disposables; flavorType + draft sweetness/coolness for owner review),
+chapter strip, filter pills, 3-card carousel, search, Request Item,
+Start Over, floating dock (Compare / Selected for Counter).
+Acceptance: 100dvh no-scroll, arm's-length targets, instant filters.
 
-- [x] Create private repository and preserve `main`.
-- [x] Establish `ui/no-scroll-kiosk-shell` feature branch.
-- [x] Add Next.js App Router + TypeScript foundation.
-- [x] Add isolated `/kiosk` route and root redirect.
-- [x] Add initial idle, age-attestation, and welcome states.
-- [x] Add viewport lock and safe-area support.
-- [x] Add centralized brand configuration and inactivity-reset foundation.
-- [x] Add portrait rotate-device guard.
-- [x] Add PWA manifest requesting landscape orientation.
-- [ ] Test layout and touch interactions on physical iPad 7.
-- [ ] Configure managed-device orientation lock if hardware enforcement is required.
-- [ ] Review age-verification requirements for the business jurisdiction.
+## Milestone 2 — Product detail stage (Layer 3a)
+Branch: `feat/product-animated-accordion`. Split single-open
+accordion (taste/meters, puffs/hardware, Nixodine comparison,
+availability/similar picks) + animated image stage, Select for
+Counter, Back.
 
-## Milestone 1 — Kiosk information architecture
+## Milestone 3 — Compare + QR handoff (Layer 3b)
+Branch: `feat/compare-and-qr-handoff`. Comparison matrix (2-4),
+counter "Show to Staff" screen, QR wishlist URL, request-a-product
+modal + `unmet_requests`.
 
-Status: **Not started**
-
-Define permitted neutral informational scope and content governance before adding further customer-facing screens.
-
-## Milestone 2 — Staff and operational tools
-
-Status: **Not started**
-
-Define authentication, data ownership, and persistence boundaries before implementing staff-only functionality.
-
-## Milestone 3 — Production readiness
-
-Status: **Blocked pending device, age-verification, and security decisions**
-
-- [ ] Review dependency patch status and lockfile.
-- [ ] Pass clean production build and security audit.
-- [ ] Test Safari behavior on physical iPad 7.
-- [ ] Test long-running kiosk and idle reset behavior.
-- [ ] Confirm recovery after refresh, sleep/wake, and network loss.
-- [ ] Confirm admin access and data handling boundaries if added.
-- [ ] Confirm separate Vercel project, environment, and domain with explicit owner approval.
-- [ ] Deploy to a separate preview/project before any production cutover.
-- [ ] Obtain explicit approval before merging to `main` or promoting production.
+## Milestone 4 — Admin stock toggles (Layer 4)
+Branch: `feat/admin-stock-toggle`. PIN gate, In/Out-of-stock toggles
+by Brand -> Model, requests list, on-device persistence (sync phase
+later on owner's word).
 
 ## Definition of done
-
-A milestone is complete only when its acceptance criteria are implemented, relevant checks pass, responsive states are tested, documentation is updated, and the work is committed on its intended feature branch.
+Acceptance criteria implemented; typecheck/lint/build/audit pass;
+responsive states tested; docs updated; committed on milestone branch;
+preview link reviewed by owner on iPad.

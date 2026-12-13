@@ -1,70 +1,52 @@
 # Puffbuddy Kiosk — Architecture
 
-## 1. Current technology baseline
+## 1. Technology baseline
 
-- Next.js App Router — 15.5.29 (exactly pinned)
-- React and React DOM — 19.3.1 (exactly pinned)
-- TypeScript with strict mode
-- Tailwind CSS
-- Lucide React icons
-- npm package manager
+Next.js App Router 15.5.29 (pinned), React/React DOM 19.3.1 (pinned),
+TypeScript strict, Tailwind CSS, Lucide React icons, npm.
+Planned addition when its milestone lands: `qrcode.react` (QR handoff).
 
 ## 2. Route boundaries
 
-- `/`: redirects to `/kiosk`.
-- `/kiosk`: kiosk shell.
-- `/manifest.webmanifest`: generated from `app/manifest.ts`, requests standalone display and landscape orientation.
+- `/` redirects to `/kiosk`. `/kiosk`: customer experience.
+- Planned: `/kiosk/wishlist` (QR target), `/admin` (shopkeeper).
+- `/manifest.webmanifest` from `app/manifest.ts` (standalone, landscape).
+- Kiosk routes isolated from business-card routes on the same domain.
 
-Keep kiosk routes isolated from unrelated routes.
+## 3. Layered structure
 
-## 3. Current source layout
+- **Data:** `data/` catalog (typed items: brand, model, flavor,
+  flavorType, strength/formula, puffCount modes, battery/coil specs,
+  sweetness 1-5, coolness 1-5, taste profile, images, `is_active`)
+  + `unmet_requests`. Source catalog derives from the owner's
+  inventory catalog; taste ratings start as marked drafts.
+- **State/logic:** client filtering, compare selection (2-4), counter
+  list, 45s inactivity reset to Layer 0. State local to its feature.
+- **UI:** 100dvh no-scroll views (Layers 0-3), floating dock, overlays.
+- `config/brand.ts`: brand name/title, age minimum, idle timeout,
+  kiosk path — single rename point.
+- `components/kiosk/`: kiosk components. `app/globals.css`: viewport
+  lock, safe-area, orientation presentation.
 
-```text
-app/
-  globals.css
-  layout.tsx
-  manifest.ts
-  page.tsx
-  kiosk/
-    page.tsx
-components/
-  kiosk/
-    KioskExperience.tsx
-config/
-  brand.ts
-docs/
-  IMG_0123.jpg
-```
+## 4. Orientation and viewport
 
-- `app/manifest.ts`: PWA metadata, including requested landscape orientation.
-- `components/kiosk/KioskExperience.tsx`: prototype state flow and portrait orientation guard.
-- `app/globals.css`: viewport lock, safe-area rules, and orientation-specific presentation.
-- `config/brand.ts`: centralized brand and idle-timeout settings.
+Landscape only; portrait CSS hides kiosk, shows rotate-device screen.
+Manifest requests `orientation: "landscape"`; guaranteed hardware
+lock needs managed-device/MDM or Single App Mode. `100dvh` with
+fallback, safe-area insets, locked page overflow, no hover-only
+interactions, reduced-motion respected.
 
-## 4. Orientation behavior
+## 5. Performance (A10 Fusion)
 
-- Landscape is the only supported kiosk orientation.
-- In portrait, CSS hides the kiosk and presents a full-viewport rotate-device screen.
-- The web app manifest requests `orientation: "landscape"`.
-- A web manifest cannot guarantee a device-level lock in every iPadOS browser context. Use managed-device kiosk/MDM or Single App Mode settings for an enforced physical orientation lock.
+Small component trees, local state, CSS transform/opacity transitions,
+minimal dependencies, sized images, ambient media kept light
+(low-bitrate muted loop or stills), sparing backdrop blur, no polling
+or unnecessary timers; timer/listener cleanup.
 
-## 5. Styling and viewport rules
+## 6. Persistence and security boundaries
 
-- Use viewport-relative layout, including `100dvh` with a fallback.
-- Respect iPad safe-area insets.
-- Lock page-level overflow.
-- Test actual Safari viewport behavior on the target device.
-- Do not rely on hover for core interactions.
-- Keep motion optional and respect reduced-motion preferences.
-
-## 6. Performance rules
-
-The target device uses an A10 Fusion chip. Favor small component trees, local state, CSS transitions, appropriately sized assets, minimal dependencies, and no unnecessary animation loops.
-
-## 7. Security and compliance boundaries
-
-- The age interaction is self-attestation only.
-- A client-only PIN is not secure authentication.
-- Do not store secrets in client code.
-- Production age verification requires a legally appropriate process.
-- The current implementation does not include product recommendations, purchase handoff, or checkout.
+MVP admin stock toggles + requests persist on-device (localStorage)
+unless owner chooses sync (e.g. existing Supabase base) in a later
+phase — state the choice in DECISIONS when made. Client PIN is a
+convenience gate, not secure authentication. No secrets in client
+code. No accounts or checkout.
