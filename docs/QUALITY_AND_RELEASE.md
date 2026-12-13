@@ -2,16 +2,24 @@
 
 ## 1. Current verification status
 
-As of the documentation commit:
-
 - The kiosk shell source exists on `ui/no-scroll-kiosk-shell`.
-- No independent clean install/build has been completed as part of this audit.
-- No lockfile is committed.
-- The declared Next.js dependency is a semver range (`^15.1.6`), not a verified patched resolution.
+- Next.js is pinned to **15.5.29**; React and React DOM are pinned to **19.3.1**.
+- PostCSS is pinned to **8.5.23** and globally overridden across the dependency tree.
+- ESLint is pinned to **9.39.5** with the Next.js 15.5.29 configuration.
+- `package-lock.json` is committed and matches `package.json`.
+- Latest GitHub Actions verification run **passed**:
+  - `npm ci` — passed.
+  - `npm audit --audit-level=high` — **0 vulnerabilities**.
+  - TypeScript — passed.
+  - ESLint — passed.
+  - Optimized production build — passed.
+- The lint command emits a non-blocking ESLint 9 legacy-config deprecation warning. Migrate to flat config when moving to a compatible Next.js/config version.
+- The build emits a non-blocking Tailwind warning because the current shell uses bespoke CSS classes rather than Tailwind utility classes.
+- Physical iPad 7 Safari/touch testing has not yet been performed.
+- The current age interaction is self-attestation only; it is not production age verification.
 - No deployment of this repository has been authorized or performed.
-- The current age interaction is self-attestation only.
 
-Do not report these checks as passed until they have actually been run.
+Recheck official Next.js security advisories after the announced December 15, 2026 security release before deployment.
 
 ## 2. Dependency and supply-chain gate
 
