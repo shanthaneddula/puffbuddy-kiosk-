@@ -76,6 +76,10 @@ Build Puffbuddy: a premium, touch-first, in-store product-discovery kiosk for a 
 
 ## Current verified baseline
 
-The current feature branch contains an initial kiosk shell with `idle`, `age-check`, and `welcome` states. The product catalog, product detail, comparison, counter handoff, and admin tools are not yet implemented. The branch has not yet been independently built and dependency-audited in this environment. The package manifest has a Next.js 15.x range and no committed lockfile; resolve and verify the exact patched dependency set before deployment.
+The feature branch contains the initial kiosk shell with `idle`, `age-check`, and `welcome` states. The product catalog, product detail, comparison, counter handoff, and admin tools are not yet implemented.
+
+Dependency baseline is pinned to Next.js 15.5.29, React/React DOM 19.3.1, and PostCSS 8.5.23. The npm lockfile is committed. GitHub Actions on this feature branch has successfully completed `npm ci`, dependency audit (zero vulnerabilities), TypeScript, ESLint, and optimized production build.
+
+The production build has been verified in CI, but physical iPad 7 Safari/touch testing has not been performed. The current age interaction remains self-attestation only and is not production age verification. Recheck official Next.js advisories after the announced December 15, 2026 security release.
 
 When uncertain, ask one focused question rather than making a consequential assumption.
