@@ -12,7 +12,7 @@ export interface Sku {
   sweetness_level: 0|1|2|3; sourness_level: 0|1|2|3;
   profile_source: "official_brand"|"review_consensus"|"name_rule"|"staff_override";
   in_stock: boolean; shelf_slot: string|null; price: number|null; is_active: boolean;
-  formula?: "nicotine"|"nixodine";
+  formula?: "nicotine"|"nixodine"; image_url?: string;
 }
 type Seed = [string,string,string,number,number|null,FlavorFamily,string,0|1|2|3,Sku["cooling_type"],0|1|2|3,0|1|2|3,Partial<Sku>?];
 const s = (a: Seed): Sku => ({
@@ -25,8 +25,8 @@ const s = (a: Seed): Sku => ({
   ...(a[11]??{}),
 });
 export const catalog: Sku[] = [
-  s(["Geek Bar","Pulse","Blue Razz Ice",5,15000,"Fruit","blue raspberry",2,"ws23",2,1]),
-  s(["Geek Bar","Pulse","Miami Mint",5,15000,"Mint/Menthol","spearmint citrus",3,"mint_menthol",1,0]),
+  s(["Geek Bar","Pulse","Blue Razz Ice",5,15000,"Fruit","blue raspberry",2,"ws23",2,1,{image_url:"https://oss.geekbar.com/products/meloso-ultra/3/Blue%20Razz%20Ice.png"}]),
+  s(["Geek Bar","Pulse","Miami Mint",5,15000,"Mint/Menthol","spearmint citrus",3,"mint_menthol",1,0,{image_url:"https://oss.geekbar.com/products/meloso-ultra/3/Miami%20Mint.png"}]),
   s(["Geek Bar","Pulse X","Berry Bliss",5,25000,"Fruit","mixed berry",1,"ws23",3,0]),
   s(["Geek Bar","Pulse X Zero","Miami Mint",0,25000,"Mint/Menthol","spearmint citrus",3,"mint_menthol",1,0]),
   s(["Geek Bar","Pulse Zero","Blue Razz Ice",0,15000,"Fruit","blue raspberry",2,"ws23",2,1]),
