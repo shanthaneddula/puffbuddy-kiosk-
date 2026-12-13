@@ -4,7 +4,7 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**, **Needs veri
 
 ## Milestone 0 — Repository and kiosk foundation
 
-Status: **In progress — implementation present, verification pending**
+Status: **In progress — dependency verification pending; device testing not started**
 
 - [x] Create private repository and preserve `main`.
 - [x] Establish `ui/no-scroll-kiosk-shell` feature branch.
