@@ -34,3 +34,6 @@
 - Admin persistence: on-device only vs sync (Supabase) phase.
 - Attract screen media: ambient video loop vs calm motion canvas.
 - Final brand/title (config rename point ready).
+
+## D-009 Product details schema (2026-12-13)
+Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.
