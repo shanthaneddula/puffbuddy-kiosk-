@@ -62,11 +62,17 @@ The repository's Next.js range and missing lockfile require a deliberate patched
 
 Prefer local state, small components, compressed images, CSS transitions, and minimal dependencies. Avoid unnecessary animation loops and expensive visual effects. Verify on the physical target device.
 
+## D-011 — Generate and verify the npm lockfile on the feature branch
+
+**Status:** Accepted
+
+A GitHub Actions workflow on `ui/no-scroll-kiosk-shell` generates and commits `package-lock.json`, then runs `npm ci`, dependency audit, TypeScript, ESLint, and production build checks. This workflow does not deploy the app or modify `main`.
+
 ## Open decisions
 
 - Which age-verification method and provider, if any, satisfies the actual retail jurisdiction and workflow?
 - Should product catalog data remain a local typed file for the MVP, or does a real staff inventory workflow require a backend?
 - Should customer handoff use a QR code, a staff-facing request inbox, or both?
 - What staff authentication and persistence are required for the admin experience?
-- Which exact patched Next.js 15.x version will be pinned after current advisory review?
+- Recheck Next.js and React security advisories after the announced December 15, 2026 release.
 - Which separate Vercel project, domain, and deployment workflow will be used for the kiosk?
