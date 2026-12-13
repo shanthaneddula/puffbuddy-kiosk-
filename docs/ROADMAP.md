@@ -13,9 +13,9 @@ Status: **In progress — dependency/build checks passed; device verification pe
 - [x] Add initial idle, age-attestation, and welcome states.
 - [x] Add viewport lock, safe-area support, and portrait fallback.
 - [x] Add centralized brand configuration and inactivity-reset foundation.
-- [ ] Select and pin a patched Next.js version.
-- [ ] Generate and commit npm lockfile.
-- [ ] Run clean install, typecheck, lint, production build, and dependency audit.
+- [x] Pin patched Next.js 15.5.29 and React/React DOM 19.3.1.
+- [x] Generate and commit npm lockfile.
+- [x] Pass clean install, dependency audit (0 vulnerabilities), typecheck, lint, and production build.
 - [ ] Test layout and touch interactions on physical iPad 7.
 - [ ] Review age-verification requirements for the business jurisdiction.
 
