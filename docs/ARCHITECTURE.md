@@ -50,3 +50,6 @@ unless owner chooses sync (e.g. existing Supabase base) in a later
 phase — state the choice in DECISIONS when made. Client PIN is a
 convenience gate, not secure authentication. No secrets in client
 code. No accounts or checkout.
+
+## Admin display toggles
+Admin settings: showPrice, showStock, showShelfSlot (all default false). Customer views render those fields only when enabled. Data layer carries price/in_stock/shelf_slot regardless.
