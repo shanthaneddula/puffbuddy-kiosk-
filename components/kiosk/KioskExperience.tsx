@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, Plus, RotateCcw, RotateCw, Scale, Search, ShoppingBag, SlidersHorizontal, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
 import { catalog, type Sku } from "@/data/catalog";
+import { Pill, PillLabel } from "@/components/kiosk/Pill";
 
 type Screen = "attract" | "age" | "deck";
 const BRANDS = ["All","Geek Bar","Lost Mary","Foger","Fifty Bar","Hookah"] as const;
@@ -11,13 +12,30 @@ const STRENGTHS = ["5%","2%","0%","Nixodine"] as const;
 const FLAVORS = ["Fruity","Mint & Ice","Sweet/Candy","Dessert","Sour"] as const;
 /* Verified manufacturer photos (Geek Bar Pulse batch 1 manifest, inventory repo).
    Other SKUs use a clean device illustration until their photos land. */
-const SHOWCASE = [
-  "https://oss.geekbar.com/products/meloso-ultra/3/Blue%20Razz%20Ice.png",
-  "https://oss.geekbar.com/products/meloso-ultra/3/Miami%20Mint.png",
-  "https://oss.geekbar.com/products/meloso-ultra/2/Berry%20Bliss.png",
-  "https://oss.geekbar.com/products/pulse/20251105/2.png",
-  "https://oss.geekbar.com/products/meloso-ultra/3/Watermelon%20Ice.png",
+/* Multi-brand attract showcase. Geek Bar: verified manufacturer photo
+   (Pulse batch-1 manifest). Lost Mary/Foger/Fifty Bar/Hookah: no verified
+   per-flavour manufacturer photo route yet, so labelled device
+   illustrations (never retailer hotlinks) until photos land. */
+type ShowcaseItem = { brand: string; src?: string; tint: string; wide?: boolean };
+const SHOWCASE: ShowcaseItem[] = [
+  { brand: "Geek Bar", tint: "#4a9cf7",
+    src: "https://oss.geekbar.com/products/meloso-ultra/3/Blue%20Razz%20Ice.png" },
+  { brand: "Lost Mary", tint: "#ff7eb0" },
+  { brand: "Foger", tint: "#2ec4a6" },
+  { brand: "Fifty Bar", tint: "#e09a6c" },
+  { brand: "Hookah DTL", tint: "#8b7cf0", wide: true },
 ];
+function ShowcaseArt({ item }: { item: ShowcaseItem }) {
+  if (item.src) return <img src={item.src} alt="" className="m1-float" />;
+  const w = item.wide ? 150 : 120;
+  return <svg className="m1-float" viewBox={`0 0 ${w} 220`} role="img" aria-label={item.brand}>
+    <rect x={w/2-26} y="8" width="52" height="204" rx="24" fill={item.tint}/>
+    <rect x={w/2-13} y="30" width="26" height="52" rx="8" fill="rgba(255,255,255,.55)"/>
+    <text x={w/2} y="196" textAnchor="middle" fontSize="10" fontWeight="700"
+      fill="rgba(255,255,255,.92)" style={{letterSpacing:1.2}}>
+      {item.brand.toUpperCase().replace(" DTL","")}</text>
+  </svg>;
+}
 const TINT: Record<string,string> = {
   "Fruit":"#ff7eb0","Candy/Sour":"#7ed957","Mint/Menthol":"#2ec4a6",
   "Slush/Beverage":"#4a9cf7","Dessert/Cereal/Cream":"#e09a6c","Tobacco":"#b08d57",
@@ -115,75 +133,77 @@ export function KioskExperience(){
       {screen!=="deck"&&<>
         <header className="m1-top">
           <span className="m1-wordmark"><span className="m1-mark">p</span>{brandConfig.name}</span>
-          <button className="m1-admin" aria-label="Admin"
-            onClick={()=>setNotice("Admin arrives in Milestone 4.")}><LockKeyhole size={16}/></button>
+          <Pill variant="icon" aria-label="Admin"
+            onClick={()=>setNotice("Admin arrives in Milestone 4.")}><LockKeyhole size={16}/></Pill>
         </header>
         {screen==="attract"&&<section className="m1-attract">
           <h1>{brandConfig.tagline}</h1>
-          <div className="m1-showcase" aria-hidden="true">
-            {SHOWCASE.map((src,i)=><img key={src} src={src} alt=""
-              className="m1-float" style={{animationDelay:`${i*0.7}s`}}/>)}
+          <div className="m1-showcase">
+            {SHOWCASE.map((item,i)=><figure key={item.brand}
+              style={{"--float-delay":`${i*0.7}s`} as CSSProperties}>
+              <ShowcaseArt item={item}/><figcaption>{item.brand}</figcaption>
+            </figure>)}
           </div>
-          <button className="m1-gate" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></button>
+          <Pill variant="frosted" size="lg" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></Pill>
           <p className="m1-fine">For adults 21 and older only. Please have valid ID ready.</p>
         </section>}
         {screen==="age"&&<section className="m1-attract"><div className="m1-agecard">
           <p className="m1-eyebrow">Before we begin</p><div className="m1-age">21<span>+</span></div>
           <h2>Are you 21 or older?</h2>
           <p>By continuing you confirm you meet the legal age to view age-restricted products here.</p>
-          <button className="m1-gate solid" onClick={()=>setScreen("deck")}>Yes, I’m 21 or older <ArrowRight size={19}/></button>
-          <button className="m1-textbtn" onClick={reset}>No, take me back</button>
+          <Pill variant="accent" size="lg" onClick={()=>setScreen("deck")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
+          <Pill variant="ghost" size="sm" onClick={reset}>No, take me back</Pill>
         </div></section>}
       </>}
 
       {screen==="deck"&&<>
         <nav className="m1-topbar" aria-label="Catalog">
           <div className="m1-brandtabs">
-            {BRANDS.map(b=><button key={b} className={brand===b?"m1-brandtab on":"m1-brandtab"}
-              onClick={()=>{setBrand(b);setPage(0);}}>{b}</button>)}
+            {BRANDS.map(b=><Pill key={b} variant="dark" size="sm" active={brand===b}
+              onClick={()=>{setBrand(b);setPage(0);}}>{b}</Pill>)}
           </div>
           <div className="m1-tools">
-            <button className="m1-tool" aria-expanded={filtersOpen}
+            <Pill variant="outline" size="sm" aria-expanded={filtersOpen} active={filtersOpen}
               onClick={()=>setFiltersOpen(!filtersOpen)}>
               <SlidersHorizontal size={16}/> Filters
-              {activeFilters>0&&<span className="m1-filterbadge">{activeFilters}</span>}</button>
-            <button className="m1-tool icon" aria-label="Search"
-              onClick={()=>setSearchOpen(!searchOpen)}><Search size={17}/></button>
-            <button className="m1-tool" onClick={reset}><RotateCcw size={15}/> Reset</button>
-            <button className="m1-admin" aria-label="Admin"
-              onClick={()=>setNotice("Admin arrives in Milestone 4.")}><LockKeyhole size={16}/></button>
+              {activeFilters>0&&<span className="m1-filterbadge">{activeFilters}</span>}</Pill>
+            <Pill variant="icon" className="pill-outline" aria-label="Search" active={searchOpen}
+              onClick={()=>setSearchOpen(!searchOpen)}><Search size={17}/></Pill>
+            <Pill variant="outline" size="sm" onClick={reset}><RotateCcw size={15}/> Reset</Pill>
+            <Pill variant="icon" aria-label="Admin"
+              onClick={()=>setNotice("Admin arrives in Milestone 4.")}><LockKeyhole size={16}/></Pill>
           </div>
           {filtersOpen&&<div className="m1-popover" role="dialog" aria-label="Filters">
             <p className="m1-pophead">Strength</p>
             <div className="m1-pillrow">{STRENGTHS.map(v=>
-              <button key={v} className={strength===v?"m1-pill on":"m1-pill"}
-                onClick={()=>{setStrength(strength===v?null:v);setPage(0);}}>{v}</button>)}</div>
+              <Pill key={v} variant="outline" size="sm" active={strength===v}
+                onClick={()=>{setStrength(strength===v?null:v);setPage(0);}}>{v}</Pill>)}</div>
             <p className="m1-pophead">Flavor type</p>
             <div className="m1-pillrow">{FLAVORS.map(v=>
-              <button key={v} className={flavor===v?"m1-pill on":"m1-pill"}
-                onClick={()=>{setFlavor(flavor===v?null:v);setPage(0);}}>{v}</button>)}</div>
-            {activeFilters>0&&<button className="m1-textbtn"
-              onClick={()=>{setStrength(null);setFlavor(null);setPage(0);}}>Clear filters</button>}
+              <Pill key={v} variant="outline" size="sm" active={flavor===v}
+                onClick={()=>{setFlavor(flavor===v?null:v);setPage(0);}}>{v}</Pill>)}</div>
+            {activeFilters>0&&<Pill variant="ghost" size="sm"
+              onClick={()=>{setStrength(null);setFlavor(null);setPage(0);}}>Clear filters</Pill>}
           </div>}
         </nav>
         {searchOpen&&<div className="m1-searchrow">
           <Search size={18}/><input autoFocus value={query} placeholder="Search brand, series or flavor…"
             onChange={e=>{setQuery(e.target.value);setPage(0);}} aria-label="Search products"/>
-          {query&&<button className="m1-admin" aria-label="Clear search" onClick={()=>setQuery("")}><X size={16}/></button>}
+          {query&&<Pill variant="icon" aria-label="Clear search" onClick={()=>setQuery("")}><X size={16}/></Pill>}
         </div>}
 
         <section className="m1-deck" aria-label="Products"
           onTouchStart={e=>{touchX.current=e.touches[0].clientX;}}
           onTouchEnd={e=>{if(touchX.current===null)return;const d=e.changedTouches[0].clientX-touchX.current;
             if(d<-50&&safePage<pages-1)setPage(safePage+1); if(d>50&&safePage>0)setPage(safePage-1); touchX.current=null;}}>
-          <button className="m1-arrow" aria-label="Previous" disabled={safePage===0}
-            onClick={()=>setPage(safePage-1)}><ChevronLeft size={26}/></button>
+          <Pill variant="icon" className="pill-outline m1-arrow" aria-label="Previous" disabled={safePage===0}
+            onClick={()=>setPage(safePage-1)}><ChevronLeft size={26}/></Pill>
           <div className="m1-cards">
             {visible.map(p=><article key={p.id} className="m1-card" onClick={()=>setDetail(p)}>
-              <button className={compare.includes(p.id)?"m1-compare on":"m1-compare"}
+              <Pill variant="dark" size="sm" className="m1-compare" active={compare.includes(p.id)}
                 aria-label={compare.includes(p.id)?"Remove from compare":"Add to compare"}
                 onClick={e=>{e.stopPropagation();toggle(compare,setCompare,p.id,4);}}>
-                {compare.includes(p.id)?<Check size={15}/>:<Plus size={15}/>} Compare</button>
+                {compare.includes(p.id)?<Check size={15}/>:<Plus size={15}/>} Compare</Pill>
               <div className="m1-visual"><DeviceArt p={p}/></div>
               <p className="m1-brandline">{p.brand} · {p.series}</p>
               <h2>{p.flavor_name}</h2>
@@ -194,14 +214,14 @@ export function KioskExperience(){
               {(displayConfig.showPrice&&p.price!==null)&&<p className="m1-note">${p.price.toFixed(2)}</p>}
               {displayConfig.showStock&&<p className="m1-note">{p.in_stock?"In stock":"Out of stock"}</p>}
               {(displayConfig.showShelfSlot&&p.shelf_slot)&&<p className="m1-note">Shelf {p.shelf_slot}</p>}
-              <span className="m1-details">View details <ChevronRight size={15}/></span>
+              <PillLabel variant="ghost" size="sm" className="m1-details">View details <ChevronRight size={15}/></PillLabel>
             </article>)}
             {visible.length===0&&<div className="m1-empty"><h2>Nothing matches</h2>
               <p>Try another brand or clear the filters.</p>
-              <button className="m1-btn" onClick={()=>{setBrand("All");setStrength(null);setFlavor(null);setQuery("");setPage(0);}}>Show everything</button></div>}
+              <Pill variant="outline" size="md" onClick={()=>{setBrand("All");setStrength(null);setFlavor(null);setQuery("");setPage(0);}}>Show everything</Pill></div>}
           </div>
-          <button className="m1-arrow" aria-label="Next" disabled={safePage>=pages-1}
-            onClick={()=>setPage(safePage+1)}><ChevronRight size={26}/></button>
+          <Pill variant="icon" className="pill-outline m1-arrow" aria-label="Next" disabled={safePage>=pages-1}
+            onClick={()=>setPage(safePage+1)}><ChevronRight size={26}/></Pill>
         </section>
 
         <div className="m1-pager">
@@ -210,12 +230,12 @@ export function KioskExperience(){
           <span className="m1-count">{items.length} flavors</span>
         </div>
         <footer className={dockVisible?"m1-dock show":"m1-dock"} aria-hidden={!dockVisible}>
-          <button className="m1-dockbtn" disabled={compare.length<2}
+          <Pill variant="outline" size="md" disabled={compare.length<2}
             onClick={()=>setNotice("Comparison matrix arrives in Milestone 3.")}>
-            <Scale size={17}/> Compare ({compare.length})</button>
-          <button className="m1-dockbtn solid" disabled={counter.length===0}
+            <Scale size={17}/> Compare ({compare.length})</Pill>
+          <Pill variant="dark" size="md" active disabled={counter.length===0}
             onClick={()=>setNotice("Counter handoff (QR) arrives in Milestone 3. Show this screen to staff meanwhile.")}>
-            <ShoppingBag size={17}/> Selected for Counter ({counter.length})</button>
+            <ShoppingBag size={17}/> Selected for Counter ({counter.length})</Pill>
         </footer>
       </>}
 
@@ -229,11 +249,11 @@ export function KioskExperience(){
           <Meter label="Sweetness" value={detail.sweetness_level}/>
           <Meter label="Coolness" value={detail.cooling_level}/>
           <p className="m1-note">Full detail view arrives in Milestone 2.</p>
-          <button className={counter.includes(detail.id)?"m1-selectbtn on":"m1-selectbtn"}
+          <Pill variant="accent" size="lg" className="m1-selectbtn" active={counter.includes(detail.id)}
             onClick={()=>toggle(counter,setCounter,detail.id)}>
-            {counter.includes(detail.id)?"Selected for counter ✓":"Select for Counter"}</button>
-          <button className="m1-textbtn" onClick={()=>setDetail(null)}>
-            <ArrowLeft size={15}/> Back to browsing</button>
+            {counter.includes(detail.id)?"Selected for counter ✓":"Select for Counter"}</Pill>
+          <Pill variant="ghost" size="sm" onClick={()=>setDetail(null)}>
+            <ArrowLeft size={15}/> Back to browsing</Pill>
         </div>
       </div></div>}
 

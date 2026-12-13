@@ -158,3 +158,35 @@ button:focus-visible { outline: 3px solid #c9f06a; outline-offset: 4px; }
 .m1-selectbtn{margin-top:16px;min-height:54px;border-radius:999px;border:0;background:#0071e3;color:#fff;font-size:15px;font-weight:700;cursor:pointer;}
 .m1-selectbtn.on{background:#248a3d;}
 @media (orientation:portrait){.m1-shell{display:none;}}
+
+/* ---- Unified pill design system (Prompt 1) ---- */
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1px solid transparent;font-weight:650;line-height:1;white-space:nowrap;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .15s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.pill:active{transform:scale(.98);}
+.pill:disabled{opacity:.35;cursor:default;transform:none;}
+.pill-sm{min-height:44px;padding:0 16px;font-size:13.5px;}
+.pill-md{min-height:48px;padding:0 20px;font-size:14.5px;}
+.pill-lg{min-height:58px;padding:0 32px;font-size:16px;font-weight:700;}
+.pill-frosted{background:rgba(255,255,255,.62);border-color:rgba(0,0,0,.06);color:#1d1d1f;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 34px rgba(0,0,0,.13);}
+.pill-accent{background:#0071e3;border-color:#0071e3;color:#fff;}
+.pill-accent.pill-active{background:#248a3d;border-color:#248a3d;}
+.pill-dark{background:#fff;border-color:#d2d2d7;color:#424245;}
+.pill-dark.pill-active{background:#1d1d1f;border-color:#1d1d1f;color:#fff;}
+.pill-outline{background:#fff;border-color:#d2d2d7;color:#1d1d1f;}
+.pill-outline.pill-active{background:#0071e3;border-color:#0071e3;color:#fff;}
+.pill-ghost{background:none;border-color:transparent;color:#0066cc;}
+.pill-icon{width:44px;height:44px;min-height:44px;padding:0;background:none;border-color:transparent;color:#aeaeb2;flex:0 0 auto;}
+.pill-icon.pill-outline{border-color:#d2d2d7;color:#1d1d1f;background:#fff;}
+@media (prefers-reduced-motion:reduce){.pill{transition:none;}}
+/* Multi-brand attract showcase */
+.m1-showcase figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;justify-content:flex-end;}
+.m1-showcase figcaption{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#86868b;}
+.m1-showcase .m1-float{height:calc(100% - 26px);}
+.m1-showcase svg.m1-float{height:calc(100% - 26px);width:auto;}
+.m1-showcase figure:nth-child(odd) .m1-float{height:calc(86% - 26px);}
+.m1-showcase .m1-float{animation-delay:var(--float-delay,0s);}
+.m1-compare{position:absolute;top:14px;right:14px;z-index:2;background:rgba(255,255,255,.85);}
+.m1-compare.pill-active{background:#1d1d1f;}
+.m1-arrow{width:48px;height:48px;}
+.m1-details{justify-content:flex-start;padding-left:0;margin-top:12px;font-weight:600;}
+.m1-selectbtn{margin-top:16px;width:100%;}
+.m1-brandtabs{gap:6px;}
