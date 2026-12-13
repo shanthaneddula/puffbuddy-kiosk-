@@ -16,7 +16,7 @@ Primary target: **Apple iPad (7th generation), model MW742LL/A**.
 Requirements: Node.js 20.9+ and npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -26,9 +26,17 @@ Production checks:
 
 ```bash
 npm run typecheck
+npm run lint
 npm run build
 npm start
 ```
+
+## Dependency baseline
+
+- Next.js 15.5.29 and React/React DOM 19.3.1 are pinned.
+- PostCSS 8.5.23 is pinned and overridden across the dependency tree.
+- `package-lock.json` is committed; use `npm ci` for reproducible installs.
+- GitHub Actions on `ui/no-scroll-kiosk-shell` runs dependency audit, typecheck, lint, and production build.
 
 ## Current milestone: kiosk shell
 
