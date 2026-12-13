@@ -121,3 +121,13 @@ A production release requires all of the following:
 - [ ] Admin/data security reviewed if those features are enabled.
 - [ ] Preview deployment approved.
 - [ ] Production deployment explicitly authorized.
+
+
+## Dependency stabilization update — December 13, 2026
+
+- Next.js pinned to 15.5.29.
+- React and React DOM pinned to 19.3.1.
+- ESLint 8 and `eslint-config-next` 15.5.29 added, with Next.js Core Web Vitals and TypeScript rules.
+- A feature-branch GitHub Actions workflow now generates and commits `package-lock.json`, then runs `npm ci`, `npm audit --audit-level=high`, typecheck, lint, and production build.
+- **Verification is pending:** the workflow has been committed, but its run results and generated lockfile must be inspected before any check is marked passed.
+- Recheck official Next.js advisories after the announced December 15, 2026 security release. Next.js 15 Maintenance LTS security support is currently extended through January 31, 2027.
