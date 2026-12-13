@@ -1,0 +1,78 @@
+name: Dependency and build verification
+
+on:
+  push:
+    branches:
+      - ui/no-scroll-kiosk-shell
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: puffbuddy-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lock dependencies and verify app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate reproducible npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit lockfile to this feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: add reproducible npm lockfile"
+            git push origin "HEAD:${{ github.ref_name }}"
+          else
+            echo "package-lock.json is already up to date."
+          fi
+
+      - name: Install exact locked dependencies
+        run: npm ci
+
+      - name: Run audit, typecheck, lint, and production build
+        shell: bash
+        run: |
+          set +e
+
+          npm audit --audit-level=high
+          audit_status=$?
+
+          npm run typecheck
+          typecheck_status=$?
+
+          npm run lint
+          lint_status=$?
+
+          npm run build
+          build_status=$?
+
+          echo "## Verification results" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Check | Exit code |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---:|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| npm audit (high+) | $audit_status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| TypeScript | $typecheck_status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| ESLint | $lint_status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Production build | $build_status |" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$audit_status" -ne 0 ] || [ "$typecheck_status" -ne 0 ] || [ "$lint_status" -ne 0 ] || [ "$build_status" -ne 0 ]; then
+            exit 1
+          fi
