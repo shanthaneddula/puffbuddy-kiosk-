@@ -72,7 +72,7 @@ A GitHub Actions workflow on `ui/no-scroll-kiosk-shell` generates and commits `p
 
 **Status:** Accepted
 
-Pin PostCSS to 8.5.23 and apply the same version to Next.js's nested PostCSS dependency. Upgrade ESLint to 9.39.5, which is supported by the matching Next.js 15.5.29 lint configuration, to remove the outdated glob/rimraf dependency chain. Verify the resulting lockfile and audit rather than using `npm audit fix --force`.
+Pin PostCSS to 8.5.23 and override PostCSS across the dependency tree, including Next.js's nested dependency. Upgrade ESLint to 9.39.5, which is supported by the matching Next.js 15.5.29 lint configuration, to remove the outdated glob/rimraf dependency chain. Verify the resulting lockfile and audit rather than using `npm audit fix --force`.
 
 ## Open decisions
 
