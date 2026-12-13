@@ -68,6 +68,12 @@ Prefer local state, small components, compressed images, CSS transitions, and mi
 
 A GitHub Actions workflow on `ui/no-scroll-kiosk-shell` generates and commits `package-lock.json`, then runs `npm ci`, dependency audit, TypeScript, ESLint, and production build checks. This workflow does not deploy the app or modify `main`.
 
+## D-012 — Override vulnerable PostCSS and replace legacy ESLint dependency tree
+
+**Status:** Accepted
+
+Pin PostCSS to 8.5.23 and apply the same version to Next.js's nested PostCSS dependency. Upgrade ESLint to 9.39.5, which is supported by the matching Next.js 15.5.29 lint configuration, to remove the outdated glob/rimraf dependency chain. Verify the resulting lockfile and audit rather than using `npm audit fix --force`.
+
 ## Open decisions
 
 - Which age-verification method and provider, if any, satisfies the actual retail jurisdiction and workflow?
