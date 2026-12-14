@@ -38,6 +38,7 @@ export function AttractCarousel({ settings, compact = false }: {
   const [focus, setFocus] = useState(0);
   const [prevFocus, setPrevFocus] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Advance the focus on the rest interval (still mode never advances).
@@ -96,6 +97,8 @@ export function AttractCarousel({ settings, compact = false }: {
                       src={item.src}
                       alt={item.alt}
                       draggable={false}
+                      className={loaded.has(item.brand) ? "loaded" : undefined}
+                      onLoad={() => setLoaded((prev) => new Set(prev).add(item.brand))}
                       onError={() => setFailed((prev) => new Set(prev).add(item.brand))}
                     />
                   )}

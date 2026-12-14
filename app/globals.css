@@ -214,32 +214,38 @@ button:focus-visible { outline: 3px solid #c9f06a; outline-offset: 4px; }
 .m1-car-item.s0 .m1-car-halo{opacity:.45;transform:translateX(-50%) scale(1);}
 .m1-car-float{position:relative;z-index:2;animation:m1carfloat var(--car-float-sec,6s) ease-in-out infinite;}
 @keyframes m1carfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--car-float-px,5px) * -1))}}
-.m1-car-item img{height:min(29vh,222px);width:118px;object-fit:contain;mix-blend-mode:multiply;display:block;}
+/* Embedded transparent images: height is the uniform lock, width follows
+   each device's aspect (Olit is much narrower). Hidden until loaded so a
+   failure never flashes a broken-image icon before the SVG fallback. */
+.m1-car-item img{height:min(29vh,222px);width:auto;max-width:132px;object-fit:contain;display:block;opacity:0;transition:opacity .35s ease;}
+.m1-car-item img.loaded{opacity:1;}
 .m1-car-fallback{height:min(29vh,222px);width:auto;display:block;}
 .m1-car-ground{width:84%;height:13px;margin-top:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.24),transparent 68%);}
 .m1-car-item.s0 .m1-car-ground{background:radial-gradient(ellipse at center,rgba(0,0,0,.38),transparent 68%);}
 .m1-car-item figcaption{margin-top:9px;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#a8a8a8;white-space:nowrap;transition:color var(--car-glide,2.4s) ease;}
 .m1-car-item.s0 figcaption{color:#1d1d1f;}
 @media (prefers-reduced-motion:reduce){.m1-car-float{animation:none;}}
-/* Compact preview inside admin. */
-.m1-carousel.compact{height:224px;max-width:760px;}
+/* Compact preview inside admin. Heights scale with viewport height so
+   preview + full panel fit iPad 7 landscape (768px) and ~640px tall
+   windows without scrolling. */
+.m1-carousel.compact{height:min(224px,29vh);max-width:760px;}
 .m1-carousel.compact .m1-car-item{width:98px;bottom:2px;}
-.m1-carousel.compact .m1-car-stage{height:158px;}
-.m1-carousel.compact .m1-car-item img,.m1-carousel.compact .m1-car-fallback{height:148px;width:88px;}
+.m1-carousel.compact .m1-car-stage{height:min(158px,20.5vh);}
+.m1-carousel.compact .m1-car-item img,.m1-carousel.compact .m1-car-fallback{height:min(148px,19vh);width:auto;max-width:98px;}
 .m1-carousel.compact .m1-car-item figcaption{font-size:9px;margin-top:6px;}
 /* Admin screen: live preview on top, control card below, fits 100dvh. */
-.m1-admin-screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.m1-admin-screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
 .m1-admin-preview{display:flex;justify-content:center;width:100%;}
-.m1-admin-panel{width:min(920px,100%);background:#f5f5f7;border:1px solid #e8e8ec;border-radius:20px;padding:16px 20px 14px;overflow-y:auto;}
-.m1-admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;}
+.m1-admin-panel{width:min(920px,100%);background:#f5f5f7;border:1px solid #e8e8ec;border-radius:20px;padding:12px 18px 11px;overflow-y:auto;}
+.m1-admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:8px;}
 .m1-admin-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#6e6e73;}
 .m1-admin-headbtns{display:flex;gap:8px;}
-.m1-admin-seg{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+.m1-admin-seg{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
 .m1-admin-seg .pill-outline.pill-active{background:#1d1d1f;border-color:#1d1d1f;color:#fff;}
-.m1-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 26px;}
+.m1-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 26px;}
 .m1-admin-ctl{display:block;}
-.m1-admin-ctl-head{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#333;margin-bottom:4px;}
+.m1-admin-ctl-head{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:#333;margin-bottom:2px;}
 .m1-admin-ctl-head span{color:#86868b;font-weight:700;}
-.m1-admin-ctl input[type="range"]{width:100%;min-height:28px;accent-color:#1d1d1f;margin:0;}
-.m1-admin-readout{margin:12px 0 0;font-size:13px;color:#555;background:#fff;border:1px solid #e8e8ec;border-radius:10px;padding:9px 12px;}
+.m1-admin-ctl input[type="range"]{width:100%;min-height:26px;accent-color:#1d1d1f;margin:0;}
+.m1-admin-readout{margin:8px 0 0;font-size:12.5px;color:#555;background:#fff;border:1px solid #e8e8ec;border-radius:10px;padding:7px 12px;}
 .m1-admin-readout b{color:#1d1d1f;}

@@ -1,6 +1,11 @@
 // Attract-screen carousel settings + showcase brands (2026-12-14).
 // Reddy-approved design board: circular cover-flow carousel, real product
-// images hardcoded here. Choosing photos in admin is out of scope.
+// images embedded in attract-images.ts (hotlinks proved fragile).
+// Choosing photos in admin is out of scope.
+import {
+  FIFTY_BAR_IMAGE, FOGER_IMAGE, GEEK_BAR_IMAGE, LOST_MARY_IMAGE,
+  OLIT_HOOKAH_IMAGE,
+} from "@/config/attract-images";
 export type AttractMode = "circle" | "flat" | "still";
 
 export interface AttractSettings {
@@ -65,38 +70,36 @@ export interface ShowcaseItem {
 export const SHOWCASE: ShowcaseItem[] = [
   {
     brand: "Geek Bar",
-    src: "https://cdn11.bigcommerce.com/s-ajke2g69fa/images/stencil/320w/products/1041/4948/GeekBarPulse_Blue-Razz-Ice-2240x2240__86780.1721255777.jpg?c=2",
+    src: GEEK_BAR_IMAGE,
     alt: "Geek Bar Pulse disposable vape",
     halo: "#7dd3fc",
     tint: "#4a9cf7",
   },
   {
     brand: "Lost Mary",
-    src: "https://cdn11.bigcommerce.com/s-pjylmk6oxz/images/stencil/640w/products/3064/6339/LOAD36_1__80120.1782861233.png?c=1",
-    alt: "Lost Mary MT15000 disposable vape",
+    src: LOST_MARY_IMAGE,
+    alt: "Lost Mary MT15000 Turbo disposable vape",
     halo: "#f9a8d4",
     tint: "#ff7eb0",
   },
   {
     brand: "Foger",
-    src: "https://cdn11.bigcommerce.com/s-bmnduxlr5u/images/stencil/500x659/products/717/1352/FogerBit35KBananaTaffyFreeze__99958.1783456150.jpg?c=1",
+    src: FOGER_IMAGE,
     alt: "Foger Bit disposable vape",
     halo: "#5eead4",
     tint: "#2ec4a6",
   },
   {
     brand: "Fifty Bar",
-    src: "https://orionbar.us.com/wp-content/uploads/2025/09/imgi_22_Fifty-Bar-20k_Butterbean_600x600_ccd65a39-003d-4587-bcfa-2c241e763ac4.webp",
+    src: FIFTY_BAR_IMAGE,
     alt: "Fifty Bar 20K disposable vape",
     halo: "#fdba74",
     tint: "#e09a6c",
   },
   {
-    // Olit Hookah (Reddy's hookah brand). The jellypuffs.com URL from the
-    // design board returned 404 on 2026-12-14; this is the same Olit
-    // Hookalit Pro 60K on white, verified live the same day.
+    // Olit Hookah (Reddy's hookah brand), Hookalit Pro 60K.
     brand: "Hookah DTL",
-    src: "https://morevaping.com/imagecache/350/downloads/Blackcurrant-Ice-olit-hookalit-pro.jpg",
+    src: OLIT_HOOKAH_IMAGE,
     alt: "Olit Hookalit Pro disposable e-hookah",
     halo: "#c4b5fd",
     tint: "#8b7cf0",
