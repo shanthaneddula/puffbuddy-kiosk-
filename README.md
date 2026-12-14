@@ -1,73 +1,82 @@
 # Puffbuddy Kiosk
 
-An iPad-first, touch-friendly in-store discovery kiosk built with Next.js, React, TypeScript, and Tailwind CSS.
+The owner's smoke-shop iPad kiosk MVP: a touch-first, landscape-only
+in-store experience (Next.js + React + TypeScript + Tailwind CSS) that
+helps customers explore the disposable-vape catalog, compare 2-4
+options, and hand a selection to staff at the counter.
 
 ## Target hardware
 
-Primary target: **Apple iPad (7th generation), model MW742LL/A**.
+Apple iPad 7th generation (MW742LL/A), 10.2-inch 4:3 Retina,
+landscape only. Portrait shows a rotate-device screen. Layout responds
+to the browser viewport; every customer view fits `100dvh` with no
+vertical page scrolling.
 
-- 10.2-inch Retina display
-- 2160 × 1620 native resolution (4:3)
-- Landscape is the primary operating orientation
-- The interface uses the available browser viewport rather than assuming the panel's native pixel dimensions.
+## Visual reference
+
+`docs/IMG_0123.jpg` — owner's Apple-website screenshots: chapter strip
+with thumbnails, "Explore the lineup" cards, card rails with arrows,
+accordion-left / product-image-right split. Design inspiration for
+restrained typography, neutral surfaces, rounded cards, horizontal
+rails — not a pixel-for-pixel copy.
+
+## Experience layers
+
+0. Idle attract screen + 21+ gate: circular cover-flow carousel of
+   the five brand lineups (uniform embedded product images, ground
+   shadows, gentle float, center halo), frosted "21+ Tap to Explore"
+   pill, discreet admin lock.
+1. Catalog deck: brand/category chapter strip, strength + flavor-vibe
+   filter pills, 3-card carousel (arrows, swipe, dots), search,
+   Request Item, Start Over.
+2. Floating dock: Compare (2-4), Selected for Counter (N).
+3. Product detail split-accordion + animated image stage; comparison
+   matrix; counter handoff / QR wishlist; request-a-product.
+4. Admin (lock icon): attract-screen motion settings today
+   (Circle/Flat/Still, direction, pace/glide/float/highlight sliders,
+   saved on-device). PIN shopkeeper stock toggles + product requests
+   remain Milestone 4.
+
+Scope: disposable vapes only (Geek Bar, Lost Mary, Foger, Fifty Bar,
+0%/2%, Nixodine, Hookah DTL). No accounts, profiles, or checkout.
+45-second inactivity reset returns to Layer 0.
 
 ## Run locally
 
-Requirements: Node.js 20.9+ and npm.
+Node.js 20.9+ and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The root route redirects to `/kiosk`.
+Open http://localhost:3000 (root redirects to `/kiosk`).
+Checks: `npm run typecheck`, `npm run lint`, `npm run build`.
 
-Production checks:
+## Deployment
 
-```bash
-npm run typecheck
-npm run lint
-npm run build
-npm start
-```
+Vercel project `puffbuddy-kiosk-new`, linked to this repository
+(`shanthaneddula/puffbuddy-kiosk-`). Production:
+https://puffbuddy-kiosk-new.vercel.app — owner-approved 2026-12-13.
+Milestone branches get preview deployments for owner iPad review;
+merges to `main` and production promotion need owner approval.
 
-## Dependency baseline
+## Current implementation
 
-- Next.js 15.5.29 and React/React DOM 19.3.1 are pinned.
-- PostCSS 8.5.23 is pinned and overridden across the dependency tree.
-- `package-lock.json` is committed; use `npm ci` for reproducible installs.
-- GitHub Actions on `ui/no-scroll-kiosk-shell` runs dependency audit, typecheck, lint, and production build.
+Merged to `main` and production 2026-12-14 on owner approval of the
+preview: isolated `/kiosk` route, full-viewport 100dvh shell with
+safe-area padding, portrait rotate guard, PWA manifest requesting
+landscape, 21+ gate, attract circular carousel (Layer 0) with
+lock-tap admin motion settings persisted on-device, catalog deck
+(Layers 1-2: chapter strip, filters, search, 3-card deck, dock),
+centralized brand config, 45-second idle reset, reduced-motion +
+focus styling. Prompt 2 (deck/dock refinement), Prompt 3
+(detail/compare/QR), and PIN admin (Milestone 4) are still pending
+owner go. Dependency baseline: Next.js 15.5.29, React 19.3.1,
+PostCSS 8.5.23 pinned; `package-lock.json` committed, use `npm ci`.
 
-## Current milestone: kiosk shell
+## Performance
 
-Implemented on `ui/no-scroll-kiosk-shell`:
-
-- Next.js App Router + TypeScript foundation
-- Isolated `/kiosk` route
-- Full-viewport kiosk shell with hidden page overflow and safe-area padding
-- Responsive 4:3 landscape-first idle screen
-- Touch-friendly age-attestation flow
-- Configurable brand name, minimum age, and idle-reset duration
-- Reduced-motion support and keyboard focus styling
-
-The age prompt is a **prototype self-attestation only**. It does not verify identity, inspect an ID, or establish legal compliance. A production deployment must use a legally appropriate age-verification process for its jurisdiction and business.
-
-## Product principles
-
-- Customer-facing kiosk screens stay within the viewport; avoid vertical page scrolling.
-- Optimize first for the 10.2-inch iPad 7 in landscape, while retaining a usable portrait fallback.
-- Keep the kiosk experience isolated under `/kiosk`; do not mix it with unrelated business-card routes.
-- Keep brand-wide settings in `config/brand.ts`.
-- Keep interactions touch-first, obvious, and recoverable after inactivity.
-- Do not add customer accounts or payment checkout to this MVP.
-
-## Planned milestones
-
-1. Catalog data model, category navigation, search, and product cards.
-2. Product details with compact, accessible disclosure panels.
-3. Product comparison and counter-selection handoff.
-4. Shopkeeper stock controls and customer request inbox.
-
-## Performance notes
-
-The target device uses an older A10 Fusion platform. Keep client-side state local and lightweight, avoid unnecessary animation loops, prefer appropriately sized product images, and test on the physical iPad before release.
+A10 Fusion target: local lightweight state, CSS transitions,
+appropriately sized assets, no unnecessary animation loops; test on
+the physical iPad before release.

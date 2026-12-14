@@ -2,84 +2,84 @@
 
 ## Start every session here
 
-Before planning or changing anything, read these files in order:
-
-1. `README.md`
-2. `AGENTS.md`
-3. `docs/PRODUCT_SPEC.md`
-4. `docs/ARCHITECTURE.md`
-5. `docs/ROADMAP.md`
-6. `docs/QUALITY_AND_RELEASE.md`
-7. `docs/DECISIONS.md`
-
-Treat the repository documentation as the project source of truth. If code and documentation disagree, identify the discrepancy before changing either. Do not silently invent product requirements.
+Read in order: `README.md`, `AGENTS.md`, `docs/PRODUCT_SPEC.md`,
+`docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/QUALITY_AND_RELEASE.md`,
+`docs/DECISIONS.md`. Repository documentation is the project source of truth.
+If code and documentation disagree, identify the discrepancy before changing either.
 
 ## Project goal
 
-Build Puffbuddy: a premium, touch-first, in-store product-discovery kiosk for a 10.2-inch, 7th-generation iPad, primarily in landscape orientation. The initial scope is a disposable-vape catalog and counter handoff experience. This is not an e-commerce checkout.
+Build the owner's smoke-shop iPad kiosk MVP (working name: Puffbuddy):
+a premium, touch-first, landscape-only customer experience on iPad 7
+(10.2-inch, MW742LL/A) that helps in-store customers explore the shop's
+disposable-vape catalog, compare options, and hand a selection to staff.
+Visual direction: the owner's Apple-website reference screenshots in
+`docs/IMG_0123.jpg` (chapter strip, lineup cards, card rails,
+accordion + product-image split). Inspiration, not a pixel copy.
+The owner states the business operates in legal compliance; the 21+ gate
+is part of the product design.
 
-## Non-negotiable product constraints
+## Product scope (owner's spec)
 
-- Design for iPad 7 (model MW742LL/A) first; retain a usable portrait fallback.
-- Customer-facing screens must fit the viewport. No vertical page scrolling in kiosk mode.
-- Use `100dvh` with safe-area support and robust fallbacks.
-- Prioritize touch targets, readable type, clear state transitions, and recovery from inactivity.
-- Keep the experience visually restrained and premium; avoid heavy animation and expensive visual effects.
-- Keep kiosk routes isolated under `/kiosk`. Do not mix them with unrelated business-card routes.
-- Keep brand-wide values centralized in `config/brand.ts`.
-- No customer accounts, customer profiles, or payment checkout in this MVP.
-- The age prompt currently in the prototype is self-attestation only. Never describe it as identity verification or production legal compliance.
-- Do not fabricate inventory, product specifications, prices, availability, or legal claims.
+- Disposable vapes only for MVP: Geek Bar, Lost Mary, Foger, Fifty Bar,
+  0% zero nicotine, 2% low nicotine, Fifty Bar Nixodine, Hookah DTL
+  (Starbuzz, Olit 100K, Olit 60K).
+- Layers: 0 idle attract + 21+ gate; 1 no-scroll catalog deck
+  (chapter strip, filter pills, 3-card carousel); 2 floating action dock
+  (Compare 2-4, Selected for Counter); 3 product detail split-accordion
+  with animated image stage, comparison matrix, counter/QR handoff,
+  request-item; 4 admin (lock-tap attract settings shipped
+  2026-12-14; PIN + stock toggles + product requests in Milestone 4).
+  Attract images embedded/hardcoded; admin photo-choosing out of scope.
+- No customer accounts, login/profiles, or payment/checkout flows.
+- Catalog data: brand, model, flavor, flavorType, strength/formula,
+  puffCount modes, battery/coil specs, sweetness 0-3, coolness/ice 0-3,
+  taste profile, product images, `is_active` stock flag; plus
+  `unmet_requests` store. Do not fabricate specs, prices, or stock;
+  draft ratings must be marked as drafts for owner review.
 
-## Change-control and Git workflow
+## Non-negotiable constraints
 
-- Work on a focused feature branch based on the current agreed branch.
-- Never commit directly to `main`, merge, deploy, change Vercel settings, or connect a repository unless the user explicitly authorizes that action.
-- Preserve existing production projects and domains.
-- Do not perform broad dependency upgrades or use `npm audit fix --force`.
-- Before editing, inspect the relevant files and explain the intended scope when it is not obvious.
-- Keep changes small, focused, and reversible. Prefer one coherent milestone per commit.
-- Do not add dependencies unless they solve a concrete requirement and their cost is justified.
-- Never expose secrets, tokens, or decrypted environment values in logs, documentation, or commits.
+- Landscape only; portrait shows the rotate-device guard.
+- Every customer view fits `100dvh`, `overflow-hidden`, no vertical
+  page scrolling; app-style state transitions.
+- Large touch targets for arm's-length use; no hover-only actions.
+- Lightweight for A10 Fusion: local state, CSS transitions,
+  transform/opacity animation, minimal dependencies, sized assets.
+- Kiosk routes isolated under `/kiosk`; never interfere with
+  business-card routes on the same domain.
+- Brand name/title in one config object (`config/brand.ts`).
+- 45-second inactivity timer clears session state, returns to Layer 0.
+- Respect `prefers-reduced-motion`; semantic elements, accessible
+  labels, visible focus states.
+- A web manifest requests landscape; it does not guarantee a
+  device-level lock (managed-device/Single App Mode for enforcement).
+- Never put secrets in client code; a client-only PIN is a shopkeeper
+  convenience gate, not secure authentication — say so in admin docs.
 
-## Engineering standards
+## Change control and Git workflow
 
-- Use Next.js App Router, React, TypeScript, and Tailwind CSS as already established.
-- Keep TypeScript strict; avoid `any` unless there is a documented reason.
-- Keep state local to the feature that owns it. Avoid introducing global state without a demonstrated need.
-- Use semantic elements, accessible labels, visible focus states, and keyboard support where relevant.
-- Respect `prefers-reduced-motion`.
-- Avoid polling, unnecessary timers, animation loops, oversized images, and avoidable client-side JavaScript.
-- Handle timer cleanup and event-listener cleanup.
-- Keep configuration and product data separate from presentation components.
-- Do not put secrets or private customer information in client code.
+- One focused branch per milestone off the agreed base branch
+  (e.g. `ui/no-scroll-kiosk-shell`, `feat/product-animated-accordion`,
+  `feat/compare-and-qr-handoff`, `feat/admin-stock-toggle`).
+- Owner approves scope, merges to `main`, and production promotion.
+  Preview deployments per milestone for owner iPad review.
+- Keep changes small, focused, reversible. No broad dependency
+  upgrades, no `npm audit fix --force`, no new dependency without a
+  concrete requirement.
 
-## Required workflow for every implementation task
+## Required workflow
 
-1. Read the documentation listed above.
-2. Inspect the current branch, working tree, and relevant source files.
-3. State the milestone and acceptance criteria.
-4. Implement only the authorized scope.
-5. Run the relevant type check, lint check, production build, and dependency audit when available.
-6. Test responsive behavior and interaction states; call out anything that cannot be tested on a physical iPad.
-7. Update the relevant documentation in the same change.
-8. Summarize files changed, checks run, results, known limitations, and the commit/branch.
+1. Read all project documentation. 2. Inspect branch and source.
+3. State milestone and acceptance criteria. 4. Implement authorized scope.
+5. Run typecheck, lint, production build, audit when available.
+6. Test responsive/interaction states; call out anything not tested on
+   physical iPad. 7. Update docs in the same change.
+8. Summarize changed files, checks, limitations, branch, preview link.
 
 ## Documentation maintenance
 
-- Update `docs/ROADMAP.md` when milestone status changes.
-- Update `docs/ARCHITECTURE.md` when routes, data flow, or major components change.
-- Update `docs/DECISIONS.md` when a lasting product or technical decision is made.
-- Update `docs/QUALITY_AND_RELEASE.md` when build, security, device, or release requirements change.
-- Keep `README.md` concise and suitable for a new developer.
-- Do not mark a task complete unless the implementation and its verification support that status.
-
-## Current verified baseline
-
-The feature branch contains the initial kiosk shell with `idle`, `age-check`, and `welcome` states. The product catalog, product detail, comparison, counter handoff, and admin tools are not yet implemented.
-
-Dependency baseline is pinned to Next.js 15.5.29, React/React DOM 19.3.1, and PostCSS 8.5.23. The npm lockfile is committed. GitHub Actions on this feature branch has successfully completed `npm ci`, dependency audit (zero vulnerabilities), TypeScript, ESLint, and optimized production build.
-
-The production build has been verified in CI, but physical iPad 7 Safari/touch testing has not been performed. The current age interaction remains self-attestation only and is not production age verification. Recheck official Next.js advisories after the announced December 15, 2026 security release.
-
-When uncertain, ask one focused question rather than making a consequential assumption.
+Update ROADMAP on milestone change, ARCHITECTURE on route/data/component
+change, DECISIONS for lasting decisions, QUALITY_AND_RELEASE for device
+or release requirements. Keep README concise. Never mark a task complete
+unless implementation and verification support it.

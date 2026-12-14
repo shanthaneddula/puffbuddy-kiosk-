@@ -2,103 +2,124 @@
 
 ## 1. Product summary
 
-Puffbuddy is an in-store, iPad-first product-discovery kiosk. It helps adult customers browse a focused catalog and communicate a product request to a shopkeeper at the counter.
+Owner's smoke-shop iPad kiosk MVP (working name: Puffbuddy). A
+landscape-only, no-scroll, touch-first in-store experience that helps
+customers explore the shop's disposable-vape catalog, compare options,
+and hand a selection to staff. UI/UX and operability first: visual
+craft, touch ergonomics at arm's length, effortless operation.
+The owner states the business operates in legal compliance; the 21+
+gate is part of the design.
 
-The MVP is a guided catalog and counter-handoff experience, not an online store.
+## 2. Device and operating context
 
-## 2. Primary device and operating context
+- iPad 7th generation (MW742LL/A), 10.2-inch 4:3 Retina, landscape only.
+- Portrait: full-screen rotate-device instruction; kiosk not rendered.
+- Touch-first, arm's length, retail environment. Layout responds to
+  viewport, never hard-coded native pixels.
 
-- Primary device: Apple iPad (7th generation), model MW742LL/A.
-- Display: 10.2-inch, 4:3 Retina panel; native resolution 2160 × 1620.
-- Primary orientation: landscape.
-- Secondary orientation: portrait fallback.
-- Interaction: touch-first, used at arm's length in a retail environment.
-- Browser viewport dimensions may differ from native panel dimensions; layout must respond to the viewport rather than hard-code native pixels.
+## 3. Scope
 
-## 3. Experience principles
+Disposable vapes only (MVP): Geek Bar, Lost Mary, Foger, Fifty Bar,
+0% Zero Nicotine, 2% Low Nicotine, Fifty Bar Nixodine, Hookah DTL
+(Starbuzz, Olit 100K, Olit 60K). No user accounts, login/profiles,
+payment/checkout.
 
-1. **Viewport-first:** kiosk screens fit the available viewport without vertical page scrolling.
-2. **Touch-first:** generous targets, clear affordances, and no hover-only essential actions.
-3. **Low-friction:** minimal steps, clear back/reset behavior, and understandable product information.
-4. **Premium and calm:** editorial typography, restrained color, subtle transitions, and uncluttered composition.
-5. **Reliable on older hardware:** avoid unnecessary rendering work, heavy blur, large animation loops, and oversized assets.
-6. **Counter-assisted:** customers browse and request; staff handle fulfillment and all regulated point-of-sale procedures.
+## 4. Layered architecture
 
-## 4. MVP scope
+- **Data layer:** catalog items (brand, model, flavor, flavorType,
+  strength/formula, puffCount modes, battery/coil specs, sweetness
+  1-5, coolness/ice 1-5, taste profile, product images, `is_active`
+  stock flag) + `unmet_requests` store. Never fabricate specs, prices,
+  or stock; draft taste ratings are marked drafts for owner review.
+- **State/logic layer:** instant client-side filtering, 2-4 item
+  comparison selection, counter selection list, 45-second inactivity
+  timer clearing session state back to Layer 0.
+- **UI view layer:** 100dvh no-scroll views, app-style transitions.
 
-### In scope
+### Layer 0 — Idle attract + 21+ gate (implemented, merged 2026-12-14)
+Circular cover-flow carousel of the five brand lineups — Geek Bar,
+Lost Mary, Foger, Fifty Bar, Hookah DTL (Olit Hookalit 60K; not
+HOPO) — with uniform-height embedded transparent product images
+(hardcoded in `config/attract-images.ts`; retailer hotlinks rejected
+after hotlink blocking broke the Olit image), ground shadows, gentle
+staggered float, and a brand-color halo on the centered item;
+neighbors/edges scale down and dim. Defaults (owner-approved
+2026-12-14): center rest 5.2s, glide 2.4s, full circle 26s, float
+5px over 6s, highlight strength 70%. Floating frosted-glass
+"21+ Tap to Explore" pill, discreet lock icon top-right opening
+admin attract settings. Tap pill opens/confirms the 21+ gate.
+iPad 7 fixed landscape, 100dvh, zero scroll.
 
-- Idle / attract screen.
-- Age-entry gate (prototype currently uses self-attestation; production verification is a release blocker).
-- Product catalog focused on disposable-vape product lines.
-- Brand and category navigation.
-- Search and practical filters.
-- Three-card horizontal product browsing pattern where it fits the device.
-- Product cards with accurate, manager-maintained product information.
-- Product detail screen with image gallery and compact disclosure/accordion sections.
-- Compare 2–4 products.
-- Counter selection / handoff, potentially using a QR code or staff-facing request queue.
-- PIN-protected demo shopkeeper interface for stock toggles and request review.
-- Automatic reset after 45 seconds of inactivity, configurable centrally.
-- Centralized kiosk brand configuration.
+### Layer 1 — Catalog deck (100dvh)
+Top chapter strip (Apple iPad/Watch style): All, Geek Bar, Lost Mary,
+Foger, Fifty Bar, 0% / 2%, Nixodine, Hookah DTL; persistent Start
+Over, search trigger, Request Item. Filter pills: Strength/Formula
+(All, 5%, 2%, 0%, Nixodine, Hookah DTL) and Flavor Vibe (All, Fruity,
+Mint & Ice, Sweet/Candy, Dessert/Bakery, Sour). 3-card horizontal
+carousel (arrows, swipe, dots): product visual, brand & model, flavor,
+puff count, Sweetness 1-5 and Coolness/Ice 1-5 meters, taste note,
++ Compare, View details.
 
-### Explicitly out of scope
+### Layer 2 — Floating action dock
+Sticky bottom dock: Compare (2-4) active at 2-4 selected;
+Selected for Counter (N).
 
-- Customer accounts or profiles.
-- Customer login or saved preferences.
-- Online payment, payment checkout, or cart purchase.
-- Direct-to-consumer ordering or delivery.
-- Unapproved claims about product effects, safety, health, or legal status.
+### Layer 3 — Detail stage and overlays (100dvh)
+Split product detail: left 3-4 single-open accordion tiles
+(1 Taste Profile & meters; 2 Puffs, Modes & Hardware;
+3 Strength/Formula & Nixodine vs traditional nicotine, for Nixodine;
+4 Store Availability & Similar Picks — out-of-stock badge + 3 similar
+in-stock flavors). Right: animated image stage cross-fading/scaling
+per tile. Select for Counter, Back.
+Comparison matrix overlay: 2-4 columns (visual/model, taste note,
+sweetness, coolness, puffs, strength/formula, Pick This One).
+Counter handoff / QR overlay: high-contrast "Show to Staff", client
+QR (`qrcode.react`) encoding selected item IDs into a mobile wishlist
+URL under the kiosk route space; Request a Product modal.
 
-## 5. Initial catalog taxonomy
+### Layer 4 — Admin
+Implemented now (2026-12-14): lock-tap attract-screen settings —
+mode switch (Circle carousel / Flat row highlight / Still row),
+direction, and sliders for center rest time, glide time, float
+height, float speed, highlight strength, and full-circle time —
+persisted on-device in localStorage
+(`puffbuddy.attractSettings.v1`), live preview, reset to defaults.
+Admin photo-choosing is explicitly out of scope; attract images are
+hardcoded/embedded. PIN is deferred by owner decision (convenient
+for owner testing; add before customer-facing use). Still planned
+(Milestone 4): PIN-protected shopkeeper view with 1-tap In Stock /
+Out of Stock toggles (`is_active`) grouped Brand -> Model and the
+submitted product requests list. Client PIN is a convenience gate,
+not secure authentication.
 
-The planned initial catalog is limited to these lines and distinctions:
+## 5. Guardrails
 
-- Geek Bar
-- Lost Mary
-- Foger
-- Fifty Bar
-- 0% — zero nicotine category
-- 2% — low nicotine category
-- Fifty Bar Nixodine
-- Hookah DTL lines: Starbuzz, Olit 100K, and Olit 60K
+- Brand/title in one config object; kiosk routes isolated under
+  `/kiosk`, never interfering with business-card routes.
+- One focused branch per milestone; owner approves scope, merges,
+  production promotion. Preview deploy per milestone.
+- Lightweight for A10 Fusion; reduced-motion respected.
+- Manifest requests landscape; device-level lock needs managed-device
+  or Single App Mode configuration.
 
-This list is a scope guide, not a source of verified product attributes. Do not infer exact nicotine content, ingredients, compatibility, flavor, puff count, stock, or other specifications from a brand or line name. Product data must be supplied and checked by the business.
+## 6. Acceptance criteria (per milestone)
 
-## 6. Planned customer journey
+Fits 100dvh landscape with no vertical scroll; portrait shows only
+rotate guard; touch targets arm's-length usable; 45s reset verified;
+typecheck/lint/build pass; owner iPad review of preview.
 
-1. **Idle:** explain the kiosk simply and invite an eligible adult to begin.
-2. **Age gate:** apply the jurisdiction-appropriate age-verification process before displaying restricted catalog content.
-3. **Browse:** explore the catalog by brand/category, search, and filter.
-4. **Details:** inspect factual product information and images.
-5. **Compare:** compare a small set of selected products.
-6. **Handoff:** choose a counter handoff action; the shopkeeper handles the next step.
-7. **Reset:** return to idle after 45 seconds without activity, clearing transient selections and session state.
+## Product details table (Reddy, 2026-12-13)
 
-## 7. Admin / shopkeeper experience
+Source: Reddy's Google AI Mode session 2026-12-13 (share.google/aimode/0CuidnYGDEavX9rCS), adopted as the product-details reference. UI benchmark remains the Apple website (chapter strip, lineup cards, split accordion + image stage) per docs/IMG_0123.jpg.
 
-A future `/admin` area is planned for shopkeeper-only use. The prototype plan includes a PIN gate, product stock toggles, and a request list.
+Fields per SKU: brand, series, flavor_name, format (one_piece/pod_kit/pod_refill/hookah_head), draw_style (MTL/DTL/MTL-DTL), nicotine_pct + nicotine_mg_ml (pct x10), liquid_ml, battery_mah, coil_ohm, max_puffs, flavor_family (Fruit, Candy/Sour, Mint/Menthol, Slush/Beverage, Dessert/Cereal/Cream, Tobacco, Shisha/Herbal, Clear), secondary_note, cooling_level 0-3, cooling_type (none/ws23/mint_menthol/mixed), sweetness_level 0-3, sourness_level 0-3, profile_source (official_brand/review_consensus/name_rule/staff_override), in_stock, shelf_slot, price (future), is_active, images.
 
-The initial admin UI is a demonstration only unless and until a secure authentication and persistence design is implemented. A client-side PIN alone is not a security boundary. Never store real credentials in frontend source or treat local-only stock toggles as authoritative inventory.
+Meters are 0-3 (supersedes earlier 1-5). Populate profiles: official brand guides first, keyword rules on flavour names second, manual overrides for slang/shisha names, profile_source flag on every row; drafts never presented as official.
 
-## 8. Content and compliance guardrails
+Tabs derive from data: DTL Hookah (draw DTL or MTL/DTL), 0%, 2%, 5%. Hookah strengths: Olit 0.35%, Starbuzz 0.6%.
 
-- The current 21+ button is self-attestation, not verified age.
-- Production use requires an age-verification approach reviewed for the actual business location and applicable law.
-- Display only business-approved, accurate product facts.
-- Do not make health, safety, cessation, or therapeutic claims.
-- Clearly distinguish factual product attributes from marketing copy.
-- Staff remain responsible for checking identification and completing any legally required in-person process.
-- The kiosk does not process payment or complete a sale.
+Detail view: three panels - Flavor & Cooling / Nicotine & Tank / Shelf & Notice - fixed no-scroll frame.
 
-## 9. MVP acceptance criteria
+Price and in-stock display are FUTURE: fields exist, admin show/hide toggles control customer visibility (default hidden). Shelf slot rides the same toggle family.
 
-- Works on the target iPad in landscape without vertical page scrolling.
-- Main controls are usable by touch and have visible focus states.
-- Portrait mode remains usable rather than overflowing or hiding critical controls.
-- Core screens recover cleanly to idle after inactivity.
-- Product content is sourced from a single maintainable data structure.
-- Product comparison is limited to 2–4 items and remains readable.
-- No account, profile, or payment-checkout functionality is present.
-- Age verification is not represented as production-ready until the selected process is implemented and reviewed.
-- Production dependency set is patched, locked, and passes build/security checks.
+Specs from AI/retailer sources must be verified against manufacturer/wholesaler data before display; known inconsistencies (Olit Hookalit 40K battery, Mega puff count) flagged, never shown unverified.

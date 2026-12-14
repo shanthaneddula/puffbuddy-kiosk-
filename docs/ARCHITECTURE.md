@@ -1,149 +1,70 @@
 # Puffbuddy Kiosk — Architecture
 
-## 1. Current technology baseline
+## 1. Technology baseline
 
-- Next.js App Router — 15.5.29 (exactly pinned)
-- React and React DOM — 19.3.1 (exactly pinned)
-- TypeScript with strict mode
-- Tailwind CSS
-- Lucide React icons
-- npm package manager
-
-Other direct dependencies retain compatible semver ranges; the generated npm lockfile will record the exact resolved tree. ESLint and the matching Next.js lint configuration are included. The feature-branch GitHub Actions workflow generates/commits the lockfile and runs audit, typecheck, lint, and build checks.
+Next.js App Router 15.5.29 (pinned), React/React DOM 19.3.1 (pinned),
+TypeScript strict, Tailwind CSS, Lucide React icons, npm.
+Planned addition when its milestone lands: `qrcode.react` (QR handoff).
 
 ## 2. Route boundaries
 
-- `/`: redirects to `/kiosk`.
-- `/kiosk`: customer-facing kiosk experience.
-- `/admin`: planned shopkeeper experience; not implemented.
+- `/` redirects to `/kiosk`. `/kiosk`: customer experience.
+- Planned: `/kiosk/wishlist` (QR target), `/admin` (shopkeeper).
+- `/manifest.webmanifest` from `app/manifest.ts` (standalone, landscape).
+- Kiosk routes isolated from business-card routes on the same domain.
 
-Keep the kiosk route isolated from unrelated business-card or marketing routes that may exist in other projects. Do not assume another repository's routing structure applies here.
+## 3. Layered structure
 
-## 3. Current source layout
+- **Data:** `data/` catalog (typed items: brand, model, flavor,
+  flavorType, strength/formula, puffCount modes, battery/coil specs,
+  sweetness 1-5, coolness 1-5, taste profile, images, `is_active`)
+  + `unmet_requests`. Source catalog derives from the owner's
+  inventory catalog; taste ratings start as marked drafts.
+- **State/logic:** client filtering, compare selection (2-4), counter
+  list, 45s inactivity reset to Layer 0. State local to its feature.
+- **UI:** 100dvh no-scroll views (Layers 0-3), floating dock, overlays.
+- `config/brand.ts`: brand name/title, age minimum, idle timeout,
+  kiosk path — single rename point.
+- `config/attract.ts` + `config/attract-images.ts`: attract carousel
+  settings type/defaults (rest 5.2s, glide 2.4s, float 5px/6s,
+  highlight 70%) and the five brand images embedded as transparent
+  WebP data URIs (Geek Bar, Lost Mary, Foger, Fifty Bar, Olit
+  Hookalit 60K). Embedded, not hotlinked: retailer hotlink
+  protection broke external loading; no admin photo picker (out of
+  scope). Image load failure falls back to a labelled illustration.
+- `components/kiosk/`: kiosk components, incl.
+  `AttractCarousel.tsx` (cover-flow slots, wrap item fades in at the
+  far edge) and `AttractAdmin.tsx` (lock-tap settings panel with
+  live preview). `app/globals.css`: viewport lock, safe-area,
+  orientation presentation.
 
-```text
-app/
-  globals.css
-  layout.tsx
-  page.tsx
-  kiosk/
-    page.tsx
-components/
-  kiosk/
-    KioskExperience.tsx
-config/
-  brand.ts
-.eslintrc.json
-.github/workflows/quality.yml
-```
+## 4. Orientation and viewport
 
-- `app/layout.tsx`: document metadata, viewport configuration, fonts, and global CSS.
-- `app/page.tsx`: root redirect to `/kiosk`.
-- `app/kiosk/page.tsx`: route entry for the kiosk experience.
-- `components/kiosk/KioskExperience.tsx`: current client-side state machine and kiosk shell.
-- `config/brand.ts`: centralized brand name, copy, minimum-age display value, idle timeout, and kiosk path.
-- `app/globals.css`: global reset and kiosk visual system.
+Landscape only; portrait CSS hides kiosk, shows rotate-device screen.
+Manifest requests `orientation: "landscape"`; guaranteed hardware
+lock needs managed-device/MDM or Single App Mode. `100dvh` with
+fallback, safe-area insets, locked page overflow, no hover-only
+interactions, reduced-motion respected.
 
-## 4. Current UI state model
+## 5. Performance (A10 Fusion)
 
-The current kiosk client component has three states:
+Small component trees, local state, CSS transform/opacity transitions,
+minimal dependencies, sized images, ambient media kept light
+(low-bitrate muted loop or stills), sparing backdrop blur, no polling
+or unnecessary timers; timer/listener cleanup.
 
-- `idle`
-- `age-check`
-- `welcome`
+## 6. Persistence and security boundaries
 
-The current interaction is a prototype flow. The age confirmation is a boolean in client state and does not perform identity verification.
+Attract settings persist on-device in localStorage
+(`puffbuddy.attractSettings.v1`, parse-guarded and clamped; idle
+reset paused while admin is open). MVP admin stock toggles +
+requests will likewise persist on-device unless owner chooses sync
+(e.g. existing Supabase base) in a later phase — state the choice
+in DECISIONS when made. Admin currently opens on lock tap without a
+PIN (owner decision 2026-12-14, for testing convenience); PIN gate
+is Milestone 4, before customer-facing use. Client PIN is a
+convenience gate, not secure authentication. No secrets in client
+code. No accounts or checkout.
 
-A future catalog implementation should introduce explicit, typed screen or route state without turning the entire application into one oversized component. Prefer focused components and typed data models.
-
-## 5. Proposed component boundaries
-
-These are planned boundaries, not claims that the files already exist:
-
-```text
-components/kiosk/
-  KioskExperience.tsx
-  IdleScreen.tsx
-  AgeGate.tsx
-  Catalog/
-    CatalogScreen.tsx
-    BrandNavigation.tsx
-    CategoryNavigation.tsx
-    ProductGrid.tsx
-    ProductCard.tsx
-    CatalogSearch.tsx
-    CatalogFilters.tsx
-  Product/
-    ProductDetailScreen.tsx
-    ProductGallery.tsx
-    ProductDisclosure.tsx
-  Compare/
-    CompareScreen.tsx
-    CompareTray.tsx
-  Handoff/
-    CounterHandoffScreen.tsx
-  Admin/
-    AdminGate.tsx
-    AdminDashboard.tsx
-    StockControls.tsx
-    RequestList.tsx
-```
-
-Create files only when their responsibilities are needed. Do not scaffold the entire tree prematurely.
-
-## 6. Data model direction
-
-Keep catalog data separate from UI rendering. A future typed product model should include only business-verified fields, for example:
-
-- Stable product ID.
-- Brand and product-line identifiers.
-- Display name.
-- Category / catalog tags.
-- Business-approved factual attributes.
-- Image references with appropriate licensing.
-- Availability state supplied by the shopkeeper or trusted data source.
-
-Do not invent attributes to fill empty fields. Optional fields should be omitted or explicitly marked unknown rather than guessed.
-
-For the MVP, a local typed data module may be sufficient. Do not introduce a database or backend until persistence, multiple-device synchronization, or real inventory workflow requires one.
-
-## 7. State and session behavior
-
-- Keep transient customer selections in local UI state unless persistence is explicitly required.
-- Reset product selection, comparison, and handoff session data on idle timeout.
-- Use a single centralized idle timeout setting in `config/brand.ts`.
-- Clear timers and remove event listeners on component cleanup.
-- Avoid storing customer-identifying data.
-
-## 8. Styling and viewport rules
-
-- Use viewport-relative layout, including `100dvh` with a fallback.
-- Respect iPad safe-area insets.
-- Lock page-level overflow for the kiosk experience.
-- Allow intentional horizontal product browsing inside a bounded component if required; do not cause document-level horizontal overflow.
-- Test actual Safari viewport behavior on the target device.
-- Do not rely on hover for core interactions.
-- Keep motion optional and respect reduced-motion preferences.
-
-## 9. Performance rules
-
-The target iPad uses an A10 Fusion chip. Favor:
-
-- Small component trees and local state.
-- CSS transitions over continuous JavaScript animation.
-- Lazy loading for noncritical product imagery.
-- Correctly sized, compressed images.
-- Minimal dependencies.
-- Avoiding repeated expensive blur/filter effects.
-- Avoiding unnecessary rerenders and global event handlers.
-
-Measure before adding memoization or state libraries. Complexity is not a performance optimization by itself.
-
-## 10. Security boundaries
-
-- Never put secrets in client-side code.
-- A client-only PIN is not secure authentication.
-- Do not expose admin functionality as protected merely because a button is hidden.
-- Real stock persistence or request handling requires a trusted server-side boundary.
-- No payment credentials or payment processing belong in this MVP.
-- Production age verification requires a legally appropriate solution; client-side self-attestation is insufficient.
+## Admin display toggles
+Admin settings: showPrice, showStock, showShelfSlot (all default false). Customer views render those fields only when enabled. Data layer carries price/in_stock/shelf_slot regardless.
