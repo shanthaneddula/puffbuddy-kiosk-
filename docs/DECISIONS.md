@@ -50,5 +50,17 @@
   Hookah DTL image is Olit Hookalit 60K (not HOPO). Choosing photos
   in admin is explicitly out of current scope.
 
+- **D-015 Screen transitions + Apple-style tiles (owner,
+  2026-12-14):** agreed on the saved design board first
+  (`design-board-screen-transitions.html`), then built to Preview
+  and owner-approved for merge to `main`. Slower/softer motion:
+  screen enter 0.9s, background melt white -> Apple gray
+  `#f5f5f7` over 1s. Age-gate tile is white, 400px wide, radius
+  28, owner-approved soft shadow
+  `0 4px 24px rgba(0,0,0,.08), 0 1px 3px rgba(0,0,0,.04)`;
+  Yes uses the same frosted pill as screen 1, No is an outline
+  pill. Deck cards are white tiles on gray with gray circle
+  arrows. Uniform type sizes and spacing gaps across screens.
+
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.
