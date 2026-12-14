@@ -119,14 +119,14 @@ export function KioskExperience(){
       <h1>Turn your iPad sideways</h1><p>Designed for landscape. Rotate to continue.</p>
     </div></section>
 
-    <main className="m1-shell" aria-label={`${brandConfig.name} in-store kiosk`}>
+    <main className={`m1-shell m1-screen-${screen}`} aria-label={`${brandConfig.name} in-store kiosk`}>
       {screen!=="deck"&&screen!=="admin"&&<>
         <header className="m1-top">
           <span className="m1-wordmark"><span className="m1-mark">p</span>{brandConfig.name}</span>
           <Pill variant="icon" aria-label="Admin"
             onClick={()=>setScreen("admin")}><LockKeyhole size={16}/></Pill>
         </header>
-        {screen==="attract"&&<section className="m1-attract">
+        {screen==="attract"&&<section className="m1-attract m1-screen-enter">
           <h1>{brandConfig.tagline}</h1>
           <AttractCarousel settings={attractSettings}/>
           <Pill variant="frosted" size="lg" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></Pill>
@@ -134,17 +134,17 @@ export function KioskExperience(){
         </section>}
         {screen==="age"&&<section className="m1-attract"><div className="m1-agecard">
           <p className="m1-eyebrow">Before we begin</p><div className="m1-age">21<span>+</span></div>
-          <h2>Are you 21 or older?</h2>
+          <h2>Are you 21 <span>or older?</span></h2>
           <p>By continuing you confirm you meet the legal age to view age-restricted products here.</p>
-          <Pill variant="accent" size="lg" onClick={()=>setScreen("deck")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
-          <Pill variant="ghost" size="sm" onClick={reset}>No, take me back</Pill>
+          <Pill variant="frosted" size="lg" className="m1-age-yes" onClick={()=>setScreen("deck")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
+          <Pill variant="outline" size="md" className="m1-age-no" onClick={reset}>No, take me back</Pill>
         </div></section>}
       </>}
 
-      {screen==="admin"&&<AttractAdmin settings={attractSettings}
-        onChange={updateAttractSettings} onClose={()=>setScreen("attract")}/>}
+      {screen==="admin"&&<div className="m1-screen-wrap m1-screen-enter"><AttractAdmin settings={attractSettings}
+        onChange={updateAttractSettings} onClose={()=>setScreen("attract")}/></div>}
 
-      {screen==="deck"&&<>
+      {screen==="deck"&&<div className="m1-screen-wrap m1-screen-enter">
         <nav className="m1-topbar" aria-label="Catalog">
           <div className="m1-brandtabs">
             {BRANDS.map(b=><Pill key={b} variant="dark" size="sm" active={brand===b}
@@ -187,7 +187,7 @@ export function KioskExperience(){
           <Pill variant="icon" className="pill-outline m1-arrow" aria-label="Previous" disabled={safePage===0}
             onClick={()=>setPage(safePage-1)}><ChevronLeft size={26}/></Pill>
           <div className="m1-cards">
-            {visible.map(p=><article key={p.id} className="m1-card" onClick={()=>setDetail(p)}>
+            {visible.map((p,i)=><article key={p.id} className="m1-card" style={{animationDelay:`${i*100}ms`}} onClick={()=>setDetail(p)}>
               <Pill variant="dark" size="sm" className="m1-compare" active={compare.includes(p.id)}
                 aria-label={compare.includes(p.id)?"Remove from compare":"Add to compare"}
                 onClick={e=>{e.stopPropagation();toggle(compare,setCompare,p.id,4);}}>
@@ -225,7 +225,7 @@ export function KioskExperience(){
             onClick={()=>setNotice("Counter handoff (QR) arrives in Milestone 3. Show this screen to staff meanwhile.")}>
             <ShoppingBag size={17}/> Selected for Counter ({counter.length})</Pill>
         </footer>
-      </>}
+      </div>}
 
       {detail&&<div className="m1-overlay"><div className="m1-detail">
         <div className="m1-detailart"><DeviceArt p={detail} large/></div>
