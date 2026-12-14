@@ -1,0 +1,35 @@
+# Puffbuddy Kiosk — Quality and Release Checklist
+
+## Current status
+Production tracks `main` at https://puffbuddy-kiosk-new.vercel.app
+(Vercel project `puffbuddy-kiosk-new`). Milestone 1 (catalog deck
+Layers 0-2, attract circular carousel, lock-tap admin attract
+settings) merged to `main` 2026-12-14 after owner preview approval;
+preview verification covered cold-load images, carousel glide,
+uniform heights, admin fit on one landscape screen. Prompt 2/3 and
+PIN admin (Milestone 4) pending owner go. Physical iPad 7 owner
+demo test is the acceptance step for each preview.
+
+## Code gate (every milestone)
+TypeScript strict, no unexplained `any`; no secrets in source/bundle/
+logs; timers/listeners cleaned up; accessible names + focus states;
+reduced-motion respected; `npm ci`, audit reviewed, typecheck, lint,
+production build pass. No `npm audit fix --force`.
+
+## Device/layout gate (physical iPad 7, Safari)
+Landscape fits 100dvh, no vertical scroll or clipped controls;
+portrait shows only rotate guard; arm's-length touch targets;
+safe-area/browser chrome; refresh, sleep/wake, 45s idle reset;
+manifest orientation behavior on target iPadOS. Manifest request is
+not a guaranteed hardware lock — managed-device/Single App Mode for
+enforcement.
+
+## Data gate
+No fabricated specs, prices, stock, or ratings presented as fact;
+draft taste ratings marked until owner-approved; out-of-stock state
+honest in UI; similar-picks only from in-stock items.
+
+## Release gate
+Milestone branch -> preview deployment -> owner iPad review ->
+owner-approved merge -> production promotion. Rollback = redeploy
+previous production deployment in Vercel.
