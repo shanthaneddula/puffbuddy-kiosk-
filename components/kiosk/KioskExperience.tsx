@@ -1,41 +1,19 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, Plus, RotateCcw, RotateCw, Scale, Search, ShoppingBag, SlidersHorizontal, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
 import { catalog, type Sku } from "@/data/catalog";
 import { Pill, PillLabel } from "@/components/kiosk/Pill";
+import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
+import { AttractAdmin } from "@/components/kiosk/AttractAdmin";
+import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
+  type AttractSettings } from "@/config/attract";
 
-type Screen = "attract" | "age" | "deck";
+type Screen = "attract" | "age" | "deck" | "admin";
 const BRANDS = ["All","Geek Bar","Lost Mary","Foger","Fifty Bar","Hookah"] as const;
 const STRENGTHS = ["5%","2%","0%","Nixodine"] as const;
 const FLAVORS = ["Fruity","Mint & Ice","Sweet/Candy","Dessert","Sour"] as const;
-/* Verified manufacturer photos (Geek Bar Pulse batch 1 manifest, inventory repo).
-   Other SKUs use a clean device illustration until their photos land. */
-/* Multi-brand attract showcase. Geek Bar: verified manufacturer photo
-   (Pulse batch-1 manifest). Lost Mary/Foger/Fifty Bar/Hookah: no verified
-   per-flavour manufacturer photo route yet, so labelled device
-   illustrations (never retailer hotlinks) until photos land. */
-type ShowcaseItem = { brand: string; src?: string; tint: string; wide?: boolean };
-const SHOWCASE: ShowcaseItem[] = [
-  { brand: "Geek Bar", tint: "#4a9cf7",
-    src: "https://oss.geekbar.com/products/meloso-ultra/3/Blue%20Razz%20Ice.png" },
-  { brand: "Lost Mary", tint: "#ff7eb0" },
-  { brand: "Foger", tint: "#2ec4a6" },
-  { brand: "Fifty Bar", tint: "#e09a6c" },
-  { brand: "Hookah DTL", tint: "#8b7cf0", wide: true },
-];
-function ShowcaseArt({ item }: { item: ShowcaseItem }) {
-  if (item.src) return <img src={item.src} alt="" className="m1-float" />;
-  const w = item.wide ? 150 : 120;
-  return <svg className="m1-float" viewBox={`0 0 ${w} 220`} role="img" aria-label={item.brand}>
-    <rect x={w/2-26} y="8" width="52" height="204" rx="24" fill={item.tint}/>
-    <rect x={w/2-13} y="30" width="26" height="52" rx="8" fill="rgba(255,255,255,.55)"/>
-    <text x={w/2} y="196" textAnchor="middle" fontSize="10" fontWeight="700"
-      fill="rgba(255,255,255,.92)" style={{letterSpacing:1.2}}>
-      {item.brand.toUpperCase().replace(" DTL","")}</text>
-  </svg>;
-}
 const TINT: Record<string,string> = {
   "Fruit":"#ff7eb0","Candy/Sour":"#7ed957","Mint/Menthol":"#2ec4a6",
   "Slush/Beverage":"#4a9cf7","Dessert/Cereal/Cream":"#e09a6c","Tobacco":"#b08d57",
@@ -92,6 +70,18 @@ export function KioskExperience(){
   const [counter,setCounter]=useState<string[]>([]);
   const [notice,setNotice]=useState<string|null>(null);
   const [detail,setDetail]=useState<Sku|null>(null);
+  const [attractSettings,setAttractSettings]=useState<AttractSettings>(ATTRACT_DEFAULTS);
+  useEffect(()=>{
+    try{
+      const raw=window.localStorage.getItem(ATTRACT_STORAGE_KEY);
+      if(raw)setAttractSettings(sanitizeAttractSettings(JSON.parse(raw)));
+    }catch{ /* keep defaults */ }
+  },[]);
+  const updateAttractSettings=useCallback((next:AttractSettings)=>{
+    const clean=sanitizeAttractSettings(next);
+    setAttractSettings(clean);
+    try{window.localStorage.setItem(ATTRACT_STORAGE_KEY,JSON.stringify(clean));}catch{ /* private mode */ }
+  },[]);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const touchX=useRef<number|null>(null);
 
@@ -99,7 +89,7 @@ export function KioskExperience(){
     setFiltersOpen(false);setQuery("");setSearchOpen(false);setPage(0);
     setCompare([]);setCounter([]);setNotice(null);setDetail(null);},[]);
   useEffect(()=>{
-    if(screen==="attract")return;
+    if(screen==="attract"||screen==="admin")return;
     const arm=()=>{if(timer.current)clearTimeout(timer.current);
       timer.current=setTimeout(reset,brandConfig.idleResetMs);};
     const ev:(keyof WindowEventMap)[]=["pointerdown","keydown","touchstart"];
@@ -130,20 +120,15 @@ export function KioskExperience(){
     </div></section>
 
     <main className="m1-shell" aria-label={`${brandConfig.name} in-store kiosk`}>
-      {screen!=="deck"&&<>
+      {screen!=="deck"&&screen!=="admin"&&<>
         <header className="m1-top">
           <span className="m1-wordmark"><span className="m1-mark">p</span>{brandConfig.name}</span>
           <Pill variant="icon" aria-label="Admin"
-            onClick={()=>setNotice("Admin arrives in Milestone 4.")}><LockKeyhole size={16}/></Pill>
+            onClick={()=>setScreen("admin")}><LockKeyhole size={16}/></Pill>
         </header>
         {screen==="attract"&&<section className="m1-attract">
           <h1>{brandConfig.tagline}</h1>
-          <div className="m1-showcase">
-            {SHOWCASE.map((item,i)=><figure key={item.brand}
-              style={{"--float-delay":`${i*0.7}s`} as CSSProperties}>
-              <ShowcaseArt item={item}/><figcaption>{item.brand}</figcaption>
-            </figure>)}
-          </div>
+          <AttractCarousel settings={attractSettings}/>
           <Pill variant="frosted" size="lg" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></Pill>
           <p className="m1-fine">For adults 21 and older only. Please have valid ID ready.</p>
         </section>}
@@ -155,6 +140,9 @@ export function KioskExperience(){
           <Pill variant="ghost" size="sm" onClick={reset}>No, take me back</Pill>
         </div></section>}
       </>}
+
+      {screen==="admin"&&<AttractAdmin settings={attractSettings}
+        onChange={updateAttractSettings} onClose={()=>setScreen("attract")}/>}
 
       {screen==="deck"&&<>
         <nav className="m1-topbar" aria-label="Catalog">
@@ -171,7 +159,7 @@ export function KioskExperience(){
               onClick={()=>setSearchOpen(!searchOpen)}><Search size={17}/></Pill>
             <Pill variant="outline" size="sm" onClick={reset}><RotateCcw size={15}/> Reset</Pill>
             <Pill variant="icon" aria-label="Admin"
-              onClick={()=>setNotice("Admin arrives in Milestone 4.")}><LockKeyhole size={16}/></Pill>
+              onClick={()=>setScreen("admin")}><LockKeyhole size={16}/></Pill>
           </div>
           {filtersOpen&&<div className="m1-popover" role="dialog" aria-label="Filters">
             <p className="m1-pophead">Strength</p>
