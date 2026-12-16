@@ -17,7 +17,7 @@ import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS,
   activeFilterCount, capacityForRows, columnsForRows, diversifyFirstScreen,
   filterCounts, groupFlavors, iceLabel, overflowLabel, searchGroups,
   strengthLabel, type ExploreFilters, type FlavorGroup, type MoodId,
-  type StrengthFilter } from "@/components/kiosk/explore-search";
+  } from "@/components/kiosk/explore-search";
 
 /* Screen 3 Explore (owner-approved design board, 2026-12-16) replaces the
    old brand-tab deck. Fixed logo+lock base layer; idle mood/brand cards;
@@ -45,20 +45,22 @@ function Meter({label,value}:{label:string;value:number}){
     <span className="m1-meterval">{value}/3</span></div>;
 }
 function DeviceArt({p,large}:{p:Sku;large?:boolean}){
-  if(p.image_url) return <img className="m1-photo" src={p.image_url}
-    alt={`${p.brand} ${p.series} ${p.flavor_name}`} loading="lazy"/>;
+  const [imgFailed,setImgFailed]=useState(false);
+  if(p.image_url&&!imgFailed) return <img className="m1-photo" src={p.image_url}
+    alt={`${p.brand} ${p.series} ${p.flavor_name}`} loading="lazy"
+    onError={()=>setImgFailed(true)}/>;
   const c=TINT[p.flavor_family]??"#c7c7cc";
   return <svg className={large?"m1-device large":"m1-device"} viewBox="0 0 120 220" role="img"
     aria-label={`${p.brand} ${p.series} ${p.flavor_name}`}>
-    <rect x="34" y="8" width="52" height="204" rx="24" fill={c}/>
-    <rect x="34" y="8" width="52" height="204" rx="24" fill="url(#sheen)"/>
+    <rect x="27" y="8" width="66" height="204" rx="26" fill={c}/>
+    <rect x="27" y="8" width="66" height="204" rx="26" fill="url(#sheen)"/>
     <defs><linearGradient id="sheen" x1="0" x2="1">
       <stop offset="0" stopColor="#fff" stopOpacity=".45"/>
       <stop offset=".45" stopColor="#fff" stopOpacity="0"/>
       <stop offset="1" stopColor="#000" stopOpacity=".14"/></linearGradient></defs>
     <rect x="47" y="30" width="26" height="52" rx="8" fill="rgba(255,255,255,.55)"/>
-    <text x="60" y="196" textAnchor="middle" fontSize="10" fontWeight="700"
-      fill="rgba(255,255,255,.92)" style={{letterSpacing:1.2}}>{p.brand.toUpperCase()}</text>
+    <text x="60" y="194" textAnchor="middle" fontSize="8.5" fontWeight="700"
+      fill="rgba(255,255,255,.92)" style={{letterSpacing:.6}}>{p.brand.toUpperCase()}</text>
   </svg>;
 }
 function MiniBars({sweet,cool}:{sweet:number;cool:number}){

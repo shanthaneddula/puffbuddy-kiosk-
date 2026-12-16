@@ -79,7 +79,7 @@ export function strengthLabel(p: ExploreSku): string {
 export function iceLabel(cooling: number): string {
   if (cooling >= 3) return "Extra icy";
   if (cooling === 2) return "Icy";
-  if (cooling === 1) return "Light ice";
+  if (cooling === 1) return "Light";
   return "No ice";
 }
 
