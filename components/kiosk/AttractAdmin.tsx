@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
@@ -61,6 +62,24 @@ function Slider({ label, value, display, min, max, step, onChange }: {
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
     </label>
+  );
+}
+
+function PinChange() {
+  const [pin, setPin] = useState("");
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="ex-admin-row">
+      <span className="ex-admin-label">Admin PIN</span>
+      <input className="pin-change-input" inputMode="numeric" maxLength={4}
+        placeholder="New 4-digit PIN" value={pin} aria-label="New admin PIN"
+        onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setSaved(false); }} />
+      <Pill variant="outline" size="sm" disabled={pin.length !== 4}
+        onClick={() => { window.localStorage.setItem("puffbuddy.adminPin", pin); setSaved(true); setPin(""); }}>
+        {saved ? "PIN saved ✓" : "Change PIN"}
+      </Pill>
+      <span className="ex-admin-label">Default PIN is 2468 until changed here.</span>
+    </div>
   );
 }
 
@@ -179,6 +198,7 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
               Lock kiosk &amp; end session
             </Pill>
           </div>
+          <PinChange/>
         </div>
       </div>
     </section>

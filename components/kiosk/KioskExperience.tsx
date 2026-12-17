@@ -110,11 +110,14 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
     sweetness_level: (r.sweetness ?? 1) as Sku["sweetness_level"],
     sourness_level: (r.sourness ?? (/sour/i.test(r.name) ? 2 : 0)) as Sku["sourness_level"],
     profile_source: "review_consensus", in_stock: true, shelf_slot: null,
-    price: null, is_active: true,
+    price: v.price_cents ? v.price_cents / 100 : null, is_active: true,
     formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
     image_url: img,
   }));
 });
+
+const variantLabel = (v: Sku): string =>
+  `${strengthLabel(v)}${v.format === "pod_kit" ? " Kit" : v.format === "pod_refill" ? " Pod" : ""}`;
 
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
@@ -130,6 +133,12 @@ export function KioskExperience(){
   const [counter,setCounter]=useState<string[]>([]);
   const [notice,setNotice]=useState<string|null>(null);
   const [detail,setDetail]=useState<Sku|null>(null);
+  const [pinOk,setPinOk]=useState(false);
+  const [pinEntry,setPinEntry]=useState("");
+  const [pinError,setPinError]=useState(false);
+  const [page,setPage]=useState(0);
+  const [showCompare,setShowCompare]=useState(false);
+  const [showCounter,setShowCounter]=useState(false);
   const [attractSettings,setAttractSettings]=useState<AttractSettings>(ATTRACT_DEFAULTS);
   const [exploreSettings,setExploreSettings]=useState<ExploreSettings>(EXPLORE_DEFAULTS);
   const searchRef=useRef<HTMLInputElement|null>(null);
@@ -156,7 +165,7 @@ export function KioskExperience(){
 
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);
-    setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);},[]);
+    setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);setPinOk(false);setPinEntry("");setPage(0);setShowCompare(false);setShowCounter(false);},[]);
   const idleMs=exploreSettings.idleSec===null
     ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
   useEffect(()=>{
@@ -179,12 +188,15 @@ export function KioskExperience(){
   const groups=useMemo(()=>groupFlavors(dbCatalog??catalog),[dbCatalog]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
-  const visibleHits=useMemo(
-    ()=>diversifyFirstScreen(hits,capacity).slice(0,capacity),[hits,capacity]);
+  const orderedHits=useMemo(()=>diversifyFirstScreen(hits,capacity),[hits,capacity]);
+  const pageCount=Math.max(1,Math.ceil(orderedHits.length/capacity));
+  const safePage=Math.min(page,pageCount-1);
+  const visibleHits=orderedHits.slice(safePage*capacity,(safePage+1)*capacity);
+  useEffect(()=>{setPage(0);},[query,filters,mode]);
   const counts=useMemo(
     ()=>filtersOpen?filterCounts(groups,query,filters):null,[filtersOpen,groups,query,filters]);
   const activeCount=activeFilterCount(filters);
-  const overflow=overflowLabel(visibleHits.length,hits.length);
+  const overflow=hits.length?`${safePage*capacity+visibleHits.length} of ${hits.length}`:null;
   const dockVisible=compare.length>0||counter.length>0;
   const detailGroup=detail
     ? groups.find(g=>g.variants.some(v=>v.id===detail.id)) : undefined;
@@ -229,7 +241,7 @@ export function KioskExperience(){
           className={v.id===p.id?"ex-chip on":"ex-chip"} aria-pressed={v.id===p.id}
           onClick={e=>{e.stopPropagation();
             setSelectedVariant(prev=>({...prev,[g.key]:v.id}));}}>
-          {strengthLabel(v)}</button>)}
+          {variantLabel(v)}</button>)}
       </div>}
       <div className="ex-tilefoot">
         <div className="ex-dots" aria-hidden="true">
@@ -274,7 +286,33 @@ export function KioskExperience(){
         </div></section>}
       </>}
 
-      {screen==="admin"&&<div className="m1-screen-wrap m1-screen-enter">
+      {screen==="admin"&&!pinOk&&<div className="m1-screen-wrap m1-screen-enter pin-wrap">
+        <div className="pin-card">
+          <LockKeyhole size={28}/>
+          <h2>Admin PIN</h2>
+          <p>Enter the 4-digit PIN to open review and settings.</p>
+          <div className="pin-dots" aria-label={`${pinEntry.length} digits entered`}>
+            {[0,1,2,3].map(i=><i key={i} className={i<pinEntry.length?"on":""}/>)}
+          </div>
+          {pinError&&<p className="pin-error">Wrong PIN. Try again.</p>}
+          <div className="pin-pad">
+            {["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k=>
+              <button key={k||"blank"} type="button" disabled={!k}
+                onClick={()=>{
+                  if(k==="⌫"){setPinEntry(pinEntry.slice(0,-1));return;}
+                  const next=(pinEntry+k).slice(0,4); setPinEntry(next); setPinError(false);
+                  if(next.length===4){
+                    const saved=window.localStorage.getItem("puffbuddy.adminPin")||"2468";
+                    if(next===saved){setPinOk(true);setPinEntry("");}
+                    else{setPinError(true);setPinEntry("");}
+                  }
+                }}>{k}</button>)}
+          </div>
+          <Pill variant="ghost" size="sm" onClick={()=>setScreen(adminReturn)}>
+            <ArrowLeft size={15}/> Back</Pill>
+        </div>
+      </div>}
+      {screen==="admin"&&pinOk&&<div className="m1-screen-wrap m1-screen-enter">
         <div className="rv-tabs" role="group" aria-label="Admin section">
           <button type="button" className={adminTab==="review"?"on":""} aria-pressed={adminTab==="review"}
             onClick={()=>setAdminTab("review")}>Review queue</button>
@@ -347,7 +385,7 @@ export function KioskExperience(){
 
         {mode==="idle"&&<>
           <section className="ex-hero">
-            <h1>What flavor are you <span>in the mood for?</span></h1>
+            {cardTab==="mood"?<h1>What flavor are you <span>in the mood for?</span></h1>:<h1>Pick a <span>brand</span></h1>}
           </section>
           <section className="ex-cards" aria-label="Browse by mood or brand">
             <div className="ex-segtoggle" role="group" aria-label="Card type">
@@ -364,9 +402,9 @@ export function KioskExperience(){
                   onClick={()=>{setFilters({...EMPTY_FILTERS,mood:m.id});setMode("results");}}>
                   <span className="ex-bigicon"><Icon size={30} strokeWidth={1.7}/></span>
                   <span className="ex-biglabel">{m.label}</span>
-                  <span className="ex-bigsub">{m.sub}</span>
+                  <span className="ex-bigsub">{m.sub} · {groups.filter(g=>g.variants.some(v=>{const mm=m.id;return mm==="extra-icy"?v.cooling_level>=3:mm==="fruity"?v.flavor_family==="Fruit":mm==="sweet-dessert"?(v.sweetness_level>=2||v.flavor_family==="Dessert/Cereal/Cream"):mm==="light"?(v.formula!=="nixodine"&&(v.nicotine_pct===0||v.nicotine_pct===2)):v.draw_style!=="MTL";})).length} flavors</span>
                 </button>;})}
-              {cardTab==="brand"&&BRAND_CARDS.map((b,i)=>
+              {cardTab==="brand"&&BRAND_CARDS.filter(b=>groups.some(g=>g.brand===b)).map((b,i)=>
                 <button key={b} type="button" className="ex-bigcard ex-brandcard"
                   style={{animationDelay:`${i*60}ms`}}
                   onClick={()=>{setFilters({...EMPTY_FILTERS,brand:b});setMode("results");}}>
@@ -392,23 +430,30 @@ export function KioskExperience(){
                 <p>Try another word, or clear the filters.</p>
                 <Pill variant="outline" size="md" onClick={exitSearch}>Show everything</Pill>
               </div>}
-          {overflow&&<p className="ex-keepgoing" role="status">
-            Showing {overflow} — keep typing or refine to narrow it down.</p>}
+          {hits.length>capacity&&<div className="ex-pager">
+            <Pill variant="outline" size="sm" disabled={safePage===0}
+              onClick={()=>setPage(safePage-1)}><ArrowLeft size={15}/> Prev</Pill>
+            <span role="status">Page {safePage+1} of {pageCount} · {hits.length} flavors</span>
+            <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1}
+              onClick={()=>setPage(safePage+1)}>Next <ArrowRight size={15}/></Pill>
+          </div>}
         </section>}
 
         <footer className={dockVisible?"m1-dock show":"m1-dock"} aria-hidden={!dockVisible}>
           <Pill variant="outline" size="md" disabled={compare.length<2}
-            onClick={()=>setNotice("Comparison matrix arrives in Milestone 3.")}>
+            onClick={()=>setShowCompare(true)}>
             <Scale size={17}/> Compare ({compare.length})</Pill>
           <Pill variant="dark" size="md" active disabled={counter.length===0}
-            onClick={()=>setNotice("Counter handoff (QR) arrives in Milestone 3. Show this screen to staff meanwhile.")}>
+            onClick={()=>setShowCounter(true)}>
             <ShoppingBag size={17}/> Selected for Counter ({counter.length})</Pill>
         </footer>
       </div>}
 
-      {detail&&<div className="m1-overlay"><div className="m1-detail">
+      {detail&&<div className="m1-overlay" onClick={()=>setDetail(null)}><div className="m1-detail" onClick={e=>e.stopPropagation()}>
         <div className="m1-detailart"><DeviceArt p={detail} large/></div>
         <div className="m1-detailbody">
+          <button type="button" className="detail-close" aria-label="Close product"
+            onClick={()=>setDetail(null)}><X size={20}/></button>
           <p className="m1-brandline">{detail.brand} · {detail.series}</p>
           <h2>{detail.flavor_name}</h2>
           <p className="m1-note">{detail.secondary_note}
@@ -421,8 +466,14 @@ export function KioskExperience(){
                 aria-pressed={v.id===detail.id}
                 onClick={()=>{setDetail(v);
                   setSelectedVariant(prev=>({...prev,[detailGroup.key]:v.id}));}}>
-                {strengthLabel(v)}</button>)}
+                {variantLabel(v)}</button>)}
             </div>}
+          <div className="detail-specs">
+            <span><b>{variantLabel(detail)}</b><small>Strength</small></span>
+            <span><b>{detail.max_puffs?detail.max_puffs.toLocaleString():"—"}</b><small>Puffs</small></span>
+            <span><b>{detail.format==="pod_kit"?"Kit":detail.format==="pod_refill"?"Pod":"Disposable"}</b><small>Format</small></span>
+            <span><b>{detail.flavor_family}</b><small>Family</small></span>
+          </div>
           <Meter label="Sweetness" value={detail.sweetness_level}/>
           <Meter label="Coolness" value={detail.cooling_level}/>
           {detail.profile_source==="name_rule"&&
@@ -435,11 +486,62 @@ export function KioskExperience(){
           <Pill variant="accent" size="lg" className="m1-selectbtn" active={counter.includes(detail.id)}
             onClick={()=>toggle(counter,setCounter,detail.id)}>
             {counter.includes(detail.id)?"Selected for counter ✓":"Select for Counter"}</Pill>
-          <Pill variant="ghost" size="sm" onClick={()=>setDetail(null)}>
-            <ArrowLeft size={15}/> Back to browsing</Pill>
+          <div className="detail-actions">
+            <Pill variant="outline" size="md" active={compare.includes(detail.id)}
+              onClick={()=>toggle(compare,setCompare,detail.id,4)}>
+              <Scale size={16}/> {compare.includes(detail.id)?"In compare ✓":"Add to compare"}</Pill>
+            <Pill variant="ghost" size="sm" onClick={()=>setDetail(null)}>
+              <ArrowLeft size={15}/> Back to browsing</Pill>
+          </div>
         </div>
       </div></div>}
 
+      {showCompare&&<div className="m1-overlay" onClick={()=>setShowCompare(false)}>
+        <div className="sheet" onClick={e=>e.stopPropagation()}>
+          <div className="sheet-head"><h2>Compare</h2>
+            <button type="button" className="detail-close" aria-label="Close compare"
+              onClick={()=>setShowCompare(false)}><X size={20}/></button></div>
+          <div className="compare-grid" style={{gridTemplateColumns:`repeat(${Math.max(compare.length,1)},1fr)`}}>
+            {compare.map(id=>{const p=dbCatalog?.concat(catalog).find(x=>x.id===id); if(!p)return null;
+              return <article key={id} className="compare-col">
+                <DeviceArt p={p}/>
+                <p className="m1-brandline">{p.brand} · {p.series}</p>
+                <h3>{p.flavor_name}</h3>
+                <dl>
+                  <div><dt>Strength</dt><dd>{variantLabel(p)}</dd></div>
+                  <div><dt>Puffs</dt><dd>{p.max_puffs?p.max_puffs.toLocaleString():"—"}</dd></div>
+                  <div><dt>Family</dt><dd>{p.flavor_family}</dd></div>
+                  <div><dt>Sweet</dt><dd>{p.sweetness_level}/3</dd></div>
+                  <div><dt>Ice</dt><dd>{p.cooling_level}/3 · {iceLabel(p.cooling_level)}</dd></div>
+                  {exploreSettings.showPrice&&p.price!==null&&<div><dt>Price</dt><dd>${p.price.toFixed(2)}</dd></div>}
+                </dl>
+                <p className="compare-note">{p.secondary_note}</p>
+                <Pill variant="accent" size="md" active={counter.includes(p.id)}
+                  onClick={()=>toggle(counter,setCounter,p.id)}>
+                  {counter.includes(p.id)?"Selected ✓":"Select for Counter"}</Pill>
+                <Pill variant="ghost" size="sm" onClick={()=>toggle(compare,setCompare,p.id,4)}>Remove</Pill>
+              </article>;})}
+          </div>
+        </div></div>}
+      {showCounter&&<div className="m1-overlay" onClick={()=>setShowCounter(false)}>
+        <div className="sheet counter-sheet" onClick={e=>e.stopPropagation()}>
+          <div className="sheet-head"><h2>Show this at the counter</h2>
+            <button type="button" className="detail-close" aria-label="Close counter list"
+              onClick={()=>setShowCounter(false)}><X size={20}/></button></div>
+          <p className="m1-note">Staff will grab these for you. Keep this screen up.</p>
+          <ol className="counter-list">
+            {counter.map(id=>{const p=dbCatalog?.concat(catalog).find(x=>x.id===id); if(!p)return null;
+              return <li key={id}><DeviceArt p={p}/>
+                <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {variantLabel(p)}
+                {exploreSettings.showPrice&&p.price!==null?` · $${p.price.toFixed(2)}`:""}</small></span>
+                <button type="button" aria-label={`Remove ${p.flavor_name}`}
+                  onClick={()=>toggle(counter,setCounter,p.id)}><X size={18}/></button></li>;})}
+          </ol>
+          <div className="detail-actions">
+            <Pill variant="outline" size="md" onClick={()=>{setCounter([]);setShowCounter(false);}}>Clear list</Pill>
+            <Pill variant="dark" size="md" active onClick={()=>setShowCounter(false)}>Keep browsing</Pill>
+          </div>
+        </div></div>}
       {notice&&<div className="m1-toast" role="status"><span>{notice}</span>
         <button aria-label="Dismiss" onClick={()=>setNotice(null)}><X size={16}/></button></div>}
     </main>
