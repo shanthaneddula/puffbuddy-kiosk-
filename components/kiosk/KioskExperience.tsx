@@ -6,7 +6,8 @@ import { ArrowLeft, ArrowRight, CakeSlice, Check, ChevronRight, Citrus,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
-import { catalog, type Sku } from "@/data/catalog";
+import { catalog, type FlavorFamily, type Sku } from "@/data/catalog";
+import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
 import { AdminReview } from "@/components/kiosk/AdminReview";
@@ -72,6 +73,49 @@ function MiniBars({sweet,cool}:{sweet:number;cool:number}){
   return <div className="ex-minibars">{bar("Sweet",sweet,"sweet")}{bar("Ice",cool,"ice")}</div>;
 }
 
+interface DbPublished {
+  id: number; name: string; family: string | null; tags: string[] | null;
+  short_description: string | null; sweetness: number | null;
+  cooling: number | null; sourness: number | null;
+  series: { name: string; brands: { name: string } | null } | null;
+  product_images: { role: string; public_url: string | null }[] | null;
+  variants: { id: number; format: string; strength_kind: string;
+    nicotine_percent: number | null; puff_count: number | null;
+    price_cents: number | null }[] | null;
+}
+const familyOf = (r: DbPublished): FlavorFamily => {
+  const t = `${r.family ?? ""} ${r.name} ${(r.tags ?? []).join(" ")}`.toLowerCase();
+  if (/mint|menthol|spearmint|wintergreen/.test(t)) return "Mint/Menthol";
+  if (/tobacco|cream|donut|cereal|custard|vanilla|cake|cookie|dessert|coffee|chocolate/.test(t)) return "Dessert/Cereal/Cream";
+  if (/sour|candy|gummy|beltz|rainbow/.test(t)) return "Candy/Sour";
+  if (/soda|slush|lemonade|punch|cola|beverage/.test(t)) return "Slush/Beverage";
+  if (/clear/.test(t)) return "Clear";
+  return "Fruit";
+};
+const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
+  const img = r.product_images?.find((i) => i.role === "primary")?.public_url ?? undefined;
+  const vs = r.variants?.length ? r.variants : [{ id: 0, format: "disposable",
+    strength_kind: "nicotine", nicotine_percent: 5, puff_count: null, price_cents: null }];
+  return vs.map((v): Sku => ({
+    id: `db-${r.id}-${v.id}`, brand: r.series?.brands?.name ?? "",
+    series: r.series?.name ?? "", flavor_name: r.name,
+    format: v.format === "complete_kit" ? "pod_kit"
+      : v.format === "replacement_pod" ? "pod_refill" : "one_piece",
+    draw_style: "MTL", nicotine_pct: Number(v.nicotine_percent ?? 0),
+    liquid_ml: null, battery_mah: null, coil_ohm: null,
+    max_puffs: v.puff_count, flavor_family: familyOf(r),
+    secondary_note: (r.short_description ?? "").slice(0, 90),
+    cooling_level: (r.cooling ?? (/ice|freeze|frost|polar|chill/i.test(r.name) ? 2 : 0)) as Sku["cooling_level"],
+    cooling_type: /mint|menthol/i.test(r.name) ? "mint_menthol" : "ws23",
+    sweetness_level: (r.sweetness ?? 1) as Sku["sweetness_level"],
+    sourness_level: (r.sourness ?? (/sour/i.test(r.name) ? 2 : 0)) as Sku["sourness_level"],
+    profile_source: "review_consensus", in_stock: true, shelf_slot: null,
+    price: null, is_active: true,
+    formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
+    image_url: img,
+  }));
+});
+
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
   const [adminReturn,setAdminReturn]=useState<"attract"|"explore">("attract");
@@ -124,7 +168,15 @@ export function KioskExperience(){
     return ()=>{ev.forEach(e=>window.removeEventListener(e,arm)); if(timer.current)clearTimeout(timer.current);};
   },[screen,reset,idleMs]);
 
-  const groups=useMemo(()=>groupFlavors(catalog),[]);
+  const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
+  useEffect(()=>{
+    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,public_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents)&order=id&limit=1000`;
+    fetch(url,{headers:supabaseHeaders})
+      .then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))))
+      .then((rows:DbPublished[])=>{ if(rows.length) setDbCatalog(toSkus(rows)); })
+      .catch(()=>{ /* seed catalog fallback */ });
+  },[]);
+  const groups=useMemo(()=>groupFlavors(dbCatalog??catalog),[dbCatalog]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
   const visibleHits=useMemo(
