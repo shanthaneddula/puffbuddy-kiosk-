@@ -18,6 +18,15 @@ interface ReviewItem {
   price_cents: number | null; puffs: number | null;
   photo: string | null; box: string | null; source: string | null;
 }
+interface DbFlavor {
+  id: number; name: string; status: string; review_flags: string[] | null;
+  short_description: string | null; description: string | null;
+  source_url: string | null;
+  series: { name: string; brands: { name: string } | null } | null;
+  product_images: { role: string; public_url: string | null; source_image_url: string | null }[] | null;
+  variants: { format: string; strength_kind: string; nicotine_percent: number | null;
+    price_cents: number | null; puff_count: number | null }[] | null;
+}
 type Decision = { action: "approved" | "needs_correction"; field?: string; note?: string; at: string };
 const DECISIONS_KEY = "puffbuddy.reviewDecisions.v1";
 const bundledItems = reviewCatalog as ReviewItem[];
@@ -41,21 +50,21 @@ export function AdminReview({ onClose, closeLabel }: {
     const url = `${SUPABASE_URL}/rest/v1/flavors?select=id,name,status,review_flags,short_description,description,source_url,series(name,brands(name)),product_images(role,public_url,source_image_url),variants(format,strength_kind,nicotine_percent,price_cents,puff_count)&order=id&limit=1000`;
     fetch(url, { headers: supabaseHeaders })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((rows: any[]) => {
+      .then((rows: DbFlavor[]) => {
         if (!Array.isArray(rows) || rows.length === 0) return;
-        setItems(rows.map((r: any) => {
+        setItems(rows.map((r) => {
           const imgs = r.product_images ?? [];
-          const primary = imgs.find((i: any) => i.role === "primary");
-          const box = imgs.find((i: any) => i.role === "box");
+          const primary = imgs.find((i) => i.role === "primary");
+          const box = imgs.find((i) => i.role === "box");
           const vs = r.variants ?? [];
           return {
             id: r.id, brand: r.series?.brands?.name ?? "", series: r.series?.name ?? "",
             name: r.name, status: r.status, flags: r.review_flags ?? [],
             short: r.short_description, desc: r.description,
-            strengths: [...new Set(vs.map((v: any) => v.strength_kind === "nixodine" ? "Not nicotine" : v.nicotine_percent != null ? `${Number(v.nicotine_percent)}%` : null).filter(Boolean))],
-            formats: [...new Set(vs.map((v: any) => v.format))],
-            price_cents: vs.find((v: any) => v.price_cents)?.price_cents ?? null,
-            puffs: vs.find((v: any) => v.puff_count)?.puff_count ?? null,
+            strengths: [...new Set(vs.map((v) => v.strength_kind === "nixodine" ? "Not nicotine" : v.nicotine_percent != null ? `${Number(v.nicotine_percent)}%` : null).filter(Boolean))],
+            formats: [...new Set(vs.map((v) => v.format))],
+            price_cents: vs.find((v) => v.price_cents)?.price_cents ?? null,
+            puffs: vs.find((v) => v.puff_count)?.puff_count ?? null,
             photo: primary?.public_url ?? primary?.source_image_url ?? null,
             box: box?.public_url ?? box?.source_image_url ?? null,
             source: r.source_url,
