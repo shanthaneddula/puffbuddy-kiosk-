@@ -9,6 +9,7 @@ import { displayConfig } from "@/config/display";
 import { catalog, type Sku } from "@/data/catalog";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
+import { AdminReview } from "@/components/kiosk/AdminReview";
 import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY,
   sanitizeExploreSettings, type ExploreSettings } from "@/components/kiosk/AttractAdmin";
 import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
@@ -74,6 +75,7 @@ function MiniBars({sweet,cool}:{sweet:number;cool:number}){
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
   const [adminReturn,setAdminReturn]=useState<"attract"|"explore">("attract");
+  const [adminTab,setAdminTab]=useState<"settings"|"review">("review");
   const [mode,setMode]=useState<"idle"|"results">("idle");
   const [cardTab,setCardTab]=useState<"mood"|"brand">("mood");
   const [query,setQuery]=useState("");
@@ -221,10 +223,20 @@ export function KioskExperience(){
       </>}
 
       {screen==="admin"&&<div className="m1-screen-wrap m1-screen-enter">
-        <AttractAdmin settings={attractSettings} onChange={updateAttractSettings}
-          explore={exploreSettings} onExploreChange={updateExploreSettings}
-          closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
-          onClose={()=>setScreen(adminReturn)} onLockSession={reset}/></div>}
+        <div className="rv-tabs" role="group" aria-label="Admin section">
+          <button type="button" className={adminTab==="review"?"on":""} aria-pressed={adminTab==="review"}
+            onClick={()=>setAdminTab("review")}>Review queue</button>
+          <button type="button" className={adminTab==="settings"?"on":""} aria-pressed={adminTab==="settings"}
+            onClick={()=>setAdminTab("settings")}>Settings</button>
+        </div>
+        {adminTab==="review"
+          ? <AdminReview closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
+              onClose={()=>setScreen(adminReturn)}/>
+          : <AttractAdmin settings={attractSettings} onChange={updateAttractSettings}
+              explore={exploreSettings} onExploreChange={updateExploreSettings}
+              closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
+              onClose={()=>setScreen(adminReturn)} onLockSession={reset}/>}
+      </div>}
 
       {screen==="explore"&&<div className="ex-wrap m1-screen-enter">
         <header className="ex-header">
