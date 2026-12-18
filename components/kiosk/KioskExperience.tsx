@@ -127,6 +127,7 @@ export function KioskExperience(){
   const [adminTab,setAdminTab]=useState<"settings"|"review">("review");
   const [mode,setMode]=useState<"idle"|"results">("idle");
   const [cardTab,setCardTab]=useState<"mood"|"brand">("mood");
+  const [seriesBrand,setSeriesBrand]=useState<string|null>(null);
   const [query,setQuery]=useState("");
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -173,7 +174,7 @@ export function KioskExperience(){
   },[]);
 
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
-    setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);
+    setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setSeriesBrand(null);
     setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);setPinOk(false);setPinEntry("");setPage(0);setShowCompare(false);setShowCounter(false);},[]);
   const idleMs=exploreSettings.idleSec===null
     ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
@@ -216,7 +217,7 @@ export function KioskExperience(){
     else set([...list,id]);
   };
   const exitSearch=useCallback(()=>{
-    setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");
+    setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");setSeriesBrand(null);
     searchRef.current?.blur();
   },[]);
   const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setScreen("admin");};
@@ -394,7 +395,7 @@ export function KioskExperience(){
 
         {mode==="idle"&&<>
           <section className="ex-hero">
-            {cardTab==="mood"?<h1>What flavor are you <span>in the mood for?</span></h1>:<h1>Pick a <span>brand</span></h1>}
+            {seriesBrand?<h1>{seriesBrand} — pick a <span>series</span></h1>:cardTab==="mood"?<h1>What flavor are you <span>in the mood for?</span></h1>:<h1>Pick a <span>brand</span></h1>}
           </section>
           <section className="ex-cards" aria-label="Browse by mood or brand">
             <div className="ex-segtoggle" role="group" aria-label="Card type">
@@ -413,24 +414,43 @@ export function KioskExperience(){
                   <span className="ex-biglabel">{m.label}</span>
                   <span className="ex-bigsub">{m.sub} · {groups.filter(g=>g.variants.some(v=>matchesMood(v,m.id))).length} flavors</span>
                 </button>;})}
-              {cardTab==="brand"&&BRAND_CARDS.filter(b=>groups.some(g=>g.brand===b)).map((b,i)=>
+              {cardTab==="brand"&&!seriesBrand&&BRAND_CARDS.filter(b=>groups.some(g=>g.brand===b)).map((b,i)=>
                 <button key={b} type="button" className="ex-bigcard ex-brandcard"
                   style={{animationDelay:`${i*60}ms`}}
-                  onClick={()=>{setFilters({...EMPTY_FILTERS,brand:b});setMode("results");}}>
+                  onClick={()=>setSeriesBrand(b)}>
                   <span className="ex-bigicon ex-brandinitial">{b.charAt(0)}</span>
                   <span className="ex-biglabel">{b}</span>
                   <span className="ex-bigsub">
                     {groups.filter(g=>g.brand===b).length} flavors</span>
                 </button>)}
+              {cardTab==="brand"&&seriesBrand&&[...new Set(groups.filter(g=>g.brand===seriesBrand).map(g=>g.series))].sort().map((sn,i)=>{
+                const sg=groups.filter(g=>g.brand===seriesBrand&&g.series===sn);
+                const img=sg.find(g=>g.imageUrl)?.imageUrl;
+                return <button key={sn} type="button" className="ex-bigcard ex-brandcard"
+                  style={{animationDelay:`${i*60}ms`}}
+                  onClick={()=>{setFilters({...EMPTY_FILTERS,brand:seriesBrand,series:sn});setMode("results");}}>
+                  {img?<img className="ex-seriesimg" src={img} alt=""/>:
+                    <span className="ex-bigicon ex-brandinitial">{sn.charAt(0)}</span>}
+                  <span className="ex-biglabel">{sn}</span>
+                  <span className="ex-bigsub">{sg.length} flavors</span>
+                </button>;})}
+              {cardTab==="brand"&&seriesBrand&&
+                <button type="button" className="ex-bigcard ex-brandcard"
+                  onClick={()=>{setFilters({...EMPTY_FILTERS,brand:seriesBrand});setMode("results");}}>
+                  <span className="ex-bigicon ex-brandinitial">All</span>
+                  <span className="ex-biglabel">All {seriesBrand}</span>
+                  <span className="ex-bigsub">{groups.filter(g=>g.brand===seriesBrand).length} flavors</span>
+                </button>}
             </div>
+            {seriesBrand&&<Pill variant="ghost" size="sm" onClick={()=>setSeriesBrand(null)}>← All brands</Pill>}
           </section>
         </>}
 
         {mode==="results"&&<section
           className={`ex-results ex-rows-${exploreSettings.rows}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
-          {(filters.mood||filters.brand||filters.strength)&&<p className="ex-context" role="status">
-            {filters.brand?`${filters.brand} · `:filters.mood?`${MOODS.find(m=>m.id===filters.mood)?.label} · `:""}
+          {(filters.mood||filters.brand||filters.series||filters.strength)&&<p className="ex-context" role="status">
+            {filters.series?`${filters.brand} · ${filters.series} · `:filters.brand?`${filters.brand} · `:filters.mood?`${MOODS.find(m=>m.id===filters.mood)?.label} · `:""}
             {filters.strength?`${filters.strength} · `:""}
             {query?`searching within this selection`:`${hits.length} flavors`}</p>}
           {visibleHits.length>0

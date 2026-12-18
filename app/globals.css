@@ -450,3 +450,6 @@ button:focus-visible { outline: 3px solid #c9f06a; outline-offset: 4px; }
 .compare-col svg{max-height:150px}
 
 .ex-context{margin:0 0 8px;font-size:15px;font-weight:600;color:#555;text-align:center;}
+
+.ex-seriesimg{height:72px;object-fit:contain;}
+.ex-cardrow{flex-wrap:wrap;}

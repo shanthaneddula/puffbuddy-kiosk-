@@ -46,11 +46,13 @@ export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit
 export interface ExploreFilters {
   strength: StrengthFilter | null;
   brand: string | null;
+  series: string | null;
   mood: MoodId | null;
 }
-export const EMPTY_FILTERS: ExploreFilters = { strength: null, brand: null, mood: null };
+export const EMPTY_FILTERS: ExploreFilters =
+  { strength: null, brand: null, series: null, mood: null };
 export const activeFilterCount = (f: ExploreFilters): number =>
-  (f.strength ? 1 : 0) + (f.brand ? 1 : 0) + (f.mood ? 1 : 0);
+  (f.strength ? 1 : 0) + (f.brand ? 1 : 0) + (f.series ? 1 : 0) + (f.mood ? 1 : 0);
 
 export interface FlavorGroup<T extends ExploreSku = ExploreSku> {
   key: string;
@@ -243,6 +245,7 @@ function variantPasses<T extends ExploreSku>(
   p: T, filters: ExploreFilters, parsed: ParsedQuery,
 ): boolean {
   if (filters.brand && p.brand !== filters.brand) return false;
+  if (filters.series && p.series !== filters.series) return false;
   if (filters.strength && !matchesStrength(p, filters.strength)) return false;
   if (filters.mood && !matchesMood(p, filters.mood)) return false;
   if (parsed.strength && !matchesStrength(p, parsed.strength)) return false;
