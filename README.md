@@ -80,3 +80,9 @@ PostCSS 8.5.23 pinned; `package-lock.json` committed, use `npm ci`.
 A10 Fusion target: local lightweight state, CSS transitions,
 appropriately sized assets, no unnecessary animation loops; test on
 the physical iPad before release.
+
+## Current state (2026-12-18)
+Dev branch `dev/admin-review-db`, Preview only; production tracks main,
+merge on owner tap only. Customer catalog from Supabase: 648 published
+(Fifty Bar 162, Foger 129, Geek Bar 187, Lost Mary 112, Olit Hookalit 58);
+reserve + TYN in admin review. Start with `docs/AGENT_HANDOFF.md`.
