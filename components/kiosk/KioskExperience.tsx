@@ -105,11 +105,13 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
     liquid_ml: null, battery_mah: null, coil_ohm: null,
     max_puffs: v.puff_count, flavor_family: familyOf(r),
     secondary_note: (r.short_description ?? "").slice(0, 90),
-    cooling_level: (r.cooling ?? (/ice|freeze|frost|polar|chill/i.test(r.name) ? 2 : 0)) as Sku["cooling_level"],
+    // Owner rule 2026-12-17: manufacturer score if published, no meter
+    // if none. Never a name-guess presented as fact. -1 = unscored/hidden.
+    cooling_level: (r.cooling ?? -1) as Sku["cooling_level"],
     cooling_type: /mint|menthol/i.test(r.name) ? "mint_menthol" : "ws23",
-    sweetness_level: (r.sweetness ?? 1) as Sku["sweetness_level"],
-    sourness_level: (r.sourness ?? (/sour/i.test(r.name) ? 2 : 0)) as Sku["sourness_level"],
-    profile_source: "review_consensus", in_stock: true, shelf_slot: null,
+    sweetness_level: (r.sweetness ?? -1) as Sku["sweetness_level"],
+    sourness_level: (r.sourness ?? -1) as Sku["sourness_level"],
+    profile_source: r.sweetness!=null||r.cooling!=null ? "official_brand" : "name_rule", in_stock: true, shelf_slot: null,
     price: v.price_cents ? v.price_cents / 100 : null, is_active: true,
     formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
     image_url: img,
@@ -256,11 +258,11 @@ export function KioskExperience(){
           <i style={{background:g.cooling>=2?"#4a9cf7":"#d2d2d7"}}/>
           <i style={{background:g.sweetness>=2?"#ff7eb0":"#d2d2d7"}}/>
         </div>
-        <span className="ex-strength">{strengthLabel(p)} · {iceLabel(g.cooling)}
+        <span className="ex-strength">{strengthLabel(p)}{g.cooling>=0?` · ${iceLabel(g.cooling)}`:""}
           {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</span>
         <span className="ex-chevron"><ChevronRight size={16}/></span>
       </div>
-      <MiniBars sweet={g.sweetness} cool={g.cooling}/>
+      {(g.sweetness>=0||g.cooling>=0)&&<MiniBars sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
     </article>;
   };
 
@@ -481,11 +483,11 @@ export function KioskExperience(){
             <span><b>{detail.format==="pod_kit"?"Kit":detail.format==="pod_refill"?"Pod":"Disposable"}</b><small>Format</small></span>
             <span><b>{detail.flavor_family}</b><small>Family</small></span>
           </div>
-          <Meter label="Sweetness" value={detail.sweetness_level}/>
-          <Meter label="Coolness" value={detail.cooling_level}/>
-          {detail.profile_source==="name_rule"&&
-            <p className="m1-note ex-draftnote">Sweetness &amp; coolness are house
-              draft scores from the flavor name, not manufacturer ratings.</p>}
+          {detail.sweetness_level>=0&&<Meter label="Sweetness" value={detail.sweetness_level}/>}
+          {detail.cooling_level>=0&&<Meter label="Coolness" value={detail.cooling_level}/>}
+          {(detail.sweetness_level>=0||detail.cooling_level>=0)&&
+            <p className="m1-note ex-draftnote">Scores published by {detail.brand}.</p>}
+
           {(exploreSettings.showPrice&&priceOf(detail)!==null)&&
             <p className="m1-note">${priceOf(detail)!.toFixed(2)}</p>}
           {displayConfig.showStock&&<p className="m1-note">{detail.in_stock?"In stock":"Out of stock"}</p>}
@@ -518,8 +520,8 @@ export function KioskExperience(){
                   <div><dt>Strength</dt><dd>{variantLabel(p)}</dd></div>
                   <div><dt>Puffs</dt><dd>{p.max_puffs?p.max_puffs.toLocaleString():"—"}</dd></div>
                   <div><dt>Family</dt><dd>{p.flavor_family}</dd></div>
-                  <div><dt>Sweet</dt><dd>{p.sweetness_level}/3</dd></div>
-                  <div><dt>Ice</dt><dd>{p.cooling_level}/3 · {iceLabel(p.cooling_level)}</dd></div>
+                  {p.sweetness_level>=0&&<div><dt>Sweet</dt><dd>{p.sweetness_level}/3</dd></div>}
+                  {p.cooling_level>=0&&<div><dt>Ice</dt><dd>{p.cooling_level}/3 · {iceLabel(p.cooling_level)}</dd></div>}
                   {exploreSettings.showPrice&&priceOf(p)!==null&&<div><dt>Price</dt><dd>${priceOf(p)!.toFixed(2)}</dd></div>}
                 </dl>
                 <p className="compare-note">{p.secondary_note}</p>
