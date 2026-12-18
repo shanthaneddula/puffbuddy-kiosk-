@@ -448,3 +448,5 @@ button:focus-visible { outline: 3px solid #c9f06a; outline-offset: 4px; }
 .compare-col .m1-photo,.compare-col .m1-device{height:150px;width:auto;object-fit:contain}
 .counter-list .m1-photo,.counter-list .m1-device{height:64px;width:auto;object-fit:contain}
 .compare-col svg{max-height:150px}
+
+.ex-context{margin:0 0 8px;font-size:15px;font-weight:600;color:#555;text-align:center;}

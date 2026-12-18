@@ -17,7 +17,7 @@ import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
 import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS,
   activeFilterCount, capacityForRows, columnsForRows, diversifyFirstScreen,
-  filterCounts, groupFlavors, iceLabel, overflowLabel, searchGroups,
+  filterCounts, groupFlavors, iceLabel, matchesMood, overflowLabel, searchGroups,
   strengthLabel, type ExploreFilters, type FlavorGroup, type MoodId,
   } from "@/components/kiosk/explore-search";
 
@@ -375,7 +375,7 @@ export function KioskExperience(){
           <div className="ex-popover" role="dialog" aria-label="Refine results">
             <p className="m1-pophead">Strength</p>
             <div className="m1-pillrow">{STRENGTH_FILTERS.map(s=>
-              <Pill key={s} variant="outline" size="sm" active={filters.strength===s}
+              <Pill key={s} variant="outline" size="sm" disabled={counts.strength[s]===0&&filters.strength!==s} active={filters.strength===s}
                 onClick={()=>setFilters(f=>({...f,strength:f.strength===s?null:s}))}>
                 {s} <span className="ex-pillcount">{counts.strength[s]}</span></Pill>)}</div>
             <p className="m1-pophead">Brand</p>
@@ -385,7 +385,7 @@ export function KioskExperience(){
                 {b} <span className="ex-pillcount">{counts.brand[b]}</span></Pill>)}</div>
             <p className="m1-pophead">Mood</p>
             <div className="m1-pillrow">{MOODS.map(m=>
-              <Pill key={m.id} variant="outline" size="sm" active={filters.mood===m.id}
+              <Pill key={m.id} variant="outline" size="sm" disabled={counts.mood[m.id]===0&&filters.mood!==m.id} active={filters.mood===m.id}
                 onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
                 {m.label} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
             {activeCount>0&&<Pill variant="ghost" size="sm"
@@ -404,14 +404,14 @@ export function KioskExperience(){
                 aria-pressed={cardTab==="brand"} onClick={()=>setCardTab("brand")}>Brand</button>
             </div>
             <div className="ex-cardrow" key={cardTab}>
-              {cardTab==="mood"&&MOODS.map((m,i)=>{
+              {cardTab==="mood"&&MOODS.filter(m=>groups.some(g=>g.variants.some(v=>matchesMood(v,m.id)))).map((m,i)=>{
                 const Icon=MOOD_ICON[m.id];
                 return <button key={m.id} type="button" className="ex-bigcard"
                   style={{background:MOOD_TINT[m.id],animationDelay:`${i*60}ms`}}
                   onClick={()=>{setFilters({...EMPTY_FILTERS,mood:m.id});setMode("results");}}>
                   <span className="ex-bigicon"><Icon size={30} strokeWidth={1.7}/></span>
                   <span className="ex-biglabel">{m.label}</span>
-                  <span className="ex-bigsub">{m.sub} · {groups.filter(g=>g.variants.some(v=>{const mm=m.id;return mm==="extra-icy"?v.cooling_level>=3:mm==="fruity"?v.flavor_family==="Fruit":mm==="sweet-dessert"?(v.sweetness_level>=2||v.flavor_family==="Dessert/Cereal/Cream"):mm==="light"?(v.formula!=="nixodine"&&(v.nicotine_pct===0||v.nicotine_pct===2)):v.draw_style!=="MTL";})).length} flavors</span>
+                  <span className="ex-bigsub">{m.sub} · {groups.filter(g=>g.variants.some(v=>matchesMood(v,m.id))).length} flavors</span>
                 </button>;})}
               {cardTab==="brand"&&BRAND_CARDS.filter(b=>groups.some(g=>g.brand===b)).map((b,i)=>
                 <button key={b} type="button" className="ex-bigcard ex-brandcard"
@@ -429,6 +429,10 @@ export function KioskExperience(){
         {mode==="results"&&<section
           className={`ex-results ex-rows-${exploreSettings.rows}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
+          {(filters.mood||filters.brand||filters.strength)&&<p className="ex-context" role="status">
+            {filters.brand?`${filters.brand} · `:filters.mood?`${MOODS.find(m=>m.id===filters.mood)?.label} · `:""}
+            {filters.strength?`${filters.strength} · `:""}
+            {query?`searching within this selection`:`${hits.length} flavors`}</p>}
           {visibleHits.length>0
             ? <div className="ex-grid" onPointerDown={blurOnEmptyTap}
                 style={{gridTemplateColumns:`repeat(${columnsForRows(exploreSettings.rows)},1fr)`,
@@ -451,7 +455,7 @@ export function KioskExperience(){
         <footer className={dockVisible?"m1-dock show":"m1-dock"} aria-hidden={!dockVisible}>
           <Pill variant="outline" size="md" disabled={compare.length<2}
             onClick={()=>setShowCompare(true)}>
-            <Scale size={17}/> Compare ({compare.length})</Pill>
+            <Scale size={17}/> {compare.length===1?"Compare — add 1 more":`Compare (${compare.length})`}</Pill>
           <Pill variant="dark" size="md" active disabled={counter.length===0}
             onClick={()=>setShowCounter(true)}>
             <ShoppingBag size={17}/> Selected for Counter ({counter.length})</Pill>

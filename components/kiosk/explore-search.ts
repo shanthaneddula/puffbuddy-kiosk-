@@ -96,7 +96,12 @@ export function matchesStrength(p: ExploreSku, s: StrengthFilter): boolean {
 
 export function matchesMood(p: ExploreSku, mood: MoodId): boolean {
   switch (mood) {
-    case "extra-icy": return p.cooling_level >= 3;
+    case "extra-icy":
+      // Mood grouping (not a score): manufacturer cooling when present,
+      // else icy/mint words in name/family. Meters stay score-only.
+      return p.cooling_level >= 2 ||
+        /\b(ice|icy|freeze|frozen|mint|menthol|cool)\b/i.test(
+          `${p.flavor_name} ${p.flavor_family}`);
     case "fruity": return p.flavor_family === "Fruit";
     case "sweet-dessert":
       return p.sweetness_level >= 2 || p.flavor_family === "Dessert/Cereal/Cream";
