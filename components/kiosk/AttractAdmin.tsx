@@ -78,7 +78,38 @@ function PinChange() {
         onClick={() => { window.localStorage.setItem("puffbuddy.adminPin", pin); setSaved(true); setPin(""); }}>
         {saved ? "PIN saved ✓" : "Change PIN"}
       </Pill>
-      <span className="ex-admin-label">Default PIN is 2468 until changed here.</span>
+      <span className="ex-admin-label">PIN is stored on this iPad only.</span>
+    </div>
+  );
+}
+
+function BulkPrice() {
+  const [price, setPrice] = useState("");
+  const [brand, setBrand] = useState("All brands");
+  const [saved, setSaved] = useState(false);
+  const save = () => {
+    const raw = window.localStorage.getItem("puffbuddy.bulkPrices");
+    const map = raw ? JSON.parse(raw) : {};
+    if (price) map[brand] = parseFloat(price); else delete map[brand];
+    window.localStorage.setItem("puffbuddy.bulkPrices", JSON.stringify(map));
+    window.dispatchEvent(new Event("puffbuddy-bulk-prices"));
+    setSaved(true);
+  };
+  return (
+    <div className="ex-admin-row">
+      <span className="ex-admin-label">Bulk price</span>
+      <select className="pin-change-input" value={brand} aria-label="Brand for bulk price"
+        onChange={(e) => { setBrand(e.target.value); setSaved(false); }}>
+        {["All brands", "Fifty Bar", "Foger", "Geek Bar", "Lost Mary", "Olit"].map((b) =>
+          <option key={b}>{b}</option>)}
+      </select>
+      <input className="pin-change-input" inputMode="decimal" placeholder="$ e.g. 19.99"
+        value={price} aria-label="Bulk price in dollars"
+        onChange={(e) => { setPrice(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
+      <Pill variant="outline" size="sm" onClick={save}>
+        {saved ? "Saved ✓" : price ? "Set for all" : "Clear bulk price"}
+      </Pill>
+      <span className="ex-admin-label">Overrides shown price; use Show price above to show/hide.</span>
     </div>
   );
 }
@@ -199,6 +230,7 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
             </Pill>
           </div>
           <PinChange/>
+          <BulkPrice/>
         </div>
       </div>
     </section>

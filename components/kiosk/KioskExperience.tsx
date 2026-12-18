@@ -139,6 +139,13 @@ export function KioskExperience(){
   const [page,setPage]=useState(0);
   const [showCompare,setShowCompare]=useState(false);
   const [showCounter,setShowCounter]=useState(false);
+  const [bulkPrices,setBulkPrices]=useState<Record<string,number>>({});
+  useEffect(()=>{
+    const load=()=>{try{setBulkPrices(JSON.parse(window.localStorage.getItem("puffbuddy.bulkPrices")||"{}"));}catch{setBulkPrices({});}};
+    load(); window.addEventListener("puffbuddy-bulk-prices",load);
+    return ()=>window.removeEventListener("puffbuddy-bulk-prices",load);
+  },[]);
+  const priceOf=(p:Sku)=>bulkPrices[p.brand]??bulkPrices["All brands"]??p.price;
   const [attractSettings,setAttractSettings]=useState<AttractSettings>(ATTRACT_DEFAULTS);
   const [exploreSettings,setExploreSettings]=useState<ExploreSettings>(EXPLORE_DEFAULTS);
   const searchRef=useRef<HTMLInputElement|null>(null);
@@ -250,7 +257,7 @@ export function KioskExperience(){
           <i style={{background:g.sweetness>=2?"#ff7eb0":"#d2d2d7"}}/>
         </div>
         <span className="ex-strength">{strengthLabel(p)} · {iceLabel(g.cooling)}
-          {exploreSettings.showPrice&&p.price!==null?` · $${p.price.toFixed(2)}`:""}</span>
+          {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</span>
         <span className="ex-chevron"><ChevronRight size={16}/></span>
       </div>
       <MiniBars sweet={g.sweetness} cool={g.cooling}/>
@@ -479,8 +486,8 @@ export function KioskExperience(){
           {detail.profile_source==="name_rule"&&
             <p className="m1-note ex-draftnote">Sweetness &amp; coolness are house
               draft scores from the flavor name, not manufacturer ratings.</p>}
-          {(exploreSettings.showPrice&&detail.price!==null)&&
-            <p className="m1-note">${detail.price.toFixed(2)}</p>}
+          {(exploreSettings.showPrice&&priceOf(detail)!==null)&&
+            <p className="m1-note">${priceOf(detail)!.toFixed(2)}</p>}
           {displayConfig.showStock&&<p className="m1-note">{detail.in_stock?"In stock":"Out of stock"}</p>}
           {(displayConfig.showShelfSlot&&detail.shelf_slot)&&<p className="m1-note">Shelf {detail.shelf_slot}</p>}
           <Pill variant="accent" size="lg" className="m1-selectbtn" active={counter.includes(detail.id)}
@@ -513,7 +520,7 @@ export function KioskExperience(){
                   <div><dt>Family</dt><dd>{p.flavor_family}</dd></div>
                   <div><dt>Sweet</dt><dd>{p.sweetness_level}/3</dd></div>
                   <div><dt>Ice</dt><dd>{p.cooling_level}/3 · {iceLabel(p.cooling_level)}</dd></div>
-                  {exploreSettings.showPrice&&p.price!==null&&<div><dt>Price</dt><dd>${p.price.toFixed(2)}</dd></div>}
+                  {exploreSettings.showPrice&&priceOf(p)!==null&&<div><dt>Price</dt><dd>${priceOf(p)!.toFixed(2)}</dd></div>}
                 </dl>
                 <p className="compare-note">{p.secondary_note}</p>
                 <Pill variant="accent" size="md" active={counter.includes(p.id)}
@@ -533,7 +540,7 @@ export function KioskExperience(){
             {counter.map(id=>{const p=dbCatalog?.concat(catalog).find(x=>x.id===id); if(!p)return null;
               return <li key={id}><DeviceArt p={p}/>
                 <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {variantLabel(p)}
-                {exploreSettings.showPrice&&p.price!==null?` · $${p.price.toFixed(2)}`:""}</small></span>
+                {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</small></span>
                 <button type="button" aria-label={`Remove ${p.flavor_name}`}
                   onClick={()=>toggle(counter,setCounter,p.id)}><X size={18}/></button></li>;})}
           </ol>
