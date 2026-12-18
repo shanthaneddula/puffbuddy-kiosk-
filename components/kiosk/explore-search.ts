@@ -41,7 +41,7 @@ export const MOODS: { id: MoodId; label: string; sub: string }[] = [
   { id: "hookah", label: "Hookah DTL", sub: "Shisha style" },
 ];
 
-export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit"];
+export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit Hookalit", "TYN"];
 
 export interface ExploreFilters {
   strength: StrengthFilter | null;
