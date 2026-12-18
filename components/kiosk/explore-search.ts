@@ -242,8 +242,8 @@ function variantPasses<T extends ExploreSku>(
   if (filters.mood && !matchesMood(p, filters.mood)) return false;
   if (parsed.strength && !matchesStrength(p, parsed.strength)) return false;
   if (parsed.hookahOnly && !isHookahSku(p)) return false;
-  if (p.cooling_level < parsed.minCooling) return false;
-  if (p.sweetness_level < parsed.minSweetness) return false;
+  if (parsed.minCooling > 0 && p.cooling_level < parsed.minCooling) return false;
+  if (parsed.minSweetness > 0 && p.sweetness_level < parsed.minSweetness) return false;
   return true;
 }
 
