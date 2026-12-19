@@ -1,4 +1,4 @@
-# Agent Handoff — PuffBuddy Kiosk (updated 2026-12-18)
+# Agent Handoff — PuffBuddy Kiosk (updated 2026-12-19)
 
 Read this first. It is the crucial state; chat history is not needed.
 
@@ -75,6 +75,18 @@ default in code; owner PIN only on shop iPad, never in repo/docs).
 Review queue + Settings: attract, Explore rows, show/hide price,
 idle reset, PIN change, bulk price by brand (localStorage
 puffbuddy.bulkPrices). Settings/PIN/bulk price are per-device, not synced.
+
+## CSS + AI-readable catalog (2026-12-19, owner-approved, Preview)
+- Old dark theme deleted from globals.css (lime, .kiosk-shell etc,
+  zero .tsx uses; orientation guard + reduced-motion kept).
+  Design tokens in :root: --ink/--muted/--faint/--accent/--surface/
+  --border/--radius-card; hard-coded colors replaced mechanically,
+  visual result identical. Body/:root now light.
+- /catalog (server-rendered HTML, brand>series list) and /api/catalog
+  (JSON) expose published flavors read-only for AI fetchers that
+  cannot run the client-rendered kiosk. lib/catalog-snapshot.ts,
+  anon-key public read, no writes, kiosk behavior unchanged.
+  Share /catalog link with AIs, /kiosk with humans.
 
 ## Known fixes queued (owner parked, do not start without word)
 A. Seed-catalog flash before DB loads (counts swap); stale Wrong PIN error.
