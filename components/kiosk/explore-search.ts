@@ -28,10 +28,19 @@ export interface ExploreSku {
 }
 
 export type StrengthFilter =
-  | "5%" | "2%" | "0%" | "Nixodine" | "Nicotine-free" | "Hookah";
+  | "5%" | "2%" | "0.35%" | "0%" | "Nixodine" | "Nicotine-free" | "Hookah";
 export const STRENGTH_FILTERS: StrengthFilter[] = [
-  "5%", "2%", "0%", "Nixodine", "Nicotine-free", "Hookah",
+  "5%", "2%", "0.35%", "0%", "Nixodine", "Nicotine-free", "Hookah",
 ];
+/** Plain-language sublabel under each strength filter pill. */
+export const STRENGTH_SUBLABELS: Record<StrengthFilter, string> = {
+  "5%": "nicotine", "2%": "low nicotine", "0.35%": "hookah strength",
+  "0%": "nicotine-free", "Nixodine": "no nicotine · alternative formula",
+  "Nicotine-free": "0% nicotine", "Hookah": "DTL shisha style",
+};
+/** Customer-facing family name (internal "Fruit" reads "Fruity"). */
+export const familyLabel = (family: string): string =>
+  family === "Fruit" ? "Fruity" : family;
 
 export type MoodId = "extra-icy" | "fruity" | "sweet-dessert" | "light" | "hookah";
 export const MOODS: { id: MoodId; label: string; sub: string }[] = [
@@ -90,6 +99,7 @@ export function matchesStrength(p: ExploreSku, s: StrengthFilter): boolean {
   switch (s) {
     case "5%": return !isNixodine(p) && p.nicotine_pct === 5;
     case "2%": return !isNixodine(p) && p.nicotine_pct === 2;
+    case "0.35%": return !isNixodine(p) && Math.abs(p.nicotine_pct - 0.35) < 0.001;
     case "0%": return !isNixodine(p) && p.nicotine_pct === 0;
     case "Nicotine-free": return !isNixodine(p) && p.nicotine_pct === 0;
     case "Nixodine": return isNixodine(p);
@@ -345,4 +355,28 @@ export function filterCounts<T extends ExploreSku>(
   const mood = {} as Record<MoodId, number>;
   for (const m of MOODS) mood[m.id] = count({ ...filters, mood: m.id });
   return { strength, brand, mood };
+}
+
+/** If a query term only matched via one-edit spelling tolerance, report
+    the likely intended word so the UI can say so (never rewrites query). */
+export function searchCorrection<T extends ExploreSku>(
+  groups: FlavorGroup<T>[], rawQuery: string,
+): { from: string; to: string } | null {
+  const { terms } = parseQuery(rawQuery);
+  const vocab = new Set<string>();
+  for (const g of groups) {
+    for (const w of [...words(g.flavorName), ...words(g.brand), ...words(g.series)])
+      if (w.length >= 4) vocab.add(w);
+  }
+  for (const term of terms) {
+    if (term.length < 4) continue;
+    let exactOrPrefix = false;
+    let corrected: string | null = null;
+    for (const w of vocab) {
+      if (w === term || w.startsWith(term) || term.startsWith(w)) { exactOrPrefix = true; break; }
+      if (!corrected && withinOneEdit(term, w)) corrected = w;
+    }
+    if (!exactOrPrefix && corrected) return { from: term, to: corrected };
+  }
+  return null;
 }

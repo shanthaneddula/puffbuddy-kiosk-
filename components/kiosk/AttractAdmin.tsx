@@ -16,15 +16,17 @@ import {
 export interface ExploreSettings {
   /** Choosable tile rows on Explore results: 1, 2 or 3. */
   rows: 1 | 2 | 3;
-  /** Show price on tiles/detail (only when a price exists). Default off. */
+  /** Show price on tiles/detail. Default Shown (Reddy 2026-12-19). */
   showPrice: boolean;
-  /** Show stock label on tiles/detail/compare/counter. Default off. */
+  /** Show stock label on tiles/detail/compare/counter. Default Shown. */
   showStock: boolean;
+  /** Admin PIN gate on/off. Default Off = lock opens admin directly. */
+  pinGate: boolean;
   /** Idle reset seconds; 0 = off, null = brandConfig default. */
   idleSec: 0 | 45 | 90 | null;
 }
 export const EXPLORE_DEFAULTS: ExploreSettings = {
-  rows: 2, showPrice: false, showStock: false, idleSec: null,
+  rows: 2, showPrice: true, showStock: true, pinGate: false, idleSec: null,
 };
 export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
 
@@ -34,8 +36,9 @@ export function sanitizeExploreSettings(raw: unknown): ExploreSettings {
   const r = raw as Partial<Record<keyof ExploreSettings, unknown>>;
   return {
     rows: r.rows === 1 || r.rows === 3 ? r.rows : 2,
-    showPrice: r.showPrice === true,
-    showStock: r.showStock === true,
+    showPrice: r.showPrice !== false,
+    showStock: r.showStock !== false,
+    pinGate: r.pinGate === true,
     idleSec: r.idleSec === 0 || r.idleSec === 45 || r.idleSec === 90
       ? r.idleSec : null,
   };
@@ -162,7 +165,7 @@ function BulkPrice() {
 }
 
 export function AttractAdmin({ settings, onChange, onClose, closeLabel,
-  explore, onExploreChange, onLockSession, pinDisabled }: {
+  explore, onExploreChange, onLockSession }: {
   settings: AttractSettings;
   onChange: (next: AttractSettings) => void;
   onClose: () => void;
@@ -170,8 +173,6 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
   explore: ExploreSettings;
   onExploreChange: (next: ExploreSettings) => void;
   onLockSession: () => void;
-  /** While PIN gate is disabled, hide Change PIN so nobody can set one. */
-  pinDisabled?: boolean;
 }) {
   const set = (patch: Partial<AttractSettings>) => onChange({ ...settings, ...patch });
   const circleSec = settings.restSec * SHOWCASE.length;
@@ -289,10 +290,21 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
               Lock kiosk &amp; end session
             </Pill>
           </div>
-          {pinDisabled
-            ? <div className="ex-admin-row"><span className="ex-admin-label">Admin PIN</span>
-                <span className="ex-admin-label">PIN screen disabled by owner for testing. Change PIN hidden until PIN is restored.</span></div>
-            : <PinChange/>}
+          <div className="ex-admin-row">
+            <span className="ex-admin-label">PIN gate</span>
+            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Admin PIN gate">
+              <Pill variant="outline" size="sm" active={!explore.pinGate}
+                onClick={() => onExploreChange({ ...explore, pinGate: false })}>
+                Off
+              </Pill>
+              <Pill variant="outline" size="sm" active={explore.pinGate}
+                onClick={() => onExploreChange({ ...explore, pinGate: true })}>
+                On
+              </Pill>
+            </div>
+            <span className="ex-admin-label">Off = lock opens admin directly. On = PIN screen first.</span>
+          </div>
+          {explore.pinGate && <PinChange/>}
           <BulkPrice/>
         </div>
       </div>
