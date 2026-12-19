@@ -131,9 +131,11 @@ C. Card derivatives: 748/750 published primaries resized 360px webp
   audit rows in admin_reviews. Published total 648 -> 717
   (Lost Mary 126, TYN 55). Reserve 657 stays review for other clients.
 
-## Admin PIN disabled on Preview (2026-12-19, Reddy)
+## Admin PIN disabled live (2026-12-19, Reddy)
 Reddy asked to disable the password/PIN screen until he says restore,
-for usability testing. Preview branch only: ADMIN_PIN_DISABLED=true in
-components/kiosk/KioskExperience.tsx; lock opens admin directly.
-Restore = set flag false (one line). Production/main keeps PIN;
-do not merge dev to main while flag is true.
+for usability testing — on production/live too ("On the production.
+Or live remove it"). ADMIN_PIN_DISABLED=true in
+components/kiosk/KioskExperience.tsx; lock opens admin/settings
+directly, no PIN. PIN code kept intact; restore = set flag false
+(one line), push dev, merge. Until restore, admin is open to anyone
+with the link/iPad — owner-accepted for testing.

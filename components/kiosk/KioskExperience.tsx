@@ -26,9 +26,9 @@ import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS,
    search bar glides into the header; icon-only filter button; one X icon
    button clears and exits. PIN admin stays deferred (owner decision). */
 type Screen = "attract" | "age" | "explore" | "admin";
-/* TEMPORARY (Reddy, 2026-12-19): admin PIN screen disabled on Preview
-   for usability testing until he says restore. Set to false to restore
-   the PIN gate. Do not merge to production while true. */
+/* TEMPORARY (Reddy, 2026-12-19): admin PIN screen disabled, including
+   production/live, for usability testing until he says restore.
+   Set to false to restore the PIN gate. */
 const ADMIN_PIN_DISABLED = true;
 const TINT: Record<string,string> = {
   "Fruit":"#ff7eb0","Candy/Sour":"#7ed957","Mint/Menthol":"#2ec4a6",
