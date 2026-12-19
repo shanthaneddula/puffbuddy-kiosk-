@@ -818,3 +818,31 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .ex-searchbar.results{animation:ex-search-glide .55s cubic-bezier(.22,.61,.36,1);}
 @media (prefers-reduced-motion:reduce){.ex-searchbar.results{animation:none;}}
 .ex-pagerbtn{width:44px;height:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%;}
+
+/* Flavor row brand-only + visible search FLIP glide 2026-12-19 (Reddy:
+   row gone from Home/always, only when a brand is selected; glide
+   animation still not visible on iPad). Old keyframe glide removed:
+   it started 118px from final with instant width/content swap, so it
+   read as a jump. JS now FLIPs the same DOM node from its measured
+   Home rect to the header rect on focus/typing (550ms). */
+.ex-searchbar.results{animation:none;}
+.ex-searchbar{will-change:transform,width;}
+.ex-search-spacer{order:2;flex:0 0 auto;height:66px;margin:18px auto 2px;width:min(720px,76%);}
+.ex-hero,.ex-cards{transition:opacity .45s ease,transform .55s cubic-bezier(.22,.61,.36,1);}
+.ex-wrap.ex-search-docked-idle .ex-hero{opacity:.35;transform:translateY(-8px);}
+.ex-wrap.ex-search-docked-idle .ex-cards{opacity:.45;transform:translateY(10px);}
+/* Home without flavor row: toggle/cards/foot centered in remaining
+   height instead of leaving the row's dead space at the bottom. */
+.ex-cards{justify-content:center;}
+/* Brand-grid flavor row: own labeled single scroll row above the
+   Series | Filters chipbar, distinct label, right-edge fade. */
+.ex-results-brand{padding-top:8px;}
+.ex-results>.ex-familychips{padding:0 30px 6px 2px;gap:8px;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);
+  mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);}
+.ex-results-brand .ex-chipbar{padding-bottom:6px;}
+@media (prefers-reduced-motion:reduce){
+  .ex-hero,.ex-cards{transition:none;}
+  .ex-wrap.ex-search-docked-idle .ex-hero,
+  .ex-wrap.ex-search-docked-idle .ex-cards{transform:none;}
+}
