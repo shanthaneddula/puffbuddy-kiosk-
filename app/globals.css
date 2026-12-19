@@ -559,3 +559,51 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .ex-add,.ex-comparebtn{min-height:38px;}
   .ex-tileactions{margin-top:4px;}
 }
+
+/* Reddy feedback 2026-12-19: ink primaries, one-row cards, flavor chips */
+/* Blue was overused: primaries back to black/ink, blue nowhere as fill. */
+:root{--accent:#1d1d1f;}
+.pill-accent,.m1-gate.solid,.m1-selectbtn{background:var(--ink);border-color:var(--ink);color:#fff;}
+.pill-accent.pill-active,.m1-selectbtn.on{background:var(--selected);border-color:var(--selected);}
+.pill-outline.pill-active,.m1-pill.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+.pill-ghost,.have-code,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
+.ex-add{border:1.5px solid var(--ink);background:#fff;color:var(--ink);}
+.ex-add.on{background:var(--selected);border-color:var(--selected);color:#fff;}
+.ex-activechip{background:var(--surface);border-color:var(--border);color:var(--ink);}
+.ex-activedot{background:var(--ink);}
+.ex-searchbar:focus-within{box-shadow:0 0 0 3px rgba(29,29,31,.35),0 8px 30px rgba(0,0,0,.10);}
+.ex-wrap button:focus-visible,button:focus-visible{outline-color:var(--ink);}
+/* Brand/mood cards: ONE row, horizontal scroll, never wrap */
+.ex-cardrow{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:16px;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.ex-cardrow::-webkit-scrollbar{display:none;}
+.ex-bigcard{flex:0 0 calc((100% - 64px)/5);min-width:188px;scroll-snap-align:start;}
+/* Search sits under heading, clear of toggle/cards at iPad sizes */
+.ex-hero{padding-top:20px;}
+.ex-searchbar.idle{top:148px;}
+.ex-cards{margin-top:auto;margin-bottom:auto;}
+/* Flavor family chips: one-tap flavor finding */
+.ex-familychips{display:flex;align-items:center;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 0 10px;flex:0 0 auto;}
+.ex-familychips::-webkit-scrollbar{display:none;}
+.ex-cards .ex-familychips{justify-content:center;flex-wrap:nowrap;}
+.ex-familylabel{font-size:13px;font-weight:750;color:var(--muted);white-space:nowrap;}
+.ex-familychip{min-height:42px;padding:0 15px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;}
+.ex-familychip span{color:var(--muted);font-size:12px;font-weight:650;}
+.ex-familychip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+.ex-familychip.on span{color:rgba(255,255,255,.75);}
+.ex-familychip:disabled{opacity:.35;cursor:default;}
+.ex-chipbar .ex-familychips{padding:0;}
+/* Compare: aligned rows, capped note, normal pill buttons at bottom */
+.compare-col{display:flex;flex-direction:column;align-items:stretch;}
+.compare-col .device-wrap{align-self:center;height:150px;}
+.compare-col .m1-brandline{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;text-align:center;}
+.compare-col h3{min-height:2.3em;display:flex;align-items:center;justify-content:center;margin:0;text-align:center;}
+.compare-col dl div{min-height:36px;align-items:center;box-sizing:border-box;}
+.compare-col dd{text-align:right;}
+.compare-note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.9em;margin:0;text-align:center;}
+.compare-actions{margin-top:auto;display:grid;justify-items:center;gap:2px;padding-top:10px;}
+.compare-actions .pill-accent{width:100%;max-width:230px;min-height:48px;}
+@media (max-height:700px){
+  .ex-searchbar.idle{top:132px;height:56px;}
+  .ex-bigcard{height:178px;}
+  .compare-col .device-wrap{height:110px;}
+}

@@ -220,3 +220,21 @@ with the link/iPad — owner-accepted for testing.
   18px icon (was inheriting 64px list-image svg height).
 - Pickup code: confirmation saves selection+code synchronously;
   Start over clears tray only, saved code survives for restore (2h).
+
+## Reddy iPad feedback fixes 2026-12-19 (Preview then live)
+- Blue overuse removed: --accent now ink; primary buttons black,
+  +Add ink outline, links ink, active chips neutral. Selected stays green.
+- Brand/mood cards: ONE horizontal-scroll row, never wrap (6 brands
+  swipe sideways). Search idle position lowered clear of Mood/Brand
+  toggle at iPad sizes.
+- Flavor finding: "Find a flavor" family chips (Berry/Mango/Mint/
+  Watermelon/Blue Razz/Peach/Strawberry/Ice with counts) on Explore
+  idle + results chipbar, one tap sets search. A-Z order within
+  mood/brand/series (diversify-first-screen removed); search exact/
+  starts-with flavor still ranks first.
+- Compare: highlight only cells differing from majority value (three
+  $20 plain, $15 highlighted), Series row dropped (in eyebrow),
+  aligned row heights, note clamped 3 lines, Add pill normal size
+  aligned bottom via .compare-actions.
+- Figma connected 2026-12-19 (free tier; owner asked cost — no money
+  spent). Canva also connected.
