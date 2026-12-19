@@ -11,7 +11,7 @@ import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
 import { AdminReview } from "@/components/kiosk/AdminReview";
-import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY,
+import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
   sanitizeExploreSettings, type ExploreSettings } from "@/components/kiosk/AttractAdmin";
 import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
@@ -86,7 +86,8 @@ interface DbPublished {
   product_images: { role: string; public_url: string | null; card_url: string | null }[] | null;
   variants: { id: number; format: string; strength_kind: string;
     nicotine_percent: number | null; puff_count: number | null;
-    price_cents: number | null }[] | null;
+    price_cents: number | null; in_stock: boolean | null;
+    stock_qty: number | null }[] | null;
 }
 const familyOf = (r: DbPublished): FlavorFamily => {
   const t = `${r.family ?? ""} ${r.name} ${(r.tags ?? []).join(" ")}`.toLowerCase();
@@ -102,7 +103,7 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
   const img = primary?.public_url ?? undefined;
   const cardImg = primary?.card_url ?? img;
   const vs = r.variants?.length ? r.variants : [{ id: 0, format: "disposable",
-    strength_kind: "nicotine", nicotine_percent: 5, puff_count: null, price_cents: null }];
+    strength_kind: "nicotine", nicotine_percent: 5, puff_count: null, price_cents: null, in_stock: null, stock_qty: null }];
   return vs.map((v): Sku => ({
     id: `db-${r.id}-${v.id}`, brand: r.series?.brands?.name ?? "",
     series: r.series?.name ?? "", flavor_name: r.name,
@@ -120,6 +121,8 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
     sourness_level: (r.sourness ?? -1) as Sku["sourness_level"],
     profile_source: r.sweetness!=null||r.cooling!=null ? "official_brand" : "name_rule", in_stock: true, shelf_slot: null,
     price: v.price_cents ? v.price_cents / 100 : null, is_active: true,
+    stock_label: v.stock_qty != null ? (v.stock_qty <= 0 ? "Out of stock" : v.stock_qty <= 5 ? "Low stock" : "In stock")
+      : v.in_stock === true ? "In stock" : v.in_stock === false ? "Out of stock" : null,
     formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
     image_url: img, card_image_url: cardImg,
   }));
@@ -155,7 +158,8 @@ export function KioskExperience(){
     load(); window.addEventListener("puffbuddy-bulk-prices",load);
     return ()=>window.removeEventListener("puffbuddy-bulk-prices",load);
   },[]);
-  const priceOf=(p:Sku)=>bulkPrices[p.brand]??bulkPrices["All brands"]??p.price;
+  const priceOf=(p:Sku)=>bulkPrices[bulkSeriesKey(p.brand,p.series)]??bulkPrices[p.brand]??bulkPrices["All brands"]??p.price;
+  const stockOf=(p:Sku)=>p.stock_label??"Ask staff";
   const [attractSettings,setAttractSettings]=useState<AttractSettings>(ATTRACT_DEFAULTS);
   const [exploreSettings,setExploreSettings]=useState<ExploreSettings>(EXPLORE_DEFAULTS);
   const searchRef=useRef<HTMLInputElement|null>(null);
@@ -197,7 +201,7 @@ export function KioskExperience(){
   const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
   const [dbState,setDbState]=useState<"loading"|"db"|"seed">("loading");
   useEffect(()=>{
-    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,public_url,card_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents)&order=id&limit=1000`;
+    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,public_url,card_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents,in_stock,stock_qty)&order=id&limit=1000`;
     fetch(url,{headers:supabaseHeaders})
       .then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))))
       .then((rows:DbPublished[])=>{ if(rows.length){setDbCatalog(toSkus(rows));setDbState("db");} else setDbState("seed"); })
@@ -264,7 +268,8 @@ export function KioskExperience(){
       </div>}
       <div className="ex-tilefoot">
         <span className="ex-strength">{strengthLabel(p)}{g.cooling>=0?` · ${iceLabel(g.cooling)}`:""}
-          {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</span>
+          {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}
+          {exploreSettings.showStock?` · ${stockOf(p)}`:""}</span>
         <span className="ex-chevron">Details <ChevronRight size={15}/></span>
       </div>
       {(g.sweetness>=0||g.cooling>=0)&&<MiniBars sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
@@ -339,7 +344,7 @@ export function KioskExperience(){
           : <AttractAdmin settings={attractSettings} onChange={updateAttractSettings}
               explore={exploreSettings} onExploreChange={updateExploreSettings}
               closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
-              onClose={()=>setScreen(adminReturn)} onLockSession={reset}/>}
+              onClose={()=>setScreen(adminReturn)} onLockSession={reset} pinDisabled={ADMIN_PIN_DISABLED}/>}
       </div>}
 
       {screen==="explore"&&<div className="ex-wrap m1-screen-enter">
@@ -525,9 +530,8 @@ export function KioskExperience(){
           {(detail.sweetness_level>=0||detail.cooling_level>=0)&&
             <p className="m1-note ex-draftnote">Scores published by {detail.brand}.</p>}
 
-          {(exploreSettings.showPrice&&priceOf(detail)!==null)&&
-            <p className="m1-note">${priceOf(detail)!.toFixed(2)}</p>}
-          {displayConfig.showStock&&<p className="m1-note">{detail.in_stock?"In stock":"Out of stock"}</p>}
+          {exploreSettings.showPrice&&<p className="m1-note">{priceOf(detail)!==null?`$${priceOf(detail)!.toFixed(2)}`:"Price: ask staff"}</p>}
+          {exploreSettings.showStock&&<p className="m1-note">{stockOf(detail)}</p>}
           {(displayConfig.showShelfSlot&&detail.shelf_slot)&&<p className="m1-note">Shelf {detail.shelf_slot}</p>}
           <Pill variant="accent" size="lg" className="m1-selectbtn" active={counter.includes(detail.id)}
             onClick={()=>toggle(counter,setCounter,detail.id)}>
@@ -559,7 +563,8 @@ export function KioskExperience(){
                   <div><dt>Family</dt><dd>{p.flavor_family}</dd></div>
                   {p.sweetness_level>=0&&<div><dt>Sweet</dt><dd>{p.sweetness_level}/3</dd></div>}
                   {p.cooling_level>=0&&<div><dt>Ice</dt><dd>{p.cooling_level}/3 · {iceLabel(p.cooling_level)}</dd></div>}
-                  {exploreSettings.showPrice&&priceOf(p)!==null&&<div><dt>Price</dt><dd>${priceOf(p)!.toFixed(2)}</dd></div>}
+                  {exploreSettings.showPrice&&<div><dt>Price</dt><dd>{priceOf(p)!==null?`$${priceOf(p)!.toFixed(2)}`:"—"}</dd></div>}
+                  {exploreSettings.showStock&&<div><dt>Stock</dt><dd>{stockOf(p)}</dd></div>}
                 </dl>
                 <p className="compare-note">{p.secondary_note}</p>
                 <Pill variant="accent" size="md" active={counter.includes(p.id)}
@@ -579,10 +584,14 @@ export function KioskExperience(){
             {counter.map(id=>{const p=dbCatalog?.concat(catalog).find(x=>x.id===id); if(!p)return null;
               return <li key={id}><DeviceArt p={p}/>
                 <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {variantLabel(p)}
-                {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</small></span>
+                {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}
+                {exploreSettings.showStock?` · ${stockOf(p)}`:""}</small></span>
                 <button type="button" className="counter-remove" aria-label={`Remove ${p.flavor_name}`}
                   onClick={()=>toggle(counter,setCounter,p.id)}><X size={18}/></button></li>;})}
           </ol>
+          {exploreSettings.showPrice&&(()=>{const items=counter.map(id=>dbCatalog?.concat(catalog).find(x=>x.id===id)).filter(Boolean) as Sku[];
+            const known=items.map(priceOf).filter((v):v is number=>v!==null);
+            return <p className="m1-note counter-total">Total{known.length<items.length?` (known prices, ${items.length-known.length} ask staff)`:""}: <b>${known.reduce((a,b)=>a+b,0).toFixed(2)}</b></p>;})()}
           <div className="detail-actions">
             <Pill variant="outline" size="md" onClick={()=>{setCounter([]);setShowCounter(false);}}>Clear list</Pill>
             <Pill variant="dark" size="md" active onClick={()=>setShowCounter(false)}>Keep browsing</Pill>

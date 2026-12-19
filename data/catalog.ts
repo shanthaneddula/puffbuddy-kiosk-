@@ -13,6 +13,8 @@ export interface Sku {
   profile_source: "official_brand"|"review_consensus"|"name_rule"|"staff_override";
   in_stock: boolean; shelf_slot: string|null; price: number|null; is_active: boolean;
   formula?: "nicotine"|"nixodine"; image_url?: string; card_image_url?: string;
+  /** Real stock label from DB; null/undefined = unknown, never invent. */
+  stock_label?: string | null;
 }
 type Seed = [string,string,string,number,number|null,FlavorFamily,string,0|1|2|3,Sku["cooling_type"],0|1|2|3,0|1|2|3,Partial<Sku>?];
 const s = (a: Seed): Sku => ({

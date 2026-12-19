@@ -36,7 +36,7 @@ export function AdminReview({ onClose, closeLabel }: {
   onClose: () => void; closeLabel: string;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "needs_review" | "needs_correction" | "decided">("all");
+  const [filter, setFilter] = useState<"all" | "published" | "needs_review" | "needs_correction" | "decided">("needs_correction");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [items, setItems] = useState<ReviewItem[]>(bundledItems);
@@ -47,9 +47,20 @@ export function AdminReview({ onClose, closeLabel }: {
 
   useEffect(() => {
     // Live DB first (Supabase puffbuddy-kiosk); bundled seed is the fallback.
-    const url = `${SUPABASE_URL}/rest/v1/flavors?select=id,name,status,review_flags,short_description,description,source_url,series(name,brands(name)),product_images(role,public_url,source_image_url),variants(format,strength_kind,nicotine_percent,price_cents,puff_count)&order=id&limit=1000`;
-    fetch(url, { headers: supabaseHeaders })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    const page = (offset: number) =>
+      fetch(`${SUPABASE_URL}/rest/v1/flavors?select=id,name,status,review_flags,short_description,description,source_url,series(name,brands(name)),product_images(role,public_url,source_image_url),variants(format,strength_kind,nicotine_percent,price_cents,puff_count)&order=id&limit=1000&offset=${offset}`,
+        { headers: supabaseHeaders })
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    // PostgREST caps at 1000 rows; catalog is >1000 flavors, page through all.
+    (async () => {
+      const rows: DbFlavor[] = [];
+      for (let offset = 0; ; offset += 1000) {
+        const batch = await page(offset) as DbFlavor[];
+        rows.push(...batch);
+        if (batch.length < 1000) break;
+      }
+      return rows;
+    })()
       .then((rows: DbFlavor[]) => {
         if (!Array.isArray(rows) || rows.length === 0) return;
         setItems(rows.map((r) => {
@@ -99,21 +110,23 @@ export function AdminReview({ onClose, closeLabel }: {
   const statusOf = (i: ReviewItem): string => decisions[i.id]?.action ?? i.status;
   const counts = useMemo(() => ({
     all: items.length,
+    published: items.filter(i => statusOf(i) === "published").length,
     needs_review: items.filter(i => statusOf(i) === "needs_review").length,
     needs_correction: items.filter(i => statusOf(i) === "needs_correction").length,
     decided: Object.keys(decisions).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [decisions]);
-  const visible = useMemo(() => {
+  }), [items, decisions]);
+  const matched = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter(i => {
       if (filter === "decided" && !decisions[i.id]) return false;
       if (filter !== "all" && filter !== "decided" && statusOf(i) !== filter) return false;
       if (!q) return true;
       return `${i.brand} ${i.series} ${i.name} ${i.flags.join(" ")}`.toLowerCase().includes(q);
-    }).slice(0, 60);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, filter, decisions]);
+  }, [items, query, filter, decisions]);
+  const visible = matched.slice(0, 60);
   const selected = items.find(i => i.id === selectedId) ?? visible[0] ?? null;
 
   return (
@@ -129,12 +142,12 @@ export function AdminReview({ onClose, closeLabel }: {
         <Pill variant="dark" size="sm" active onClick={onClose}>{closeLabel}</Pill>
       </div>
       <div className="rv-filters" role="group" aria-label="Review status filter">
-        {(["all", "needs_review", "needs_correction", "decided"] as const).map(f => (
+        {(["all", "published", "needs_review", "needs_correction", "decided"] as const).map(f => (
           <Pill key={f} variant="outline" size="sm" active={filter === f} onClick={() => setFilter(f)}>
-            {f === "all" ? "All" : f === "needs_review" ? "Needs review" : f === "needs_correction" ? "Needs correction" : "Decided"} ({counts[f]})
+            {f === "all" ? "All" : f === "published" ? "Published" : f === "needs_review" ? "Needs review" : f === "needs_correction" ? "Needs correction" : "Decided"} ({counts[f]})
           </Pill>
         ))}
-        <span className="rv-showing">Showing {visible.length} · {source === "db" ? "live DB" : "bundled seed"}</span>
+        <span className="rv-showing">Showing {visible.length} of {matched.length} · {source === "db" ? "live DB" : "bundled seed"}{matched.length > visible.length ? " · search to narrow" : ""}</span>
       </div>
       <div className="rv-body">
         <div className="rv-list" role="listbox" aria-label="Flavors to review">

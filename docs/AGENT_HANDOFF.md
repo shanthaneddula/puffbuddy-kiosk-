@@ -139,3 +139,25 @@ components/kiosk/KioskExperience.tsx; lock opens admin/settings
 directly, no PIN. PIN code kept intact; restore = set flag false
 (one line), push dev, merge. Until restore, admin is open to anyone
 with the link/iPad — owner-accepted for testing.
+
+## Price + stock toggles (2026-12-19, Reddy: "Put the price stock, I'll enable and disable")
+- Settings: Show price + NEW Show stock, both Hidden/Shown, default
+  Hidden, per-device localStorage (exploreSettings). Owner toggles.
+- Price shown on tile/detail/compare (— if missing)/counter + counter
+  total of known prices (notes ask-staff count). Bulk price scopes:
+  series > brand > All brands > catalog price_cents; Settings lists
+  current overrides with per-entry clear; brand list incl TYN +
+  "Olit Hookalit" (old "Olit" key never matched).
+- DB price coverage 2026-12-19: 289/717 published flavors priced
+  (Fifty 162/162, Olit 58/58, TYN 55/55, Lost Mary 14/126,
+  Foger 0/129, Geek 0/187). Reddy to send prices for the rest.
+- Stock: variants.in_stock/stock_qty exist but ALL null (0 non-null).
+  Show stock therefore reads "Ask staff" everywhere until owner
+  supplies stock data. Never invent stock. Mapping when data lands:
+  qty<=0 Out, qty<=5 Low, else In; in_stock bool fallback.
+- Change PIN hidden while ADMIN_PIN_DISABLED (anyone could set PIN).
+- Admin review queue fixed: counts/visible memos missed `items` dep
+  (stale bundled 322) + PostgREST 1000 cap vs 1405 flavors. Now
+  paginated fetch all, Published filter added, default Needs
+  correction, "Showing 60 of N". Live: published 717,
+  needs_correction 657 reserve, needs_review 0, archived 31.
