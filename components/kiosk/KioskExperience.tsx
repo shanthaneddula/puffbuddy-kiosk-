@@ -26,6 +26,10 @@ import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS,
    search bar glides into the header; icon-only filter button; one X icon
    button clears and exits. PIN admin stays deferred (owner decision). */
 type Screen = "attract" | "age" | "explore" | "admin";
+/* TEMPORARY (Reddy, 2026-12-19): admin PIN screen disabled on Preview
+   for usability testing until he says restore. Set to false to restore
+   the PIN gate. Do not merge to production while true. */
+const ADMIN_PIN_DISABLED = true;
 const TINT: Record<string,string> = {
   "Fruit":"#ff7eb0","Candy/Sour":"#7ed957","Mint/Menthol":"#2ec4a6",
   "Slush/Beverage":"#4a9cf7","Dessert/Cereal/Cream":"#e09a6c","Tobacco":"#b08d57",
@@ -178,7 +182,7 @@ export function KioskExperience(){
 
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setSeriesBrand(null);
-    setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);setPinOk(false);setPinEntry("");setPinError(false);setPage(0);setShowCompare(false);setShowCounter(false);},[]);
+    setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);setPinOk(ADMIN_PIN_DISABLED);setPinEntry("");setPinError(false);setPage(0);setShowCompare(false);setShowCounter(false);},[]);
   const idleMs=exploreSettings.idleSec===null
     ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
   useEffect(()=>{
@@ -225,7 +229,7 @@ export function KioskExperience(){
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");setSeriesBrand(null);
     searchRef.current?.blur();
   },[]);
-  const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setPinEntry("");setPinError(false);setScreen("admin");};
+  const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setPinEntry("");setPinError(false);if(ADMIN_PIN_DISABLED)setPinOk(true);setScreen("admin");};
   const pickVariant=(g:FlavorGroup<Sku>,matched:Sku[]):Sku=>{
     const chosen=g.variants.find(v=>v.id===selectedVariant[g.key]);
     if(chosen&&matched.some(v=>v.id===chosen.id))return chosen;

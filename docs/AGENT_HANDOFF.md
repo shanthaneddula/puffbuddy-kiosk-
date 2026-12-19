@@ -130,3 +130,10 @@ C. Card derivatives: 748/750 published primaries resized 360px webp
 - Published TYN 55 (50K 28 + Pro 27) + 14 NERA Dec-19 additions;
   audit rows in admin_reviews. Published total 648 -> 717
   (Lost Mary 126, TYN 55). Reserve 657 stays review for other clients.
+
+## Admin PIN disabled on Preview (2026-12-19, Reddy)
+Reddy asked to disable the password/PIN screen until he says restore,
+for usability testing. Preview branch only: ADMIN_PIN_DISABLED=true in
+components/kiosk/KioskExperience.tsx; lock opens admin directly.
+Restore = set flag false (one line). Production/main keeps PIN;
+do not merge dev to main while flag is true.
