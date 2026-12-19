@@ -16,7 +16,7 @@ import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
 import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
 import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
-  activeFilterCount, capacityForRows, columnsForRows, diversifyFirstScreen,
+  activeFilterCount, capacityForRows, columnsForRows,
   familyLabel, filterCounts, groupFlavors, iceLabel, matchesMood, searchCorrection,
   searchGroups, strengthLabel, type ExploreFilters, type FlavorGroup, type MoodId,
   } from "@/components/kiosk/explore-search";
@@ -156,6 +156,7 @@ const formatLabel = (v: Sku): string =>
   v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
   : v.format === "hookah_head" ? "Hookah" : "Disposable";
 
+const FAMILY_CHIPS=["Berry","Mango","Mint","Watermelon","Blue Razz","Peach","Strawberry","Ice"];
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
   const [adminReturn,setAdminReturn]=useState<"attract"|"explore">("attract");
@@ -274,7 +275,9 @@ export function KioskExperience(){
   const groups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
-  const orderedHits=useMemo(()=>diversifyFirstScreen(hits,capacity),[hits,capacity]);
+  /* A-Z within mood/brand/series (search score first when querying):
+     flavor finding beats brand-diversifying the first screen. */
+  const orderedHits=hits;
   const pageCount=Math.max(1,Math.ceil(orderedHits.length/capacity));
   const safePage=Math.min(page,pageCount-1);
   const visibleHits=orderedHits.slice(safePage*capacity,(safePage+1)*capacity);
@@ -343,6 +346,17 @@ export function KioskExperience(){
     if(e.target===e.currentTarget)searchRef.current?.blur();
   };
 
+  const familyChips=(inResults:boolean)=><div className="ex-familychips"
+    role="group" aria-label="Find a flavor fast">
+    <span className="ex-familylabel">Find a flavor:</span>
+    {FAMILY_CHIPS.map(f=>{const n=groups.filter(g=>
+      g.flavorName.toLowerCase().includes(f.toLowerCase())).length;
+      const on=query.trim().toLowerCase()===f.toLowerCase();
+      return <button key={f} type="button" disabled={n===0}
+        className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
+        onClick={()=>{setQuery(on?"":f);setMode("results");}}>
+        {f} <span>{n}</span></button>;})}
+  </div>;
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
     const g=hit.group;
     const p=pickVariant(g,hit.matchedVariants);
@@ -548,6 +562,7 @@ export function KioskExperience(){
           </section>
           <section className="ex-cards" aria-label="Browse by mood or brand">
             {dbState==="loading"&&<p className="ex-loading" role="status">Loading flavors…</p>}
+            {familyChips(false)}
             <div className="ex-segtoggle" role="group" aria-label="Card type">
               <button type="button" className={cardTab==="mood"?"on":""}
                 aria-pressed={cardTab==="mood"} onClick={()=>setCardTab("mood")}>Mood</button>
@@ -596,8 +611,8 @@ export function KioskExperience(){
         {mode==="results"&&<section
           className={`ex-results ex-rows-${exploreSettings.rows}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
-          {(filters.brand&&brandSeries.length>1||activeCount>0||query.trim())&&
           <div className="ex-chipbar">
+          {familyChips(true)}
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={`${filters.brand} series`}>
               <button type="button" className={!filters.series?"ex-serieschip on":"ex-serieschip"}
@@ -629,7 +644,7 @@ export function KioskExperience(){
             <span className="ex-resultcount" role="status">
               {hits.length} {hits.length===1?"flavor":"flavors"}</span>
           </div>}
-          </div>}
+          </div>
           {correction&&<p className="ex-correction" role="status">
             Showing matches for “{correction.to}” — you typed “{correction.from}”.</p>}
           {visibleHits.length>0
@@ -739,7 +754,6 @@ export function KioskExperience(){
               {label:"Puffs",value:p=>p.max_puffs?p.max_puffs.toLocaleString():"Ask staff"},
               {label:"Strength",value:p=>strengthPill(p)},
               {label:"Format",value:p=>formatLabel(p)},
-              {label:"Series",value:p=>p.series},
               {label:"Profile",value:p=>familyLabel(p.flavor_family)},
               ...(items.some(p=>p.battery_mah)?[{label:"Battery",value:(p:Sku)=>p.battery_mah?`${p.battery_mah.toLocaleString()} mAh`:"—"}]:[]),
               ...(items.some(p=>p.liquid_ml)?[{label:"Liquid",value:(p:Sku)=>p.liquid_ml?`${p.liquid_ml} ml`:"—"}]:[]),
@@ -752,15 +766,23 @@ export function KioskExperience(){
                 <p className="m1-brandline">{p.brand} · {p.series}</p>
                 <h3>{p.flavor_name}</h3>
                 <dl>{rows.map(r=>{
-                  const differs=new Set(items.map(r.value)).size>1;
+                  /* Highlight only cells that differ from the common
+                     (majority) value: three $20s stay plain, the $15
+                     stands out. All-different rows highlight all. */
+                  const vals=items.map(r.value);
+                  const mode=vals.slice().sort((a,b)=>
+                    vals.filter(v=>v===b).length-vals.filter(v=>v===a).length)[0];
+                  const differs=new Set(vals).size>1&&r.value(p)!==mode;
                   return <div key={r.label} className={differs?"compare-diff":""}>
                     <dt>{r.label}</dt><dd>{r.value(p)}</dd></div>;})}
                 </dl>
                 {p.secondary_note&&<p className="compare-note">{p.secondary_note}</p>}
+                <div className="compare-actions">
                 <Pill variant="accent" size="md" active={counter.includes(p.id)}
                   onClick={()=>toggleCounter(p)}>
                   {counter.includes(p.id)?"Selected ✓":"Add to selection"}</Pill>
                 <Pill variant="ghost" size="sm" onClick={()=>toggle(compare,setCompare,p.id,4)}>Remove from compare</Pill>
+                </div>
               </article>)}
           </div>;})()}
         </div></div>}
