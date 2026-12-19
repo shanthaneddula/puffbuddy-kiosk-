@@ -251,3 +251,8 @@ with the link/iPad — owner-accepted for testing.
   items 152px, taller stage. One-row scroll, ink primaries, flavor
   chips, 100dvh no vertical scroll unchanged. PIN Off / price-stock
   Shown defaults unchanged.
+- Follow-up same day: search pill was absolute and overlapped the
+  Find-a-flavor chips on Reddy's iPad. Idle search is now in-flow
+  (flex order header/heading/search/chips/toggle/cards), structural
+  no-overlap at any width; results search still absolute in header.
+  Flavor row: 44px chips, 8px gaps, aligned label, horizontal scroll.

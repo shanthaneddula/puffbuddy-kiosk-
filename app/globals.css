@@ -643,3 +643,19 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .m1-car-stage{height:min(31vh,218px);}
   .m1-car-item img,.m1-car-fallback{height:min(29vh,204px);}
 }
+
+/* Find-a-flavor row clean-up 2026-12-19 (Reddy noticed the row) */
+.ex-cards .ex-familychips{gap:8px;padding:4px 2px 14px;align-items:center;}
+.ex-familylabel{margin-right:2px;font-size:13.5px;}
+.ex-familychip{min-height:44px;padding:0 16px;}
+.ex-cards{padding-top:112px;}
+@media (max-height:700px){.ex-cards{padding-top:82px;}}
+
+/* Search in-flow on idle 2026-12-19: absolute pill overlapped flavor
+   chips on Reddy's iPad. Stacking order is now structural:
+   header, heading, search, flavor chips, toggle, cards. */
+.ex-header{order:0;}
+.ex-hero{order:1;}
+.ex-searchbar.idle{position:relative;top:auto;left:auto;transform:none;order:2;align-self:center;flex:0 0 auto;margin:18px auto 2px;}
+.ex-cards{order:3;padding-top:14px;}
+@media (max-height:700px){.ex-cards{padding-top:10px;}.ex-searchbar.idle{margin-top:12px;}}
