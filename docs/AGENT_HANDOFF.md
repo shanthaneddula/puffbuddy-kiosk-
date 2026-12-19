@@ -290,3 +290,14 @@ with the link/iPad — owner-accepted for testing.
 - Search X: inside brand/mood context returns that context grid,
   otherwise Home; never attract/age gate. Search focus alone no
   longer opens all-flavors grid. Clear all enabled for query-only.
+
+## Grid Home navigation 2026-12-19 (Reddy iPad, live + Preview)
+- Reddy in product grid: "From here i dont have an option to go
+  anywhere" — only chip X / search X existed, hidden meanings.
+- Persistent explicit "← Home" button (>=44px) in grid header plus
+  logo tap = Home, from any grid (mood/brand/search/flavor chip).
+  Returns Mood/Brand discovery; selection tray + compare preserved.
+- Chip X / search X keep clear/X behavior above. Shipped live via
+  PR off main (no prototype code), same change carried into
+  dev/admin-review-db so Preview prototype has it. Inline-expansion
+  prototype still PREVIEW ONLY, not merged to live.
