@@ -207,3 +207,16 @@ with the link/iPad — owner-accepted for testing.
   matches for X"); empty state Clear search / Clear filters / Browse all.
 - Seed-fallback fix: compare/counter lookup used optional chain that
   returned nothing when DB absent; now (dbCatalog ?? []) concat seed.
+
+## Production fixes 2026-12-19 (merge 29dbb6f follow-up, Reddy approved)
+- Show price/stock: fresh device defaults Shown/Shown (stock "Ask
+  staff"). One-time settings v2 migration: stored pre-v2 Hidden prefs
+  flip to Shown once and persist settingsVersion=2; explicit Hidden
+  toggles after migration are respected.
+- Tile layout: image container absolutely bounded inside flex visual
+  area (overflow hidden, object-fit contain), header/footer reserved
+  flex-none with z-index, strength pill wraps (no ellipsis), two-line
+  name space reserved. Counter review Remove x fixed 44px button /
+  18px icon (was inheriting 64px list-image svg height).
+- Pickup code: confirmation saves selection+code synchronously;
+  Start over clears tray only, saved code survives for restore (2h).

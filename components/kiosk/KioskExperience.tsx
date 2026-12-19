@@ -203,7 +203,10 @@ export function KioskExperience(){
       const raw=window.localStorage.getItem(ATTRACT_STORAGE_KEY);
       if(raw)setAttractSettings(sanitizeAttractSettings(JSON.parse(raw)));
       const rawEx=window.localStorage.getItem(EXPLORE_STORAGE_KEY);
-      if(rawEx)setExploreSettings(sanitizeExploreSettings(JSON.parse(rawEx)));
+      if(rawEx){const clean=sanitizeExploreSettings(JSON.parse(rawEx));
+        setExploreSettings(clean);
+        /* Persist one-time migration so later explicit toggles stick. */
+        window.localStorage.setItem(EXPLORE_STORAGE_KEY,JSON.stringify(clean));}
     }catch{ /* keep defaults */ }
   },[]);
   const updateAttractSettings=useCallback((next:AttractSettings)=>{
@@ -307,12 +310,17 @@ export function KioskExperience(){
       :`${p.flavor_name} removed from your selection.`);
   };
   const confirmSelection=()=>{
-    if(!pickupCode)
-      setPickupCode(String(Math.floor(1000+Math.random()*9000)));
+    const code=pickupCode??String(Math.floor(1000+Math.random()*9000));
+    /* Save synchronously at confirmation, before any Start over / reset
+       clears the tray, so the code can always restore this selection. */
+    try{window.localStorage.setItem(PICKUP_STORAGE_KEY,JSON.stringify(
+      {code,ids:counter,expiresAt:Date.now()+PICKUP_TTL_MS}));}catch{ /* private mode */ }
+    setPickupCode(code);
     setCounterPhase("confirmed");
   };
   const startOver=()=>{
-    try{window.localStorage.removeItem(PICKUP_STORAGE_KEY);}catch{ /* ignore */ }
+    /* Clear only the current tray. The confirmed selection+code stays
+       saved on this kiosk (2h) so "Have a pickup code?" can restore it. */
     setPickupCode(null); setCounter([]); setCounterPhase("review");
     setShowCounter(false); exitSearch();
   };
