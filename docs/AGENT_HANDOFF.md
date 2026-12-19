@@ -103,3 +103,20 @@ C. Photo-speed (resized card images; tiles use card_url, detail original);
    compare 2 -> counter list -> search -> lock PIN -> settings.
 4. Report branch, commit SHA, Preview link, counts, limitations.
    Production untouched unless owner tap.
+
+## Photo scrape + merge to live (2026-12-19, owner-approved)
+- VaperDudes (retailer, unwatermarked): TYN 50K photos 27/28 flavors
+  (Mango Pina Colada still missing; its site image was a Watermelon
+  file, not linked), TYN Pro 26/27 (Sour Cherry Soda missing).
+  New review flavors: Clear + Tropical Gush (50K), Clear Blue/Green/
+  Red (Pro). TYN total 55 in admin review, none published.
+- LostMaryDirect (retailer, not manufacturer; watermark + warning
+  box cropped out: right 17% + bottom 14%, product centered;
+  review_flags watermark_source): MT35000 published photos 42/47
+  (missing Juicy Peach, Mexico Mango, Polar Mint, Sour Apple Ice,
+  Strawberry Banana), NERA published 20/25 (5 combo tiles missing),
+  plus 14 new NERA flavors/combos in admin review with photos.
+- Published total unchanged 648. Photos are copies in Supabase
+  bucket product-images; source URLs recorded on product_images.
+- Owner approved Preview then live: dev/admin-review-db merged to
+  main via PR (see git history); production /kiosk + public /catalog.
