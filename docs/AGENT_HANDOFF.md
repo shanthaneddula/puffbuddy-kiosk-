@@ -303,3 +303,27 @@ with the link/iPad — owner-accepted for testing.
   Close. Aria-label + title kept. Scope only this.
 - Selected/active = green only everywhere (tiles/chips/variant/compare/filters/toggle), no blue; primary/text ink = graphite #2c2c2e (lighter Apple black).
 - CORRECTION same day: selected/active = graphite #2c2c2e fill, white check/text, graphite border. NO green, NO blue selected anywhere.
+
+## Verified-failures fix 2026-12-19 (Reddy, live + Preview)
+- Search Clear (X) hidden when query empty (was dead in brand/mood
+  grid); shown only with text, Filters remains. Test all contexts.
+- Family chip counts = searchGroups grid counts (same matching):
+  Berry 207, Mango 38, Mint 96, Watermelon 67, Blue Razz 19,
+  Peach 49, Strawberry 97, Ice 98 (717 published, 2026-12-19).
+  Old name-only counts (Berry 181 etc) were wrong.
+- Chip bar separated: "Series" label + white series chips | divider |
+  "Filters" label + graphite removable active chips + result count.
+  Same row/height budget.
+- Idle: "Still there?" 15s countdown verified in grid (warn ~30s of
+  45s base, tap extends); overlay z90 above modals/toast. Selection
+  or compare present = longer idle max(3x base,120s), not only
+  counter modal (verified: no reset/warn at 50s with selection).
+- Toast bottom-center above pager/tray (bottom 88px), no overlap.
+- Search glide restored: results search animates up from Home
+  position (transform, .55s, reduced-motion off); idle search stays
+  in-flow above flavor row, no overlap.
+- CORRECTION icon-only (Reddy): Compare/Clear/Filters/Admin/Close/
+  Remove and Prev/Next pager are ICON ONLY, no visible words;
+  aria-label/title kept, >=44px, shared shadow. Text buttons
+  (+Add/Home/Review/Selected/Showing X-Y of Z) keep words. This
+  supersedes the labeled-icons entry above.
