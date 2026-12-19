@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
@@ -6,10 +7,36 @@ import {
   ATTRACT_DEFAULTS, SHOWCASE, type AttractMode, type AttractSettings,
 } from "@/config/attract";
 
-/* Admin attract-screen settings (2026-12-14). Reached via the lock icon;
-   PIN gating arrives in Milestone 4 and can wrap this screen later.
-   Every control applies live to the preview carousel above the panel and
-   persists via the parent (localStorage). Photo choosing is out of scope. */
+/* Admin settings (attract 2026-12-14, Explore 2026-12-16). Reached via
+   the lock icon. PIN gating is deferred by owner decision (Reddy) and can
+   wrap this screen later — do not add a PIN without his go.
+   Every control persists via the parent (localStorage). Photo choosing
+   is out of scope. */
+
+export interface ExploreSettings {
+  /** Choosable tile rows on Explore results: 1, 2 or 3. */
+  rows: 1 | 2 | 3;
+  /** Show price on tiles/detail (only when a price exists). Default off. */
+  showPrice: boolean;
+  /** Idle reset seconds; 0 = off, null = brandConfig default. */
+  idleSec: 0 | 45 | 90 | null;
+}
+export const EXPLORE_DEFAULTS: ExploreSettings = {
+  rows: 2, showPrice: false, idleSec: null,
+};
+export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
+
+/** Merge unknown persisted data over defaults, validating every value. */
+export function sanitizeExploreSettings(raw: unknown): ExploreSettings {
+  if (!raw || typeof raw !== "object") return { ...EXPLORE_DEFAULTS };
+  const r = raw as Partial<Record<keyof ExploreSettings, unknown>>;
+  return {
+    rows: r.rows === 1 || r.rows === 3 ? r.rows : 2,
+    showPrice: r.showPrice === true,
+    idleSec: r.idleSec === 0 || r.idleSec === 45 || r.idleSec === 90
+      ? r.idleSec : null,
+  };
+}
 
 const MODES: { value: AttractMode; label: string }[] = [
   { value: "circle", label: "Circle carousel" },
@@ -38,10 +65,64 @@ function Slider({ label, value, display, min, max, step, onChange }: {
   );
 }
 
-export function AttractAdmin({ settings, onChange, onClose }: {
+function PinChange() {
+  const [pin, setPin] = useState("");
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="ex-admin-row">
+      <span className="ex-admin-label">Admin PIN</span>
+      <input className="pin-change-input" inputMode="numeric" maxLength={4}
+        placeholder="New 4-digit PIN" value={pin} aria-label="New admin PIN"
+        onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setSaved(false); }} />
+      <Pill variant="outline" size="sm" disabled={pin.length !== 4}
+        onClick={() => { window.localStorage.setItem("puffbuddy.adminPin", pin); setSaved(true); setPin(""); }}>
+        {saved ? "PIN saved ✓" : "Change PIN"}
+      </Pill>
+      <span className="ex-admin-label">PIN is stored on this iPad only.</span>
+    </div>
+  );
+}
+
+function BulkPrice() {
+  const [price, setPrice] = useState("");
+  const [brand, setBrand] = useState("All brands");
+  const [saved, setSaved] = useState(false);
+  const save = () => {
+    const raw = window.localStorage.getItem("puffbuddy.bulkPrices");
+    const map = raw ? JSON.parse(raw) : {};
+    if (price) map[brand] = parseFloat(price); else delete map[brand];
+    window.localStorage.setItem("puffbuddy.bulkPrices", JSON.stringify(map));
+    window.dispatchEvent(new Event("puffbuddy-bulk-prices"));
+    setSaved(true);
+  };
+  return (
+    <div className="ex-admin-row">
+      <span className="ex-admin-label">Bulk price</span>
+      <select className="pin-change-input" value={brand} aria-label="Brand for bulk price"
+        onChange={(e) => { setBrand(e.target.value); setSaved(false); }}>
+        {["All brands", "Fifty Bar", "Foger", "Geek Bar", "Lost Mary", "Olit"].map((b) =>
+          <option key={b}>{b}</option>)}
+      </select>
+      <input className="pin-change-input" inputMode="decimal" placeholder="$ e.g. 19.99"
+        value={price} aria-label="Bulk price in dollars"
+        onChange={(e) => { setPrice(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
+      <Pill variant="outline" size="sm" onClick={save}>
+        {saved ? "Saved ✓" : price ? "Set for all" : "Clear bulk price"}
+      </Pill>
+      <span className="ex-admin-label">Overrides shown price; use Show price above to show/hide.</span>
+    </div>
+  );
+}
+
+export function AttractAdmin({ settings, onChange, onClose, closeLabel,
+  explore, onExploreChange, onLockSession }: {
   settings: AttractSettings;
   onChange: (next: AttractSettings) => void;
   onClose: () => void;
+  closeLabel: string;
+  explore: ExploreSettings;
+  onExploreChange: (next: ExploreSettings) => void;
+  onLockSession: () => void;
 }) {
   const set = (patch: Partial<AttractSettings>) => onChange({ ...settings, ...patch });
   const circleSec = settings.restSec * SHOWCASE.length;
@@ -60,7 +141,7 @@ export function AttractAdmin({ settings, onChange, onClose }: {
               <RotateCcw size={15} /> Reset to defaults
             </Pill>
             <Pill variant="dark" size="sm" active onClick={onClose}>
-              <ArrowLeft size={15} /> Back to attract
+              <ArrowLeft size={15} /> {closeLabel}
             </Pill>
           </div>
         </div>
@@ -107,6 +188,50 @@ export function AttractAdmin({ settings, onChange, onClose }: {
           <b>{Math.round(circleSec)}s</b> · float{" "}
           <b>{Math.round(settings.floatPx)}px / {settings.floatSec.toFixed(1)}s</b>
         </p>
+
+        <div className="ex-admin">
+          <div className="ex-admin-row">
+            <span className="ex-admin-label">Explore rows</span>
+            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Explore tile rows">
+              {([1, 2, 3] as const).map((r) => (
+                <Pill key={r} variant="outline" size="sm"
+                  active={explore.rows === r}
+                  onClick={() => onExploreChange({ ...explore, rows: r })}>
+                  {r} {r === 1 ? "row" : "rows"}
+                </Pill>
+              ))}
+            </div>
+            <span className="ex-admin-label">Show price</span>
+            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Show price">
+              <Pill variant="outline" size="sm" active={!explore.showPrice}
+                onClick={() => onExploreChange({ ...explore, showPrice: false })}>
+                Hidden
+              </Pill>
+              <Pill variant="outline" size="sm" active={explore.showPrice}
+                onClick={() => onExploreChange({ ...explore, showPrice: true })}>
+                Shown
+              </Pill>
+            </div>
+          </div>
+          <div className="ex-admin-row">
+            <span className="ex-admin-label">Idle reset</span>
+            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Idle reset">
+              {([0, 45, 90] as const).map((s) => (
+                <Pill key={s} variant="outline" size="sm"
+                  active={explore.idleSec === s ||
+                    (explore.idleSec === null && s === 45)}
+                  onClick={() => onExploreChange({ ...explore, idleSec: s })}>
+                  {s === 0 ? "Off" : `${s}s`}
+                </Pill>
+              ))}
+            </div>
+            <Pill variant="dark" size="sm" active onClick={onLockSession}>
+              Lock kiosk &amp; end session
+            </Pill>
+          </div>
+          <PinChange/>
+          <BulkPrice/>
+        </div>
       </div>
     </section>
   );

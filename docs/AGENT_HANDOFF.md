@@ -1,0 +1,122 @@
+# Agent Handoff — PuffBuddy Kiosk (updated 2026-12-19)
+
+Read this first. It is the crucial state; chat history is not needed.
+
+## Owner rules (Reddy)
+- Ask, do not assume. State assumptions, get approval before acting.
+- Board/mock first for UI unless owner names the build. Preview branch per
+  milestone. Merge to production ONLY on owner's explicit tap.
+- Never invent ratings/specs/taste notes/photos. Missing photo =
+  placeholder, never another flavor's photo.
+- Sweet/Ice meters: manufacturer score only; no meter if none; never
+  name-guess; no staff scoring.
+- Price/stock hidden unless admin shows. Show price defaults Hidden.
+- Cleanup: never delete without owner's word; report + options first.
+- Updates in chat, no email. Do not say sorry; state what broke/changed.
+- Customer-shoes design: if a first user can't get it, fix it.
+  Big things first, then small issues.
+
+## Repos / URLs
+- Repo: shanthaneddula/puffbuddy-kiosk-
+- Production: https://puffbuddy-kiosk-new.vercel.app (tracks main)
+- Dev branch: dev/admin-review-db
+- Preview: https://puffbuddy-kios-git-bc79ff-shanthan-kumar-reddy-eddulas-projects.vercel.app/kiosk
+- Local copy: ~/workspace/puffbuddy-kiosk/screen3-local-build (not a git
+  checkout; push via github push-files snapshot, UTF-8 only, paths
+  manifest outside source, record commit SHA)
+
+## Product
+Next.js + Tailwind + TypeScript. Landscape iPad 7, arm's-length UI,
+disposable vapes only, no accounts/login/payment, 100dvh zero vertical
+scroll, brand in one config, kiosk routes isolated.
+Layers: 0 attract + 21+ gate, 1 explore/filter, 2 Compare/Counter dock,
+3 product detail + compare matrix, 4 admin (PIN, review, settings).
+Brand tap -> series cards -> flavors. Search scoped to selection with
+context heading. Paging Prev/Next. Kit/Pod variant chips.
+
+## Data (Supabase)
+- Project puffbuddy-kiosk, ref rapykxwzejkkvjaqezui, free, us-east-1.
+  Token in Secure Vault via custom.supabase connector; helpers
+  ~/workspace/custom-connectors/custom.supabase/bin/
+  (supabase_mgmt.py, publish_kiosk.py). Never commit service key/token;
+  anon key in config/supabase.ts is publishable. RLS public-read +
+  insert-only admin_reviews (dev convenience; real admin auth TBD).
+- Hierarchy Brand -> Series -> Flavor tile -> Variant (strength x format).
+  Tables: brands, series, flavors, variants, product_images,
+  search_aliases, admin_reviews, admin_settings, unmet_requests,
+  product_search view.
+- Photos: files in public bucket product-images; DB stores our copy URL
+  (public_url) + source_image_url as proof. Linking = download, upload
+  to our bucket, point DB at our copy.
+- Customer Explore reads status=published; seed catalog fallback.
+  Admin review reads DB; decisions audit to admin_reviews + localStorage.
+  Publish/archive currently DB step by agent on owner's word
+  (in-kiosk publish button not built).
+
+## Catalog state 2026-12-18
+- Published 648: Fifty Bar 162, Foger 129, Geek Bar 187
+  (PULSE/PULSE X/PULSE 2/PULSE X 2/MATE 60K), Lost Mary 112
+  (MT15000/VIZ/NERA FULLVIEW/MT35000 TURBO), Olit Hookalit 58.
+- Admin review: reserve 657 (Geek 370, Lost Mary 287 incl NIC SALTS 21
+  never customer) + TYN 50 (50K 26, Pro 50K 24). Archived 31.
+- Master catalog idea: one DB, each future client publishes subset.
+- Strengths: Fifty Silver 2%, Nixodine not-nicotine, Foger 0% pods,
+  Olit 0.35% working (box check pending), Mate 60K blank — never assume.
+- Photos: most published have photos; gaps are placeholders
+  (MT35000 5/47, NERA kit 10/25, TYN Pro 13/24, TYN 50K 1/26,
+  Olit Plus generic only). Daytrip Distro (daytripdistro.com) has
+  per-flavor images: Lost Mary 35K/NERA, Geek Pulse lines, TYN Pro.
+- Descriptions mostly missing for Geek/Lost (manufacturers publish
+  none per-flavor); never write taste copy as fact.
+
+## Admin / Settings
+Lock -> PIN (per-iPad localStorage puffbuddy.adminPin; fresh browser
+default in code; owner PIN only on shop iPad, never in repo/docs).
+Review queue + Settings: attract, Explore rows, show/hide price,
+idle reset, PIN change, bulk price by brand (localStorage
+puffbuddy.bulkPrices). Settings/PIN/bulk price are per-device, not synced.
+
+## CSS + AI-readable catalog (2026-12-19, owner-approved, Preview)
+- Old dark theme deleted from globals.css (lime, .kiosk-shell etc,
+  zero .tsx uses; orientation guard + reduced-motion kept).
+  Design tokens in :root: --ink/--muted/--faint/--accent/--surface/
+  --border/--radius-card; hard-coded colors replaced mechanically,
+  visual result identical. Body/:root now light.
+- /catalog (server-rendered HTML, brand>series list) and /api/catalog
+  (JSON) expose published flavors read-only for AI fetchers that
+  cannot run the client-rendered kiosk. lib/catalog-snapshot.ts,
+  anon-key public read, no writes, kiosk behavior unchanged.
+  Share /catalog link with AIs, /kiosk with humans.
+
+## Known fixes queued (owner parked, do not start without word)
+A. Seed-catalog flash before DB loads (counts swap); stale Wrong PIN error.
+B. Back from series grid -> series list (not Pick-a-brand);
+   filters Done/Close; Clear-all keeps context.
+C. Photo-speed (resized card images; tiles use card_url, detail original);
+   tile +/> labels, dot row meaning; counter remove X size;
+   empty-middle Explore layout.
+
+## Verify checklist for any change
+1. npm run build passes (lint: no explicit any).
+2. Push dev branch only; wait Vercel Preview Ready.
+3. Walk: attract -> 21+ -> brand -> series -> grid -> detail close ->
+   compare 2 -> counter list -> search -> lock PIN -> settings.
+4. Report branch, commit SHA, Preview link, counts, limitations.
+   Production untouched unless owner tap.
+
+## Photo scrape + merge to live (2026-12-19, owner-approved)
+- VaperDudes (retailer, unwatermarked): TYN 50K photos 27/28 flavors
+  (Mango Pina Colada still missing; its site image was a Watermelon
+  file, not linked), TYN Pro 26/27 (Sour Cherry Soda missing).
+  New review flavors: Clear + Tropical Gush (50K), Clear Blue/Green/
+  Red (Pro). TYN total 55 in admin review, none published.
+- LostMaryDirect (retailer, not manufacturer; watermark + warning
+  box cropped out: right 17% + bottom 14%, product centered;
+  review_flags watermark_source): MT35000 published photos 42/47
+  (missing Juicy Peach, Mexico Mango, Polar Mint, Sour Apple Ice,
+  Strawberry Banana), NERA published 20/25 (5 combo tiles missing),
+  plus 14 new NERA flavors/combos in admin review with photos.
+- Published total unchanged 648. Photos are copies in Supabase
+  bucket product-images; source URLs recorded on product_images.
+- Owner approved Preview then live: dev/admin-review-db merged to
+  main via PR (see git history); production /kiosk + public /catalog.
