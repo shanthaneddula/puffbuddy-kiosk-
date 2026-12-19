@@ -161,3 +161,49 @@ with the link/iPad — owner-accepted for testing.
   paginated fetch all, Published filter added, default Needs
   correction, "Showing 60 of N". Live: published 717,
   needs_correction 657 reserve, needs_review 0, archived 31.
+- Reddy shop prices applied to DB 2026-12-19 (published variants,
+  audit rows admin_reviews price_update): Geek PULSE/PULSE X $20,
+  PULSE 2/PULSE X 2/MATE 60K $25; Lost Mary MT35000/NERA $25;
+  Foger Switch Pro kit $25 pod $20; Fifty all $20; Olit Pro 60K
+  $21.99, Plus 100K $27.99; TYN 50K/Pro $20. Unpriced (null):
+  Foger Bit 35K, Lost Mary MT15000 TURBO + VIZ. Olit Tarot 40K
+  ($18.99) + Mega 200K ($33.99) still carry retailer prices, owner
+  price pending. Show price default Hidden; Reddy enables.
+
+## UI build A–J (2026-12-19, Reddy decisions; local, coordinator pushes)
+- Multi-select tray (N selected + Review selection), tile Add/Selected +
+  icon compare, detail/compare add-remove consistent, toast on add/remove.
+  Review -> Confirm -> "Selected for counter" + 4-digit pickup code,
+  Add another / Start over. Selection+code in localStorage
+  (puffbuddy.pickup.v1, 2h expiry, same kiosk only); "Have a pickup
+  code?" on attract + Explore idle restores (via 21+ gate from attract).
+  Idle/session reset keeps saved code for recovery; Start over clears it.
+- Brand tap goes straight to grid; series chips row (All + series w/
+  counts) above grid, series-card screen removed. Active filter chips
+  with x + result count in same chip bar. One pagination model:
+  Showing X–Y of Z + Prev/Next (search-bar count pill removed).
+  Filter panel sticky Clear all (keeps brand/series) + Show X flavors;
+  zero-count pills disabled incl. brand; 0.35% strength bucket;
+  strength sublabels (Nixodine/0% explained); Fruit displays "Fruity".
+- Tile: flavor dominant, strength pill near title (e.g. 5% nicotine ·
+  25k), price/stock row no ellipsis ("Price & stock: ask staff" when
+  both unknown), selected green border + check badge. 5-col, 100dvh.
+- Detail key facts (strength/puffs/format/series/price/stock/profile,
+  battery/liquid when present), deduped note, next-step microcopy.
+  Compare rows price/stock/puffs/strength/format/series/profile
+  (+battery/liquid/scores when present), differing rows highlighted.
+- Idle "Still there?" warning last 15s with countdown, tap extends;
+  counter/confirmation idle = max(3x base, 120s).
+- Attract whole-screen tappable, PuffBuddy name + nicotine warning
+  visible; 21+ Yes filled accent; mood count badges, filled active
+  Mood/Brand tab; brand cards flavors/series/strength range; secondary
+  text darkened (--muted/--faint).
+- Settings: Show price + Show stock default Shown on fresh device
+  (stored prefs respected); stock reads "Ask staff" until data lands.
+  PIN gate On/Off setting (exploreSettings.pinGate, default Off =
+  lock opens admin directly, current state); Change PIN only when On.
+  ADMIN_PIN_DISABLED flag removed.
+- Photo skeleton while loading; typo-correction notice ("Showing
+  matches for X"); empty state Clear search / Clear filters / Browse all.
+- Seed-fallback fix: compare/counter lookup used optional chain that
+  returned nothing when DB absent; now (dbCatalog ?? []) concat seed.

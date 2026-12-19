@@ -1,5 +1,5 @@
 export const brandConfig = {
-  name: "Puffbuddy",
+  name: "PuffBuddy",
   eyebrow: "A better way to explore",
   tagline: "Find your next favorite.",
   ageMinimum: 21,
