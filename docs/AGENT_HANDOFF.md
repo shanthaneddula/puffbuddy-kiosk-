@@ -301,3 +301,15 @@ with the link/iPad — owner-accepted for testing.
   PR off main (no prototype code), same change carried into
   dev/admin-review-db so Preview prototype has it. Inline-expansion
   prototype still PREVIEW ONLY, not merged to live.
+
+## Unified shadow + labeled icons 2026-12-19 (Reddy, live + Preview)
+- Reddy: all buttons/icons same shadow; icon-only controls need a
+  description (he/customer may mistake button vs icon).
+- One token --shadow-soft (search-bar shadow: 0 8px 30px
+  rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.05)) on pills, primary/
+  secondary, icon buttons, chips, Home, tray, pagination, Add/
+  Compare, Filters, Admin lock, Close. Colors unchanged.
+- Visible labels: tile Compare, search Clear + Filters, lock =
+  "Admin", detail/compare/selection Close, expanded Close,
+  counter Remove, toast Close. Aria-label + title kept.
+- Scope only this; X-dead/glide/Berry-count untouched.
