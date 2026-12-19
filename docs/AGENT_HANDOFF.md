@@ -161,3 +161,11 @@ with the link/iPad — owner-accepted for testing.
   paginated fetch all, Published filter added, default Needs
   correction, "Showing 60 of N". Live: published 717,
   needs_correction 657 reserve, needs_review 0, archived 31.
+- Reddy shop prices applied to DB 2026-12-19 (published variants,
+  audit rows admin_reviews price_update): Geek PULSE/PULSE X $20,
+  PULSE 2/PULSE X 2/MATE 60K $25; Lost Mary MT35000/NERA $25;
+  Foger Switch Pro kit $25 pod $20; Fifty all $20; Olit Pro 60K
+  $21.99, Plus 100K $27.99; TYN 50K/Pro $20. Unpriced (null):
+  Foger Bit 35K, Lost Mary MT15000 TURBO + VIZ. Olit Tarot 40K
+  ($18.99) + Mega 200K ($33.99) still carry retailer prices, owner
+  price pending. Show price default Hidden; Reddy enables.
