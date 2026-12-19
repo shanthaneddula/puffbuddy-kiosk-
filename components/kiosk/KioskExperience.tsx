@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState,
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
   Leaf, LockKeyhole, Plus, RotateCw, Scale, Search, ShoppingBag,
@@ -171,6 +171,13 @@ export function KioskExperience(){
   const [counter,setCounter]=useState<string[]>([]);
   const [notice,setNotice]=useState<string|null>(null);
   const [detail,setDetail]=useState<Sku|null>(null);
+  /* Inline-expansion prototype (Preview only, Reddy mock 2026-12-19):
+     tile tap expands in place spanning 2 columns instead of opening
+     the detail modal. Modal code kept intact below; reversible by
+     restoring onClick to setDetail(p). */
+  const [expandedKey,setExpandedKey]=useState<string|null>(null);
+  const tileRefs=useRef(new Map<string,HTMLElement>());
+  const prevRects=useRef(new Map<string,DOMRect>());
   const [pinOk,setPinOk]=useState(false);
   const [pinEntry,setPinEntry]=useState("");
   const [pinError,setPinError]=useState(false);
@@ -281,7 +288,23 @@ export function KioskExperience(){
   const pageCount=Math.max(1,Math.ceil(orderedHits.length/capacity));
   const safePage=Math.min(page,pageCount-1);
   const visibleHits=orderedHits.slice(safePage*capacity,(safePage+1)*capacity);
-  useEffect(()=>{setPage(0);},[query,filters,mode]);
+  useEffect(()=>{setPage(0);setExpandedKey(null);},[query,filters,mode]);
+  /* FLIP: siblings glide to their new slots over 520ms when a tile
+     expands/collapses; expanded tile content fades/slides in. */
+  useLayoutEffect(()=>{
+    const next=new Map<string,DOMRect>();
+    tileRefs.current.forEach((el,key)=>{
+      const r=el.getBoundingClientRect(); next.set(key,r);
+      const prev=prevRects.current.get(key);
+      if(prev&&(Math.abs(prev.x-r.x)>1||Math.abs(prev.y-r.y)>1)){
+        el.animate(
+          [{transform:`translate(${prev.x-r.x}px,${prev.y-r.y}px)`},
+           {transform:"translate(0,0)"}],
+          {duration:520,easing:"cubic-bezier(0.22,1,0.36,1)"});
+      }
+    });
+    prevRects.current=next;
+  },[expandedKey,safePage,visibleHits.length]);
   const counts=useMemo(
     ()=>filtersOpen?filterCounts(groups,query,filters):null,[filtersOpen,groups,query,filters]);
   const activeCount=activeFilterCount(filters);
@@ -363,28 +386,17 @@ export function KioskExperience(){
     const inCompare=compare.includes(p.id);
     const selected=counter.includes(p.id);
     const price=priceOf(p);
-    return <article key={g.key}
-      className={selected?"ex-tile selected":"ex-tile"}
-      style={{animationDelay:`${i*45}ms`}}
-      onClick={()=>setDetail(p)}>
-      {selected&&<span className="ex-selected-badge" aria-label="Selected">
-        <Check size={16} strokeWidth={3}/></span>}
-      <p className="ex-eyebrow">{g.brand} · {g.series}</p>
-      <h2>{g.flavorName}</h2>
-      <p className="ex-strengthpill">{strengthPill(p)}
-        {p.format!=="one_piece"?` · ${formatLabel(p)}`:""}
-        {p.max_puffs?` · ${Math.round(p.max_puffs/1000)}k`:""}</p>
-      {g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
-      <div className="ex-visual"><DeviceArt p={p}/></div>
-      {g.variants.length>1&&<div className="ex-chips" role="group"
+    const expanded=expandedKey===g.key;
+    const dimmed=expandedKey!==null&&!expanded;
+    const variantChips=g.variants.length>1&&<div className="ex-chips" role="group"
         aria-label={`${g.flavorName} strengths`}>
         {g.variants.map(v=><button key={v.id} type="button"
           className={v.id===p.id?"ex-chip on":"ex-chip"} aria-pressed={v.id===p.id}
           onClick={e=>{e.stopPropagation();
             setSelectedVariant(prev=>({...prev,[g.key]:v.id}));}}>
-          {variantLabel(v)}</button>)}
-      </div>}
-      {(exploreSettings.showPrice||exploreSettings.showStock)&&
+          {variantLabel(v)}{priceOf(v)!==null?` · $${priceOf(v)!.toFixed(2)}`:""}</button>)}
+      </div>;
+    const priceStock=(exploreSettings.showPrice||exploreSettings.showStock)&&
         <div className="ex-pricestock">
           {exploreSettings.showPrice&&price!==null&&
             <span className="ex-price">${price.toFixed(2)}</span>}
@@ -396,9 +408,8 @@ export function KioskExperience(){
                 {exploreSettings.showStock&&
                   <span className="ex-stock">{stockOf(p)}</span>}
               </>}
-        </div>}
-      {(g.sweetness>=0||g.cooling>=0)&&<MiniBars sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
-      <div className="ex-tileactions">
+        </div>;
+    const actions=<div className="ex-tileactions">
         <button type="button" className={selected?"ex-add on":"ex-add"}
           aria-pressed={selected}
           aria-label={selected?`Remove ${g.flavorName} from selection`:`Add ${g.flavorName} to selection`}
@@ -411,7 +422,46 @@ export function KioskExperience(){
           onClick={e=>{e.stopPropagation();toggle(compare,setCompare,p.id,4);}}>
           <Scale size={17}/>
         </button>
+      </div>;
+    return <article key={g.key}
+      ref={el=>{if(el)tileRefs.current.set(g.key,el);else tileRefs.current.delete(g.key);}}
+      className={`ex-tile${selected?" selected":""}${expanded?" expanded":""}${dimmed?" dimmed":""}`}
+      style={{animationDelay:`${i*45}ms`}}
+      aria-expanded={expanded}
+      onClick={()=>setExpandedKey(expanded?null:g.key)}>
+      {selected&&<span className="ex-selected-badge" aria-label="Selected">
+        <Check size={16} strokeWidth={3}/></span>}
+      <div className="ex-tile-main">
+      <p className="ex-eyebrow">{g.brand} · {g.series}</p>
+      <h2>{g.flavorName}</h2>
+      <p className="ex-strengthpill">{strengthPill(p)}
+        {p.format!=="one_piece"?` · ${formatLabel(p)}`:""}
+        {p.max_puffs?` · ${Math.round(p.max_puffs/1000)}k`:""}</p>
+      {!expanded&&g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
+      <div className="ex-visual"><DeviceArt p={p}/></div>
+      {!expanded&&variantChips}
+      {!expanded&&priceStock}
+      {!expanded&&(g.sweetness>=0||g.cooling>=0)&&<MiniBars sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
+      {!expanded&&actions}
       </div>
+      {expanded&&<div className="ex-expand-panel" onClick={e=>e.stopPropagation()}>
+        <button type="button" className="ex-collapse" aria-label={`Collapse ${g.flavorName}`}
+          onClick={()=>setExpandedKey(null)}><X size={18}/></button>
+        {g.secondaryNote.trim()
+          ? <p className="ex-expand-desc">{g.secondaryNote.trim()}</p>
+          : <p className="ex-expand-desc ex-expand-nodesc">No flavor description yet — ask staff.</p>}
+        <div className="ex-expand-facts">
+          <span><b>{familyLabel(p.flavor_family)}</b><small>Profile</small></span>
+          <span><b>{p.max_puffs?p.max_puffs.toLocaleString():"Ask staff"}</b><small>Puffs</small></span>
+          <span><b>{formatLabel(p)}</b><small>Format</small></span>
+          <span><b>{strengthPill(p)}</b><small>Strength</small></span>
+        </div>
+        {variantChips}
+        {priceStock}
+        {(g.sweetness>=0||g.cooling>=0)&&<MiniBars sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
+        {actions}
+        {selected&&<p className="ex-expand-next">Selected ✓ — tap <b>Review selection</b> in the tray, confirm, show your pickup code at the counter.</p>}
+      </div>}
     </article>;
   };
 

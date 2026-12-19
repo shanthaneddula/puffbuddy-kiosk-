@@ -713,3 +713,47 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .ex-cardrow{height:min(262px,40vh);}
   .ex-biglabel{margin-top:10px;font-size:20px;}
 }
+
+/* Inline-expansion prototype 2026-12-19 (Preview only, do not merge
+   to live until Reddy taps). Expanded tile spans 2 columns, height
+   fixed by grid row; siblings dim; FLIP glide in JS (520ms). */
+.ex-tile{transition:opacity .35s ease;}
+.ex-tile.dimmed{opacity:.88;}
+.ex-tile.expanded{grid-column:span 2;flex-direction:row;gap:14px;cursor:default;
+  border:2px solid var(--ink);box-shadow:0 10px 34px rgba(0,0,0,.13);z-index:2;}
+.ex-tile-main{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;min-width:0;}
+.ex-tile.expanded .ex-tile-main{flex:0 0 44%;}
+.ex-expand-panel{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:7px;
+  border-left:1px solid #ececf0;padding-left:14px;position:relative;overflow:hidden;
+  animation:exexpandin .52s cubic-bezier(0.22,1,0.36,1) both;}
+@keyframes exexpandin{from{opacity:0;transform:translateX(14px);}to{opacity:1;transform:none;}}
+.ex-collapse{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:50%;
+  border:0;background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
+.ex-expand-desc{margin:0;padding-right:48px;font-size:14.5px;line-height:1.4;color:#333;
+  text-transform:capitalize;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.ex-expand-nodesc{text-transform:none;color:var(--muted);}
+.ex-expand-facts{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.ex-expand-facts span{background:var(--surface);border-radius:12px;padding:7px 10px;display:grid;}
+.ex-expand-facts b{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere;}
+.ex-expand-facts small{color:var(--muted);font-size:11px;}
+.ex-expand-panel .ex-chip{min-height:44px;}
+.ex-expand-panel .ex-tileactions{margin-top:auto;}
+.ex-expand-panel .ex-add{background:var(--ink);border-color:var(--ink);color:#fff;min-height:48px;}
+.ex-expand-panel .ex-add.on{background:var(--selected);border-color:var(--selected);}
+.ex-expand-next{margin:0;font-size:12.5px;line-height:1.4;color:#48484a;}
+@media (prefers-reduced-motion:reduce){.ex-expand-panel{animation:none;}.ex-tile{transition:none;}}
+/* Expand panel fit: nothing clipped at fixed tile height */
+.ex-expand-panel{gap:5px;}
+.ex-expand-panel>*{flex:0 0 auto;}
+.ex-expand-desc{font-size:13.5px;line-height:1.35;-webkit-line-clamp:2;min-height:2.7em;}
+.ex-expand-facts{gap:6px;}
+.ex-expand-facts span{padding:6px 9px;border-radius:10px;}
+.ex-expand-facts b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ex-expand-panel .ex-minibars{display:none;}
+.ex-expand-panel .ex-chips{margin:0;}
+.ex-expand-panel .ex-pricestock{margin:0;}
+.ex-tile.expanded .ex-selected-badge{display:none;}
+.ex-expand-desc{min-height:0;}
+.ex-expand-facts span{padding:5px 8px;}
+.ex-expand-facts b{font-size:11.5px;letter-spacing:-.2px;}
+.ex-expand-next{font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}

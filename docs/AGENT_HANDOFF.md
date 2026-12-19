@@ -273,3 +273,13 @@ with the link/iPad — owner-accepted for testing.
   no invented copy, tile height fixed.
 - Admin Settings: carousel preview contained clear of panel/sliders;
   admin screen scrolls vertically, Idle/PIN/Bulk price reachable.
+
+## Inline-expansion prototype 2026-12-19 (PREVIEW ONLY, not live)
+- Reddy mock adapted: tile tap expands in place span-2, fixed height,
+  page size 9 (5x2), FLIP 520ms cubic-bezier(0.22,1,0.36,1), siblings
+  dim .88, tap another collapses/expands, variant chips w/ variant
+  price, black Add (not blue), compare + collapse, selected green +
+  next-step microcopy, profile/puffs/format/strength facts.
+- Descriptions DB-only (blank = "No flavor description yet — ask
+  staff"); mock copy not used. Detail modal code kept, reversible.
+- DO NOT merge to main until Reddy taps after seeing Preview.
