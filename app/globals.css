@@ -835,3 +835,29 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 :root{--selected:#2c2c2e;}
 .ex-tile.selected{border-color:var(--selected);box-shadow:0 4px 24px rgba(44,44,46,.18);}
 .ex-selected-badge{background:var(--selected);color:#fff;}
+
+/* Verified-failures fix 2026-12-19 (Reddy): icon-only buttons,
+   separated series/filter chips, toast clear of pager/tray, idle
+   warning above modals/toast, search glide restored. */
+.ex-iconbtn,.ex-adminbtn,.detail-close,.ex-collapse,
+.counter-list button.counter-remove,.m1-toast button{
+  width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
+  display:inline-grid;place-items:center;flex:0 0 auto;}
+.ex-comparebtn{width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;}
+.ex-adminbtn{background:#fff;border:1px solid rgba(0,0,0,.05);color:#424245;}
+.m1-toast{left:50%;right:auto;bottom:88px;transform:translateX(-50%);
+  max-width:min(560px,86%);z-index:70;}
+.idle-overlay{z-index:90;}
+.ex-chipbar{gap:18px;}
+.ex-chiplabel{font-size:11px;font-weight:800;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--faint);white-space:nowrap;}
+.ex-serieschips{padding-right:16px;border-right:1px solid var(--border);}
+.ex-serieschip{background:#fff;border-color:var(--border);color:#424245;}
+.ex-activechip{background:var(--ink);border-color:var(--ink);color:#fff;}
+.ex-activechip svg{flex:0 0 auto;}
+@keyframes ex-search-glide{
+  from{transform:translate(-50%,118px) scale(1.03);opacity:.86;}
+  to{transform:translate(-50%,0) scale(1);opacity:1;}}
+.ex-searchbar.results{animation:ex-search-glide .55s cubic-bezier(.22,.61,.36,1);}
+@media (prefers-reduced-motion:reduce){.ex-searchbar.results{animation:none;}}
+.ex-pagerbtn{width:44px;height:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%;}

@@ -239,7 +239,8 @@ export function KioskExperience(){
   const baseIdleMs=exploreSettings.idleSec===null
     ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
   /* Counter / confirmation screens get longer before reset (G). */
-  const idleMs=showCounter ? Math.max(baseIdleMs*3,120_000) : baseIdleMs;
+  const idleMs=(showCounter||counter.length>0||compare.length>0)
+    ? Math.max(baseIdleMs*3,120_000) : baseIdleMs;
   useEffect(()=>{
     if(screen==="attract"||screen==="admin"||baseIdleMs===0){setIdleWarn(null);return;}
     const warnMs=Math.min(15_000,Math.floor(idleMs/3));
@@ -281,6 +282,10 @@ export function KioskExperience(){
   // No seed flash: counts/cards wait for DB; seed only on failure.
   const groups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
+  /* Family chip count = exact grid result count: same searchGroups
+     matching (name/family/note/aliases), never a name-only count. */
+  const familyCounts=useMemo(()=>Object.fromEntries(FAMILY_CHIPS.map(f=>
+    [f,searchGroups(groups,f,EMPTY_FILTERS).length])),[groups]);
   const capacity=capacityForRows(exploreSettings.rows);
   /* A-Z within mood/brand/series (search score first when querying):
      flavor finding beats brand-diversifying the first screen. */
@@ -398,8 +403,7 @@ export function KioskExperience(){
   const familyChips=()=><div className="ex-familychips"
     role="group" aria-label="Find a flavor fast">
     <span className="ex-familylabel">Find a flavor:</span>
-    {FAMILY_CHIPS.map(f=>{const n=groups.filter(g=>
-      g.flavorName.toLowerCase().includes(f.toLowerCase())).length;
+    {FAMILY_CHIPS.map(f=>{const n=familyCounts[f]??0;
       const on=query.trim().toLowerCase()===f.toLowerCase();
       return <button key={f} type="button" disabled={n===0}
         className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
@@ -444,9 +448,9 @@ export function KioskExperience(){
         </button>
         <button type="button" className={inCompare?"ex-comparebtn on":"ex-comparebtn"}
           aria-label={inCompare?`Remove ${g.flavorName} from compare`:`Add ${g.flavorName} to compare`}
-          aria-pressed={inCompare}
+          aria-pressed={inCompare} title="Compare"
           onClick={e=>{e.stopPropagation();toggle(compare,setCompare,p.id,4);}}>
-          <Scale size={16}/> Compare
+          <Scale size={18}/>
         </button>
       </div>;
     return <article key={g.key}
@@ -472,7 +476,7 @@ export function KioskExperience(){
       </div>
       {expanded&&<div className="ex-expand-panel" onClick={e=>e.stopPropagation()}>
         <button type="button" className="ex-collapse" aria-label={`Close ${g.flavorName} details`}
-          title="Close" onClick={()=>setExpandedKey(null)}><X size={16}/> Close</button>
+          title="Close" onClick={()=>setExpandedKey(null)}><X size={18}/></button>
         {g.secondaryNote.trim()
           ? <p className="ex-expand-desc">{g.secondaryNote.trim()}</p>
           : <p className="ex-expand-desc ex-expand-nodesc">No flavor description yet — ask staff.</p>}
@@ -503,7 +507,7 @@ export function KioskExperience(){
         <header className="m1-top">
           <span className="m1-wordmark"><span className="m1-mark">p</span>{brandConfig.name}</span>
           <Pill variant="icon" className="ex-adminbtn" aria-label="Admin settings" title="Admin settings"
-            onClick={()=>openAdmin("attract")}><LockKeyhole size={15}/> Admin</Pill>
+            onClick={()=>openAdmin("attract")}><LockKeyhole size={17}/></Pill>
         </header>
         {screen==="attract"&&<section className="m1-attract m1-screen-enter m1-attract-tap"
           role="button" tabIndex={0} aria-label={`Tap anywhere to explore ${brandConfig.name}, 21 and older`}
@@ -588,7 +592,7 @@ export function KioskExperience(){
               <span className="m1-mark">p</span>{brandConfig.name}</button>
           </div>
           <Pill variant="icon" className="ex-adminbtn" aria-label="Admin settings" title="Admin settings"
-            onClick={()=>openAdmin("explore")}><LockKeyhole size={15}/> Admin</Pill>
+            onClick={()=>openAdmin("explore")}><LockKeyhole size={17}/></Pill>
         </header>
 
         {/* One search bar DOM node: glides from hero to header so the
@@ -604,15 +608,15 @@ export function KioskExperience(){
               else if(filters.brand||filters.mood)setMode("results");
               else if(mode==="results")goHomeDiscovery();}}/>
           {mode==="results"&&<>
-            <button type="button" className="ex-iconbtn ex-labeledbtn"
+            {query.trim()&&<button type="button" className="ex-iconbtn"
               aria-label="Clear search, back to browsing" title="Clear search"
-              onClick={exitSearch}><X size={16}/> Clear</button>
+              onClick={exitSearch}><X size={18}/></button>}
             <button type="button"
-              className={filtersOpen?"ex-iconbtn ex-labeledbtn ex-filterbtn open":"ex-iconbtn ex-labeledbtn ex-filterbtn"}
+              className={filtersOpen?"ex-iconbtn ex-filterbtn open":"ex-iconbtn ex-filterbtn"}
               aria-label={activeCount>0?`Filters, ${activeCount} active`:"Filters"}
               aria-expanded={filtersOpen} title="Filters"
               onClick={()=>setFiltersOpen(!filtersOpen)}>
-              <SlidersHorizontal size={16}/> Filters
+              <SlidersHorizontal size={18}/>
               {activeCount>0&&<span className="ex-activedot" aria-hidden="true"/>}
             </button>
           </>}
@@ -707,6 +711,7 @@ export function KioskExperience(){
           <div className="ex-chipbar">
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={`${filters.brand} series`}>
+              <span className="ex-chiplabel" aria-hidden="true">Series</span>
               <button type="button" className={!filters.series?"ex-serieschip on":"ex-serieschip"}
                 aria-pressed={!filters.series}
                 onClick={()=>setFilters(f=>({...f,series:null}))}>
@@ -719,6 +724,7 @@ export function KioskExperience(){
                   {sn.name} <span>{sn.count}</span></button>)}
             </div>}
           {(activeCount>0||query.trim())&&<div className="ex-activechips" aria-label="Active filters">
+            <span className="ex-chiplabel ex-chiplabel-active" aria-hidden="true">Filters</span>
             {filters.mood&&<button type="button" className="ex-activechip"
               onClick={()=>removeContextChip({...filters,mood:null})}>
               {MOODS.find(m=>m.id===filters.mood)?.label} <X size={14}/></button>}
@@ -757,11 +763,11 @@ export function KioskExperience(){
                 </div>
               </div>}
           {hits.length>0&&<div className="ex-pager">
-            <Pill variant="outline" size="sm" disabled={safePage===0}
-              onClick={()=>setPage(safePage-1)}><ArrowLeft size={15}/> Prev</Pill>
+            <Pill variant="outline" size="sm" disabled={safePage===0} className="ex-pagerbtn" aria-label="Previous page" title="Previous page"
+              onClick={()=>setPage(safePage-1)}><ArrowLeft size={18}/></Pill>
             <span role="status">Showing {safePage*capacity+1}–{safePage*capacity+visibleHits.length} of {hits.length}</span>
-            <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1}
-              onClick={()=>setPage(safePage+1)}>Next <ArrowRight size={15}/></Pill>
+            <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label="Next page" title="Next page"
+              onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
           </div>}
         </section>}
 
@@ -783,7 +789,7 @@ export function KioskExperience(){
         <div className="m1-detailart"><DeviceArt p={detail} large/></div>
         <div className="m1-detailbody">
           <button type="button" className="detail-close" aria-label="Close product" title="Close"
-            onClick={()=>setDetail(null)}><X size={16}/> Close</button>
+            onClick={()=>setDetail(null)}><X size={18}/></button>
           <p className="m1-brandline">{detail.brand} · {detail.series}</p>
           <h2>{detail.flavor_name}</h2>
           <p className="ex-strengthpill detail">{strengthPill(detail)}</p>
@@ -836,7 +842,7 @@ export function KioskExperience(){
         <div className="sheet" onClick={e=>e.stopPropagation()}>
           <div className="sheet-head"><h2>Compare</h2>
             <button type="button" className="detail-close" aria-label="Close compare" title="Close"
-              onClick={()=>setShowCompare(false)}><X size={16}/> Close</button></div>
+              onClick={()=>setShowCompare(false)}><X size={18}/></button></div>
           <p className="m1-note">Highlighted rows are where these differ.</p>
           {(()=>{const items=compare.map(id=>(dbCatalog??[]).concat(catalog).find(x=>x.id===id))
               .filter((x):x is Sku=>Boolean(x));
@@ -883,7 +889,7 @@ export function KioskExperience(){
           <div className="sheet-head">
             <h2>{counterPhase==="confirmed"?"Selected for counter":"Review your selection"}</h2>
             <button type="button" className="detail-close" aria-label="Close selection" title="Close"
-              onClick={()=>setShowCounter(false)}><X size={16}/> Close</button></div>
+              onClick={()=>setShowCounter(false)}><X size={18}/></button></div>
           {counterPhase==="confirmed"&&pickupCode
             ? <div className="pickup-code" role="status">
                 <span>Your pickup code</span><b>{pickupCode}</b>
@@ -899,7 +905,7 @@ export function KioskExperience(){
                 {exploreSettings.showPrice?` · ${priceOf(p)!==null?`$${priceOf(p)!.toFixed(2)}`:"Ask staff for price"}`:""}
                 {exploreSettings.showStock?` · ${stockOf(p)}`:""}</small></span>
                 <button type="button" className="counter-remove" aria-label={`Remove ${p.flavor_name}`} title="Remove"
-                  onClick={()=>toggleCounter(p)}><X size={15}/> Remove</button></li>;})}
+                  onClick={()=>toggleCounter(p)}><X size={17}/></button></li>;})}
           </ol>
           {counter.length===0&&<p className="m1-note">Your selection is empty. Add a flavor to get started.</p>}
           {exploreSettings.showPrice&&counter.length>0&&(()=>{const items=counter.map(id=>(dbCatalog??[]).concat(catalog).find(x=>x.id===id)).filter(Boolean) as Sku[];
@@ -953,7 +959,7 @@ export function KioskExperience(){
           <p className="m1-fine">Tap anywhere to keep browsing.</p>
         </div></div>}
       {notice&&<div className="m1-toast" role="status"><span>{notice}</span>
-        <button aria-label="Dismiss message" title="Close" onClick={()=>setNotice(null)}><X size={15}/> Close</button></div>}
+        <button aria-label="Dismiss message" title="Close" onClick={()=>setNotice(null)}><X size={17}/></button></div>}
     </main>
   </>;
 }
