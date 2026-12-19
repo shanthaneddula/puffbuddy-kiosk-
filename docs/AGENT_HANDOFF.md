@@ -256,3 +256,20 @@ with the link/iPad — owner-accepted for testing.
   (flex order header/heading/search/chips/toggle/cards), structural
   no-overlap at any width; results search still absolute in header.
   Flavor row: 44px chips, 8px gaps, aligned label, horizontal scroll.
+
+## Approved fixes bundle 2026-12-19 (Preview then live, Reddy decisions)
+- Attract: fixed carousel stage (300px max, scaled center + shadow +
+  brand label clear CTA); stack label -> CTA -> helper -> compact
+  warning -> pickup link. Age gate: warning above Yes/No (adjacent).
+- Find-a-flavor chips ONLY on Home discovery (removed from results
+  grid); right-edge fade + end padding, no clipping.
+- Mood: Light 0%/2% replaced by Mint / Menthol (family/name grouping,
+  82 published); strength stays in Filters (0%/2%/0.35%/Nixodine).
+  Mood cards descriptor + examples line, balanced 318px height.
+- Brand: ONE row horizontal scroll (Reddy rejected 3x2), compact
+  letter, TYN peeks as scroll cue.
+- Tile taste snippet: 1-line, only when DB short_description exists
+  (347/717 published have one; Reddy will supply more); blank honest,
+  no invented copy, tile height fixed.
+- Admin Settings: carousel preview contained clear of panel/sliders;
+  admin screen scrolls vertically, Idle/PIN/Bulk price reachable.

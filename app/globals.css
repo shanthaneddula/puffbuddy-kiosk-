@@ -659,3 +659,57 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-searchbar.idle{position:relative;top:auto;left:auto;transform:none;order:2;align-self:center;flex:0 0 auto;margin:18px auto 2px;}
 .ex-cards{order:3;padding-top:14px;}
 @media (max-height:700px){.ex-cards{padding-top:10px;}.ex-searchbar.idle{margin-top:12px;}}
+
+/* Approved fixes bundle 2026-12-19 (Reddy decisions) */
+/* 1 Attract: fixed carousel stage, scaled center item + shadow + brand
+   label clear the CTA stack below. Bottom stack order in JSX:
+   brand label (figcaption) -> CTA -> helper -> warning -> pickup link. */
+.m1-attract{gap:11px;justify-content:center;}
+.m1-carousel{flex:0 0 auto;height:min(39vh,300px);margin:0 0 10px;}
+.m1-car-item{bottom:0;}
+.m1-car-stage{height:min(27vh,208px);}
+.m1-car-item img,.m1-car-fallback{height:min(25vh,192px);}
+.m1-car-ground{margin-top:5px;}
+.m1-car-item figcaption{margin-top:7px;}
+.m1-attract .m1-warning{max-width:620px;padding:6px 14px;}
+.m1-attract .have-code{min-height:44px;}
+/* 2 Age gate: warning above Yes/No, buttons adjacent. */
+.m1-agecard .m1-warning{width:100%;max-width:none;}
+.m1-age-yes{margin-top:2px;}
+/* 3 Find-a-flavor row: Home only (JSX), right-edge fade + end padding
+   so the last chip is never clipped. */
+.ex-cards .ex-familychips{padding:4px 30px 14px 6px;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);
+  mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);}
+/* 4+5 Mood/brand cards: balanced height, less empty middle, one row
+   horizontal scroll with next-card peek (brand TYN peeks). */
+.ex-cardrow{flex:0 0 auto;height:min(318px,43vh);align-items:stretch;}
+.ex-bigcard{height:100%;padding:22px;gap:5px;}
+.ex-bigicon{width:54px;height:54px;flex:0 0 auto;}
+.ex-brandinitial{font-size:22px;}
+.ex-biglabel{margin-top:16px;font-size:22px;}
+.ex-bigexamples{margin-top:auto;padding-top:10px;font-size:12.5px;font-weight:700;
+  letter-spacing:.4px;color:var(--muted);text-transform:uppercase;}
+.ex-brandcard .ex-bigsub:last-child{margin-top:auto;padding-top:10px;
+  font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);}
+.ex-idlefoot{margin-top:4px;}
+/* 7 Taste snippet: 1 line, only rendered when a DB description exists;
+   tile height stays fixed (visual flex absorbs it). */
+.ex-snippet{flex:0 0 auto;margin:3px 0 0;font-size:12px;line-height:1.3;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize;}
+.ex-rows-3 .ex-snippet{display:none;}
+/* 8 Admin Settings: preview contained clear of panel/sliders; panel
+   scrolls vertically so Idle/PIN/Bulk price are never clipped. */
+.m1-admin-screen{justify-content:flex-start;overflow-y:auto;padding-bottom:14px;}
+.m1-admin-preview{flex:0 0 auto;padding:8px 0 14px;overflow:hidden;}
+.m1-carousel.compact{height:min(196px,26vh);margin:0;}
+.m1-carousel.compact .m1-car-stage{height:min(132px,17vh);}
+.m1-carousel.compact .m1-car-item img,.m1-carousel.compact .m1-car-fallback{height:min(124px,16vh);}
+.m1-admin-panel{flex:0 0 auto;overflow:visible;}
+@media (max-height:700px){
+  .m1-carousel{height:min(36vh,252px);}
+  .m1-car-stage{height:min(24vh,168px);}
+  .m1-car-item img,.m1-car-fallback{height:min(22vh,156px);}
+  .ex-cardrow{height:min(262px,40vh);}
+  .ex-biglabel{margin-top:10px;font-size:20px;}
+}

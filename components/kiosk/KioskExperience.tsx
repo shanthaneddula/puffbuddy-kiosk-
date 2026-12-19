@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
-  Feather, LockKeyhole, Plus, RotateCw, Scale, Search, ShoppingBag,
+  Leaf, LockKeyhole, Plus, RotateCw, Scale, Search, ShoppingBag,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
@@ -50,11 +50,11 @@ const TINT: Record<string,string> = {
 };
 const MOOD_ICON: Record<MoodId, typeof Snowflake> = {
   "extra-icy": Snowflake, "fruity": Citrus, "sweet-dessert": CakeSlice,
-  "light": Feather, "hookah": Wind,
+  "mint-menthol": Leaf, "hookah": Wind,
 };
 const MOOD_TINT: Record<MoodId,string> = {
   "extra-icy":"#e3f2fd","fruity":"#ffeef5","sweet-dessert":"#fdf0e4",
-  "light":"#e8f6f0","hookah":"#efeafd",
+  "mint-menthol":"#e2f5ee","hookah":"#efeafd",
 };
 
 function Meter({label,value}:{label:string;value:number}){
@@ -346,7 +346,7 @@ export function KioskExperience(){
     if(e.target===e.currentTarget)searchRef.current?.blur();
   };
 
-  const familyChips=(inResults:boolean)=><div className="ex-familychips"
+  const familyChips=()=><div className="ex-familychips"
     role="group" aria-label="Find a flavor fast">
     <span className="ex-familylabel">Find a flavor:</span>
     {FAMILY_CHIPS.map(f=>{const n=groups.filter(g=>
@@ -374,6 +374,7 @@ export function KioskExperience(){
       <p className="ex-strengthpill">{strengthPill(p)}
         {p.format!=="one_piece"?` · ${formatLabel(p)}`:""}
         {p.max_puffs?` · ${Math.round(p.max_puffs/1000)}k`:""}</p>
+      {g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
       <div className="ex-visual"><DeviceArt p={p}/></div>
       {g.variants.length>1&&<div className="ex-chips" role="group"
         aria-label={`${g.flavorName} strengths`}>
@@ -436,8 +437,8 @@ export function KioskExperience(){
           <h1>{brandConfig.tagline}</h1>
           <AttractCarousel settings={attractSettings}/>
           <Pill variant="accent" size="lg" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></Pill>
-          <p className="m1-warning">WARNING: This product contains nicotine. Nicotine is an addictive chemical.</p>
           <p className="m1-fine">For adults 21 and older only. Please have valid ID ready.</p>
+          <p className="m1-warning">WARNING: This product contains nicotine. Nicotine is an addictive chemical.</p>
           <button type="button" className="have-code"
             onClick={e=>{e.stopPropagation();setCodeOpen(true);setCodeEntry("");setCodeError(null);}}>
             Have a pickup code?</button>
@@ -446,8 +447,8 @@ export function KioskExperience(){
           <p className="m1-eyebrow">Before we begin</p><div className="m1-age">21<span>+</span></div>
           <h2>Are you 21 <span>or older?</span></h2>
           <p>By continuing you confirm you meet the legal age to view age-restricted products here.</p>
-          <Pill variant="accent" size="lg" className="m1-age-yes" onClick={()=>setScreen("explore")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
           <p className="m1-warning">WARNING: This product contains nicotine. Nicotine is an addictive chemical.</p>
+          <Pill variant="accent" size="lg" className="m1-age-yes" onClick={()=>setScreen("explore")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
           <Pill variant="outline" size="md" className="m1-age-no" onClick={reset}>No, take me back</Pill>
         </div></section>}
       </>}
@@ -562,7 +563,7 @@ export function KioskExperience(){
           </section>
           <section className="ex-cards" aria-label="Browse by mood or brand">
             {dbState==="loading"&&<p className="ex-loading" role="status">Loading flavors…</p>}
-            {familyChips(false)}
+            {familyChips()}
             <div className="ex-segtoggle" role="group" aria-label="Card type">
               <button type="button" className={cardTab==="mood"?"on":""}
                 aria-pressed={cardTab==="mood"} onClick={()=>setCardTab("mood")}>Mood</button>
@@ -580,6 +581,7 @@ export function KioskExperience(){
                   <span className="ex-bigicon"><Icon size={30} strokeWidth={1.7}/></span>
                   <span className="ex-biglabel">{m.label}</span>
                   <span className="ex-bigsub">{m.sub}</span>
+                  <span className="ex-bigexamples">{m.examples}</span>
                 </button>;})}
               {cardTab==="brand"&&BRAND_CARDS.filter(b=>groups.some(g=>g.brand===b)).map((b,i)=>{
                 const bg=groups.filter(g=>g.brand===b);
@@ -612,7 +614,6 @@ export function KioskExperience(){
           className={`ex-results ex-rows-${exploreSettings.rows}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
           <div className="ex-chipbar">
-          {familyChips(true)}
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={`${filters.brand} series`}>
               <button type="button" className={!filters.series?"ex-serieschip on":"ex-serieschip"}
