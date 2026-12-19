@@ -12,7 +12,7 @@ export interface Sku {
   sweetness_level: 0|1|2|3; sourness_level: 0|1|2|3;
   profile_source: "official_brand"|"review_consensus"|"name_rule"|"staff_override";
   in_stock: boolean; shelf_slot: string|null; price: number|null; is_active: boolean;
-  formula?: "nicotine"|"nixodine"; image_url?: string;
+  formula?: "nicotine"|"nixodine"; image_url?: string; card_image_url?: string;
 }
 type Seed = [string,string,string,number,number|null,FlavorFamily,string,0|1|2|3,Sku["cooling_type"],0|1|2|3,0|1|2|3,Partial<Sku>?];
 const s = (a: Seed): Sku => ({

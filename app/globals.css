@@ -400,3 +400,15 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 
 .ex-seriesimg{height:72px;object-fit:contain;}
 .ex-cardrow{flex-wrap:wrap;}
+
+/* Queued small fixes 2026-12-19 (A/B/C) */
+.ex-cards{margin-top:auto;margin-bottom:auto;padding-bottom:18px;}
+.ex-hero{padding-top:34px;}
+.ex-loading{text-align:center;color:var(--muted);font-size:16px;font-weight:600;padding:34px 0;}
+.ex-compare{width:auto;height:40px;padding:0 13px;border-radius:999px;display:inline-flex;gap:4px;align-items:center;font-size:12.5px;font-weight:700;}
+.ex-tile h2{padding-right:104px;}
+.ex-eyebrow{padding-right:104px;}
+.ex-chevron{width:auto;height:30px;padding:0 9px;border-radius:999px;display:inline-flex;gap:2px;align-items:center;font-size:12px;font-weight:700;}
+.ex-popfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0 8px;}
+.ex-backrow{display:flex;padding:2px 0 6px;}
+.counter-list button.counter-remove{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--muted);}
