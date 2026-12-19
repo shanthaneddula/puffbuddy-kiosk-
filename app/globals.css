@@ -713,3 +713,17 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .ex-cardrow{height:min(262px,40vh);}
   .ex-biglabel{margin-top:10px;font-size:20px;}
 }
+
+/* Persistent Home navigation 2026-12-19 (Reddy: no way out of grid).
+   Explicit Home button + logo tap in grid header, >=44px targets,
+   selection tray/compare preserved (state untouched). Results search
+   narrows so header cluster never overlaps it at 1024px. */
+.ex-header-left{display:flex;align-items:center;gap:10px;min-width:0;}
+.ex-homebtn{min-height:48px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);
+  background:var(--ink);color:#fff;font-size:15px;font-weight:750;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;}
+.ex-homebtn:active{transform:scale(.97);}
+.ex-logobtn{border:0;background:none;cursor:pointer;min-height:48px;padding:4px 6px;
+  color:var(--ink);font:inherit;}
+.ex-searchbar.results{width:min(520px,46%);}
+@media (max-width:900px){.ex-searchbar.results{width:min(440px,46%);}.ex-homebtn{padding:0 13px;}}

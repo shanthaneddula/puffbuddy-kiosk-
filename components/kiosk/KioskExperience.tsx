@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
-  Leaf, LockKeyhole, Plus, RotateCw, Scale, Search, ShoppingBag,
+  House, Leaf, LockKeyhole, Plus, RotateCw, Scale, Search, ShoppingBag,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
@@ -523,7 +523,20 @@ export function KioskExperience(){
 
       {screen==="explore"&&<div className="ex-wrap m1-screen-enter">
         <header className="ex-header">
-          <span className="m1-wordmark"><span className="m1-mark">p</span>{brandConfig.name}</span>
+          {/* Persistent Home navigation (Reddy 2026-12-19: "From here i
+              dont have an option to go anywhere"). Logo tap and the
+              explicit Home button both return to Mood/Brand discovery
+              from any grid; selection tray + compare are preserved. */}
+          <div className="ex-header-left">
+            {mode==="results"&&<button type="button" className="ex-homebtn"
+              aria-label="Home — back to Mood and Brand"
+              onClick={goHomeDiscovery}>
+              <ArrowLeft size={18}/><House size={18}/> Home</button>}
+            <button type="button" className="m1-wordmark ex-logobtn"
+              aria-label={`${brandConfig.name} — Home, back to Mood and Brand`}
+              onClick={goHomeDiscovery}>
+              <span className="m1-mark">p</span>{brandConfig.name}</button>
+          </div>
           <Pill variant="icon" aria-label="Admin settings"
             onClick={()=>openAdmin("explore")}><LockKeyhole size={16}/></Pill>
         </header>
