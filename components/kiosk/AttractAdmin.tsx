@@ -24,9 +24,12 @@ export interface ExploreSettings {
   pinGate: boolean;
   /** Idle reset seconds; 0 = off, null = brandConfig default. */
   idleSec: 0 | 45 | 90 | null;
+  /** Settings schema version; v2 migrates price/stock defaults to Shown. */
+  settingsVersion: number;
 }
 export const EXPLORE_DEFAULTS: ExploreSettings = {
   rows: 2, showPrice: true, showStock: true, pinGate: false, idleSec: null,
+  settingsVersion: 2,
 };
 export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
 
@@ -34,13 +37,18 @@ export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
 export function sanitizeExploreSettings(raw: unknown): ExploreSettings {
   if (!raw || typeof raw !== "object") return { ...EXPLORE_DEFAULTS };
   const r = raw as Partial<Record<keyof ExploreSettings, unknown>>;
+  /* One-time v2 migration (2026-12-19): devices that stored the old
+     Hidden defaults flip to Shown once. After migration the stored
+     version is 2, so an explicit Hidden toggle is respected. */
+  const migrated = typeof r.settingsVersion === "number" && r.settingsVersion >= 2;
   return {
     rows: r.rows === 1 || r.rows === 3 ? r.rows : 2,
-    showPrice: r.showPrice !== false,
-    showStock: r.showStock !== false,
+    showPrice: migrated ? r.showPrice !== false : true,
+    showStock: migrated ? r.showStock !== false : true,
     pinGate: r.pinGate === true,
     idleSec: r.idleSec === 0 || r.idleSec === 45 || r.idleSec === 90
       ? r.idleSec : null,
+    settingsVersion: 2,
   };
 }
 
