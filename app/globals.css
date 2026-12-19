@@ -727,3 +727,37 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   color:var(--ink);font:inherit;}
 .ex-searchbar.results{width:min(520px,46%);}
 @media (max-width:900px){.ex-searchbar.results{width:min(440px,46%);}.ex-homebtn{padding:0 13px;}}
+
+/* Unified button shadow + labeled icons 2026-12-19 (Reddy: all
+   buttons/icons same shadow; icon-only controls get a description
+   so nobody mistakes what they do). One token, matched to the
+   search bar shadow he liked: light, diffuse. */
+:root{--shadow-soft:0 8px 30px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.05);}
+.pill,.m1-gate,.m1-btn,.m1-tool,.m1-pill,.m1-arrow,.m1-dockbtn,
+.m1-selectbtn,.m1-brandtab,.m1-compare,.ex-iconbtn,.ex-chip,
+.ex-familychip,.ex-serieschip,.ex-activechip,.ex-add,.ex-comparebtn,
+.ex-homebtn,.ex-traycount,.ex-segtoggle>button,.detail-close,
+.ex-collapse,.counter-list button.counter-remove,.rv-tabs button,
+.pin-pad button,.ex-searchbar{box-shadow:var(--shadow-soft);}
+.ex-searchbar:focus-within{box-shadow:0 0 0 3px rgba(29,29,31,.35),var(--shadow-soft);}
+.pill-ghost,.have-code,.m1-textbtn{background:#fff;border:1px solid rgba(0,0,0,.05);}
+.have-code{border-radius:999px;padding:0 20px;}
+/* Labeled icon buttons: icon + word, never icon alone */
+.ex-labeledbtn{width:auto;height:44px;padding:0 14px;border-radius:999px;
+  display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;}
+.ex-adminbtn{width:auto;height:44px;min-height:44px;padding:0 14px;border-radius:999px;
+  background:#fff;border:1px solid rgba(0,0,0,.05);color:#424245;
+  font-size:13px;font-weight:700;gap:6px;}
+.ex-comparebtn{width:auto;padding:0 11px;flex:0 0 auto;font-size:12px;}
+.detail-close{width:auto;height:44px;padding:0 16px;border-radius:999px;
+  display:inline-flex;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;}
+.ex-collapse{width:auto;height:44px;padding:0 14px;border-radius:999px;
+  display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;}
+.ex-expand-desc{padding-right:104px;}
+.counter-list button.counter-remove{width:auto;height:44px;padding:0 14px;border-radius:999px;
+  display:inline-flex;gap:5px;align-items:center;font-size:13px;font-weight:700;flex:0 0 auto;}
+.m1-toast button{width:auto;height:44px;padding:0 12px;border-radius:999px;
+  display:inline-flex;gap:5px;align-items:center;font-size:13px;font-weight:700;}
+@media (max-height:700px){.ex-add,.ex-comparebtn{min-height:44px;}}
+
+.ex-serieschip,.ex-activechip,.ex-chip{min-height:44px;}
