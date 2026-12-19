@@ -339,3 +339,22 @@ with the link/iPad — owner-accepted for testing.
   aria-label/title kept, >=44px, shared shadow. Text buttons
   (+Add/Home/Review/Selected/Showing X-Y of Z) keep words. This
   supersedes the labeled-icons entry above.
+
+## Flavor row brand-only + search FLIP glide 2026-12-19 (Reddy, live + Preview)
+- Flavor-family row REMOVED from Home mood/brand discovery, search
+  results and mood grid. It shows ONLY inside a selected brand grid,
+  labeled "Flavor", single horizontal-scroll row above Series |
+  Filters. Counts are scoped to current brand/series/strength/mood
+  filters (same searchGroups matching), so chip count = grid count
+  after tapping. Tapping the active flavor chip clears back to the
+  brand grid, never Home.
+- Search glide root cause: idle search was in-flow, results search
+  absolute with a keyframe starting only 118px from final plus
+  instant width/content swap — read as a jump, not a glide, and
+  focus alone did nothing. Now true FLIP: same DOM node measured at
+  its Home rect on focus/typing (also mood/brand card tap and Home
+  return), animated 550ms cubic-bezier(.22,.61,.36,1) to the header
+  rect (transform + width/height), hero/cards fade while docked,
+  spacer holds layout, blur-empty glides back, reduced-motion off.
+- Icon-only, graphite selected (no green/blue), shared shadow,
+  Home nav, Clear X hidden when empty all unchanged.

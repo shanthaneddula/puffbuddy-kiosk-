@@ -163,6 +163,15 @@ export function KioskExperience(){
   const [adminTab,setAdminTab]=useState<"settings"|"review">("review");
   const [mode,setMode]=useState<"idle"|"results">("idle");
   const [cardTab,setCardTab]=useState<"mood"|"brand">("mood");
+  /* Search FLIP glide: docked = search pill physically in header
+     (focused from Home, or results). Same DOM node throughout. */
+  const [searchDocked,setSearchDocked]=useState(false);
+  const searchbarRef=useRef<HTMLDivElement|null>(null);
+  const searchFlipRef=useRef<DOMRect|null>(null);
+  const captureSearchFlip=useCallback(()=>{
+    const r=searchbarRef.current?.getBoundingClientRect();
+    if(r&&r.width>0)searchFlipRef.current=r;
+  },[]);
   const [query,setQuery]=useState("");
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -235,7 +244,8 @@ export function KioskExperience(){
     setSelectedVariant({});setCompare([]);setCounter([]);setPickupCode(null);
     setCounterPhase("review");setNotice(null);setDetail(null);setPinOk(false);
     setPinEntry("");setPinError(false);setPage(0);setShowCompare(false);
-    setShowCounter(false);setCodeOpen(false);setIdleWarn(null);},[]);
+    setShowCounter(false);setCodeOpen(false);setIdleWarn(null);
+    setSearchDocked(false);searchFlipRef.current=null;},[]);
   const baseIdleMs=exploreSettings.idleSec===null
     ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
   /* Counter / confirmation screens get longer before reset (G). */
@@ -282,10 +292,13 @@ export function KioskExperience(){
   // No seed flash: counts/cards wait for DB; seed only on failure.
   const groups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
-  /* Family chip count = exact grid result count: same searchGroups
-     matching (name/family/note/aliases), never a name-only count. */
+  /* Flavor row shows ONLY in a selected brand grid (Reddy
+     2026-12-19: gone from Home/always). Chip count = exact scoped
+     grid count after tapping: same searchGroups matching with the
+     current brand/series/strength/mood filters applied. */
   const familyCounts=useMemo(()=>Object.fromEntries(FAMILY_CHIPS.map(f=>
-    [f,searchGroups(groups,f,EMPTY_FILTERS).length])),[groups]);
+    [f,filters.brand?searchGroups(groups,f,filters).length:0])),
+    [groups,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
   /* A-Z within mood/brand/series (search score first when querying):
      flavor finding beats brand-diversifying the first screen. */
@@ -310,6 +323,31 @@ export function KioskExperience(){
     });
     prevRects.current=next;
   },[expandedKey,safePage,visibleHits.length]);
+  /* Visible search glide (FLIP): animate the same search pill from
+     its measured previous rect to its new rect. Previous keyframe
+     started near-final with instant swap and read as a jump. */
+  useLayoutEffect(()=>{
+    const el=searchbarRef.current; const prev=searchFlipRef.current;
+    searchFlipRef.current=null;
+    if(!el||!prev||screen!=="explore")return;
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const next=el.getBoundingClientRect();
+    const dx=prev.x-next.x, dy=prev.y-next.y;
+    if(Math.abs(dx)<2&&Math.abs(dy)<2&&Math.abs(prev.width-next.width)<2)return;
+    const docked=searchDocked||mode==="results";
+    /* Scale FLIP (not width keyframes): width+%transform snapped at
+       the end in measurement. Center-to-center translate + scale
+       interpolates x/y/w/h smoothly with no end snap. */
+    const cdx=(prev.x+prev.width/2)-(next.x+next.width/2);
+    const cdy=(prev.y+prev.height/2)-(next.y+next.height/2);
+    const sx=prev.width/next.width, sy=prev.height/next.height;
+    const base=docked?"translate(-50%,0)":"translate(0,0)";
+    const anim=el.animate(
+      [{transform:`${base} translate(${cdx}px,${cdy}px) scale(${sx},${sy})`},
+       {transform:`${base} translate(0,0) scale(1,1)`}],
+      {duration:550,easing:"cubic-bezier(0.22,0.61,0.36,1)",fill:"both"});
+    anim.finished.then(()=>anim.cancel()).catch(()=>{});
+  },[searchDocked,mode,screen]);
   const counts=useMemo(
     ()=>filtersOpen?filterCounts(groups,query,filters):null,[filtersOpen,groups,query,filters]);
   const activeCount=activeFilterCount(filters);
@@ -336,9 +374,11 @@ export function KioskExperience(){
      context returns to that context grid; otherwise Home. X never
      goes to attract/age gate. */
   const goHomeDiscovery=useCallback(()=>{
+    captureSearchFlip();
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");
+    setSearchDocked(false);
     searchRef.current?.blur();
-  },[]);
+  },[captureSearchFlip]);
   const exitSearch=useCallback(()=>{
     if(filters.brand||filters.mood){
       setQuery("");setFiltersOpen(false);setMode("results");
@@ -401,13 +441,13 @@ export function KioskExperience(){
   };
 
   const familyChips=()=><div className="ex-familychips"
-    role="group" aria-label="Find a flavor fast">
-    <span className="ex-familylabel">Find a flavor:</span>
+    role="group" aria-label={`${filters.brand??""} flavors`}>
+    <span className="ex-chiplabel" aria-hidden="true">Flavor</span>
     {FAMILY_CHIPS.map(f=>{const n=familyCounts[f]??0;
       const on=query.trim().toLowerCase()===f.toLowerCase();
       return <button key={f} type="button" disabled={n===0}
         className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
-        onClick={()=>{if(on)goHomeDiscovery();else{setQuery(f);setMode("results");}}}>
+        onClick={()=>{if(on)clearQuery();else{setQuery(f);setMode("results");}}}>
         {f} <span>{n}</span></button>;})}
   </div>;
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
@@ -575,7 +615,7 @@ export function KioskExperience(){
               onClose={()=>setScreen(adminReturn)} onLockSession={reset}/>}
       </div>}
 
-      {screen==="explore"&&<div className="ex-wrap m1-screen-enter">
+      {screen==="explore"&&<div className={searchDocked&&mode==="idle"?"ex-wrap m1-screen-enter ex-search-docked-idle":"ex-wrap m1-screen-enter"}>
         <header className="ex-header">
           {/* Persistent Home navigation (Reddy 2026-12-19: "From here i
               dont have an option to go anywhere"). Logo tap and the
@@ -597,13 +637,20 @@ export function KioskExperience(){
 
         {/* One search bar DOM node: glides from hero to header so the
             iPad keyboard/focus survives the move. */}
-        <div className={mode==="idle"?"ex-searchbar idle":"ex-searchbar results"}
+        <div ref={searchbarRef}
+          className={mode==="results"||searchDocked?"ex-searchbar results":"ex-searchbar idle"}
           role="search">
           <Search size={19} className="ex-searchglass" aria-hidden="true"/>
           <input ref={searchRef} value={query} enterKeyHint="search"
             placeholder="Search flavors, brands, strengths…"
             aria-label="Search flavors, brands, strengths"
-            onChange={e=>{const v=e.target.value;setQuery(v);
+            onFocus={()=>{if(mode==="idle"&&!searchDocked){
+              captureSearchFlip();setSearchDocked(true);}}}
+            onBlur={()=>{if(mode==="idle"&&!query.trim()&&searchDocked){
+              captureSearchFlip();setSearchDocked(false);}}}
+            onChange={e=>{const v=e.target.value;
+              if(mode==="idle"&&!searchDocked)captureSearchFlip();
+              setQuery(v);
               if(v.trim())setMode("results");
               else if(filters.brand||filters.mood)setMode("results");
               else if(mode==="results")goHomeDiscovery();}}/>
@@ -622,6 +669,7 @@ export function KioskExperience(){
           </>}
         </div>
 
+        {searchDocked&&mode==="idle"&&<div className="ex-search-spacer" aria-hidden="true"/>}
         {mode==="results"&&filtersOpen&&counts&&
           <div className="ex-popover" role="dialog" aria-label="Refine results">
             <p className="m1-pophead">Strength</p>
@@ -658,7 +706,6 @@ export function KioskExperience(){
           </section>
           <section className="ex-cards" aria-label="Browse by mood or brand">
             {dbState==="loading"&&<p className="ex-loading" role="status">Loading flavors…</p>}
-            {familyChips()}
             <div className="ex-segtoggle" role="group" aria-label="Card type">
               <button type="button" className={cardTab==="mood"?"on":""}
                 aria-pressed={cardTab==="mood"} onClick={()=>setCardTab("mood")}>Mood</button>
@@ -671,7 +718,7 @@ export function KioskExperience(){
                 const n=groups.filter(g=>g.variants.some(v=>matchesMood(v,m.id))).length;
                 return <button key={m.id} type="button" className="ex-bigcard"
                   style={{background:MOOD_TINT[m.id],animationDelay:`${i*60}ms`}}
-                  onClick={()=>{setFilters({...EMPTY_FILTERS,mood:m.id});setMode("results");}}>
+                  onClick={()=>{captureSearchFlip();setFilters({...EMPTY_FILTERS,mood:m.id});setMode("results");}}>
                   <span className="ex-countbadge" aria-label={`${n} flavors`}>{n}</span>
                   <span className="ex-bigicon"><Icon size={30} strokeWidth={1.7}/></span>
                   <span className="ex-biglabel">{m.label}</span>
@@ -689,7 +736,7 @@ export function KioskExperience(){
                   : `${pcts[0]}%–${pcts[pcts.length-1]}% nicotine`;
                 return <button key={b} type="button" className="ex-bigcard ex-brandcard"
                   style={{animationDelay:`${i*60}ms`}}
-                  onClick={()=>{setFilters({...EMPTY_FILTERS,brand:b});setMode("results");}}>
+                  onClick={()=>{captureSearchFlip();setFilters({...EMPTY_FILTERS,brand:b});setMode("results");}}>
                   <span className="ex-countbadge" aria-label={`${bg.length} flavors`}>{bg.length}</span>
                   <span className="ex-bigicon ex-brandinitial">{b.charAt(0)}</span>
                   <span className="ex-biglabel">{b}</span>
@@ -706,8 +753,9 @@ export function KioskExperience(){
         </>}
 
         {mode==="results"&&<section
-          className={`ex-results ex-rows-${exploreSettings.rows}`}
+          className={`ex-results ex-rows-${exploreSettings.rows}${filters.brand?" ex-results-brand":""}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
+          {filters.brand&&familyChips()}
           <div className="ex-chipbar">
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={`${filters.brand} series`}>
