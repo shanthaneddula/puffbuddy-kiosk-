@@ -324,10 +324,36 @@ export function KioskExperience(){
     else if(list.length>=max)setNotice(`Compare holds up to ${max}. Remove one first.`);
     else set([...list,id]);
   };
-  const exitSearch=useCallback(()=>{
+  /* Clear/X navigation (Reddy bug 2026-12-19): never strand the
+     customer in an all-flavors grid with no context. Clearing the
+     query / Clear all / removing the last context chip returns to
+     Home discovery (Mood/Brand). Search X inside a brand/mood
+     context returns to that context grid; otherwise Home. X never
+     goes to attract/age gate. */
+  const goHomeDiscovery=useCallback(()=>{
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");
     searchRef.current?.blur();
   },[]);
+  const exitSearch=useCallback(()=>{
+    if(filters.brand||filters.mood){
+      setQuery("");setFiltersOpen(false);setMode("results");
+      searchRef.current?.blur();
+    } else goHomeDiscovery();
+  },[filters.brand,filters.mood,goHomeDiscovery]);
+  const clearQuery=useCallback(()=>{
+    if(filters.brand||filters.mood){setQuery("");setMode("results");}
+    else goHomeDiscovery();
+  },[filters.brand,filters.mood,goHomeDiscovery]);
+  const removeContextChip=(next:ExploreFilters)=>{
+    /* Removing the last brand/mood context returns Home, even if a
+       query/strength remains — no contextless grid. */
+    if(!next.brand&&!next.mood) goHomeDiscovery();
+    else setFilters(next);
+  };
+  const removeFilterChip=(next:ExploreFilters)=>{
+    if(activeFilterCount(next)===0&&!query.trim()) goHomeDiscovery();
+    else setFilters(next);
+  };
   const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setPinEntry("");setPinError(false);setPinOk(!exploreSettings.pinGate);setScreen("admin");};
   const toggleCounter=(p:Sku)=>{
     const adding=!counter.includes(p.id);
@@ -348,7 +374,7 @@ export function KioskExperience(){
     /* Clear only the current tray. The confirmed selection+code stays
        saved on this kiosk (2h) so "Have a pickup code?" can restore it. */
     setPickupCode(null); setCounter([]); setCounterPhase("review");
-    setShowCounter(false); exitSearch();
+    setShowCounter(false); goHomeDiscovery();
   };
   const restoreByCode=(code:string)=>{
     const saved=loadPickup();
@@ -377,7 +403,7 @@ export function KioskExperience(){
       const on=query.trim().toLowerCase()===f.toLowerCase();
       return <button key={f} type="button" disabled={n===0}
         className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
-        onClick={()=>{setQuery(on?"":f);setMode("results");}}>
+        onClick={()=>{if(on)goHomeDiscovery();else{setQuery(f);setMode("results");}}}>
         {f} <span>{n}</span></button>;})}
   </div>;
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
@@ -560,11 +586,13 @@ export function KioskExperience(){
           <input ref={searchRef} value={query} enterKeyHint="search"
             placeholder="Search flavors, brands, strengths…"
             aria-label="Search flavors, brands, strengths"
-            onFocus={()=>setMode("results")}
-            onChange={e=>{setQuery(e.target.value);setMode("results");}}/>
+            onChange={e=>{const v=e.target.value;setQuery(v);
+              if(v.trim())setMode("results");
+              else if(filters.brand||filters.mood)setMode("results");
+              else if(mode==="results")goHomeDiscovery();}}/>
           {mode==="results"&&<>
             <button type="button" className="ex-iconbtn"
-              aria-label="Clear search and filters, back to Explore"
+              aria-label="Clear search, back to browsing"
               onClick={exitSearch}><X size={18}/></button>
             <button type="button"
               className={filtersOpen?"ex-iconbtn ex-filterbtn open":"ex-iconbtn ex-filterbtn"}
@@ -598,8 +626,8 @@ export function KioskExperience(){
                 onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
                 {m.label} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
             <div className="ex-popfoot">
-              <Pill variant="ghost" size="sm" disabled={activeCount===0}
-                onClick={()=>setFilters(f=>({...EMPTY_FILTERS,brand:f.brand,series:f.series}))}>Clear all</Pill>
+              <Pill variant="ghost" size="sm" disabled={activeCount===0&&!query.trim()}
+                onClick={goHomeDiscovery}>Clear all</Pill>
               <Pill variant="dark" size="sm" active onClick={()=>setFiltersOpen(false)}>
                 Show {hits.length} {hits.length===1?"flavor":"flavors"}</Pill>
             </div>
@@ -679,19 +707,19 @@ export function KioskExperience(){
             </div>}
           {(activeCount>0||query.trim())&&<div className="ex-activechips" aria-label="Active filters">
             {filters.mood&&<button type="button" className="ex-activechip"
-              onClick={()=>setFilters(f=>({...f,mood:null}))}>
+              onClick={()=>removeContextChip({...filters,mood:null})}>
               {MOODS.find(m=>m.id===filters.mood)?.label} <X size={14}/></button>}
             {filters.brand&&<button type="button" className="ex-activechip"
-              onClick={()=>setFilters(f=>({...f,brand:null,series:null}))}>
+              onClick={()=>removeContextChip({...filters,brand:null,series:null})}>
               {filters.brand} <X size={14}/></button>}
             {filters.series&&<button type="button" className="ex-activechip"
               onClick={()=>setFilters(f=>({...f,series:null}))}>
               {filters.series} <X size={14}/></button>}
             {filters.strength&&<button type="button" className="ex-activechip"
-              onClick={()=>setFilters(f=>({...f,strength:null}))}>
+              onClick={()=>removeFilterChip({...filters,strength:null})}>
               {filters.strength} {STRENGTH_SUBLABELS[filters.strength]} <X size={14}/></button>}
             {query.trim()&&<button type="button" className="ex-activechip"
-              onClick={()=>setQuery("")}>“{query.trim()}” <X size={14}/></button>}
+              onClick={clearQuery}>“{query.trim()}” <X size={14}/></button>}
             <span className="ex-resultcount" role="status">
               {hits.length} {hits.length===1?"flavor":"flavors"}</span>
           </div>}
@@ -709,10 +737,10 @@ export function KioskExperience(){
               : <div className="m1-empty ex-empty"><h2>No flavors match</h2>
                 <p>Check the spelling, or clear the search and filters to browse everything.</p>
                 <div className="detail-actions">
-                  {query.trim()&&<Pill variant="outline" size="md" onClick={()=>setQuery("")}>Clear search</Pill>}
+                  {query.trim()&&<Pill variant="outline" size="md" onClick={clearQuery}>Clear search</Pill>}
                   {activeCount>0&&<Pill variant="outline" size="md"
-                    onClick={()=>setFilters(EMPTY_FILTERS)}>Clear filters</Pill>}
-                  <Pill variant="dark" size="md" active onClick={exitSearch}>Browse all flavors</Pill>
+                    onClick={goHomeDiscovery}>Clear filters</Pill>}
+                  <Pill variant="dark" size="md" active onClick={goHomeDiscovery}>Browse by mood or brand</Pill>
                 </div>
               </div>}
           {hits.length>0&&<div className="ex-pager">

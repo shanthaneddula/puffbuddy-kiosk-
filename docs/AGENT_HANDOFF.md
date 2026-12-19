@@ -283,3 +283,10 @@ with the link/iPad — owner-accepted for testing.
 - Descriptions DB-only (blank = "No flavor description yet — ask
   staff"); mock copy not used. Detail modal code kept, reversible.
 - DO NOT merge to main until Reddy taps after seeing Preview.
+
+## Clear/X navigation bug fix 2026-12-19 (Reddy iPad, live)
+- Clearing query / Clear all / removing last context chip returns
+  Home discovery (Mood/Brand), never stranded all-717 grid.
+- Search X: inside brand/mood context returns that context grid,
+  otherwise Home; never attract/age gate. Search focus alone no
+  longer opens all-flavors grid. Clear all enabled for query-only.
