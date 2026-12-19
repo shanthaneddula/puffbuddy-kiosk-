@@ -238,3 +238,16 @@ with the link/iPad — owner-accepted for testing.
   aligned bottom via .compare-actions.
 - Figma connected 2026-12-19 (free tier; owner asked cost — no money
   spent). Canva also connected.
+
+## Full-screen main layout 2026-12-19 (Reddy: opening screen looked half)
+- Root cause: mood row has 4 visible cards in prod (Hookah zero hidden)
+  at fixed 188px min-width = ~77% width, left-aligned, dead bottom.
+- Explore idle now fills 1024x768: cards flex-grow to span full
+  container width when fewer (4 moods stretch), horizontal-scroll with
+  next-card peek when more (6 brands); card height fills to near
+  bottom (321px at 1024x768), no dead bottom quarter. Search wider
+  (720px) and clear above flavor chips (11px gap measured).
+- Attract wider: headline clamp to 80px, carousel full width 972px,
+  items 152px, taller stage. One-row scroll, ink primaries, flavor
+  chips, 100dvh no vertical scroll unchanged. PIN Off / price-stock
+  Shown defaults unchanged.

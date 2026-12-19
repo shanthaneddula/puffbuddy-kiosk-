@@ -607,3 +607,39 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .ex-bigcard{height:178px;}
   .compare-col .device-wrap{height:110px;}
 }
+
+/* Full-screen main layout 2026-12-19 (Reddy: opening screen looked half) */
+/* Explore idle fills 1024x768: taller cards to near bottom, row spans
+   full container width with a peek of the next card (scroll cue),
+   search clear above flavor chips. */
+.ex-hero{padding-top:26px;}
+.ex-hero h1{font-size:clamp(40px,5vw,54px);}
+.ex-searchbar.idle{top:168px;width:min(720px,76%);height:64px;}
+.ex-cards{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;margin:0;padding:106px 0 2px;}
+.ex-cards .ex-familychips{justify-content:safe center;width:100%;padding-bottom:12px;}
+.ex-segtoggle{margin-bottom:12px;}
+.ex-cardrow{flex:1;min-height:0;width:100%;align-items:stretch;padding-bottom:10px;}
+/* Grow to fill when fewer cards (4 moods in prod), scroll when more (6 brands) */
+.ex-bigcard{flex:1 0 calc((100% - 72px)/5.2);min-width:0;height:100%;padding:24px 22px;}
+.ex-bigicon{width:62px;height:62px;}
+.ex-biglabel{font-size:23px;}
+.ex-bigsub{font-size:14px;}
+.ex-idlefoot{margin-top:6px;}
+/* Attract fills width: bigger headline + wider/taller carousel. */
+.m1-attract{width:100%;gap:15px;}
+.m1-attract h1{font-size:clamp(56px,7vw,80px);}
+.m1-carousel{width:100%;max-width:none;height:min(42vh,322px);}
+.m1-car-item{width:152px;}
+.m1-car-stage{height:min(35vh,268px);}
+.m1-car-item img,.m1-car-fallback{height:min(33vh,252px);max-width:152px;}
+.m1-warning{max-width:760px;}
+@media (max-height:700px){
+  .ex-hero{padding-top:16px;}
+  .ex-hero h1{font-size:40px;}
+  .ex-searchbar.idle{top:146px;height:58px;}
+  .ex-cards{padding-top:76px;}
+  .m1-attract h1{font-size:54px;}
+  .m1-carousel{height:min(38vh,264px);}
+  .m1-car-stage{height:min(31vh,218px);}
+  .m1-car-item img,.m1-car-fallback{height:min(29vh,204px);}
+}
