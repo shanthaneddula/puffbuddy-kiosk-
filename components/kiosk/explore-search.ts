@@ -23,6 +23,7 @@ export interface ExploreSku {
   is_active: boolean;
   formula?: string;
   image_url?: string;
+  card_image_url?: string;
   max_puffs?: number | null;
 }
 
@@ -125,14 +126,14 @@ export function groupFlavors<T extends ExploreSku>(skus: T[]): FlavorGroup<T>[] 
     const existing = map.get(key);
     if (existing) {
       existing.variants.push(p);
-      if (!existing.imageUrl && p.image_url) existing.imageUrl = p.image_url;
+      if (!existing.imageUrl && (p.card_image_url||p.image_url)) existing.imageUrl = p.card_image_url||p.image_url;
     } else {
       map.set(key, {
         key, brand: p.brand, series: p.series, flavorName: p.flavor_name,
         family: p.flavor_family, secondaryNote: p.secondary_note,
         cooling: p.cooling_level, sweetness: p.sweetness_level,
         sourness: p.sourness_level, profileSource: p.profile_source,
-        imageUrl: p.image_url, variants: [p],
+        imageUrl: p.card_image_url||p.image_url, variants: [p],
       });
     }
   }

@@ -48,7 +48,8 @@ function Meter({label,value}:{label:string;value:number}){
 }
 function DeviceArt({p,large}:{p:Sku;large?:boolean}){
   const [imgFailed,setImgFailed]=useState(false);
-  if(p.image_url&&!imgFailed) return <img className="m1-photo" src={p.image_url}
+  const src=large?p.image_url:(p.card_image_url??p.image_url);
+  if(src&&!imgFailed) return <img className="m1-photo" src={src}
     alt={`${p.brand} ${p.series} ${p.flavor_name}`} loading="lazy"
     onError={()=>setImgFailed(true)}/>;
   const c=TINT[p.flavor_family]??"#c7c7cc";
@@ -78,7 +79,7 @@ interface DbPublished {
   short_description: string | null; sweetness: number | null;
   cooling: number | null; sourness: number | null;
   series: { name: string; brands: { name: string } | null } | null;
-  product_images: { role: string; public_url: string | null }[] | null;
+  product_images: { role: string; public_url: string | null; card_url: string | null }[] | null;
   variants: { id: number; format: string; strength_kind: string;
     nicotine_percent: number | null; puff_count: number | null;
     price_cents: number | null }[] | null;
@@ -93,7 +94,9 @@ const familyOf = (r: DbPublished): FlavorFamily => {
   return "Fruit";
 };
 const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
-  const img = r.product_images?.find((i) => i.role === "primary")?.public_url ?? undefined;
+  const primary = r.product_images?.find((i) => i.role === "primary");
+  const img = primary?.public_url ?? undefined;
+  const cardImg = primary?.card_url ?? img;
   const vs = r.variants?.length ? r.variants : [{ id: 0, format: "disposable",
     strength_kind: "nicotine", nicotine_percent: 5, puff_count: null, price_cents: null }];
   return vs.map((v): Sku => ({
@@ -114,7 +117,7 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
     profile_source: r.sweetness!=null||r.cooling!=null ? "official_brand" : "name_rule", in_stock: true, shelf_slot: null,
     price: v.price_cents ? v.price_cents / 100 : null, is_active: true,
     formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
-    image_url: img,
+    image_url: img, card_image_url: cardImg,
   }));
 });
 
@@ -175,7 +178,7 @@ export function KioskExperience(){
 
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setSeriesBrand(null);
-    setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);setPinOk(false);setPinEntry("");setPage(0);setShowCompare(false);setShowCounter(false);},[]);
+    setSelectedVariant({});setCompare([]);setCounter([]);setNotice(null);setDetail(null);setPinOk(false);setPinEntry("");setPinError(false);setPage(0);setShowCompare(false);setShowCounter(false);},[]);
   const idleMs=exploreSettings.idleSec===null
     ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
   useEffect(()=>{
@@ -188,14 +191,16 @@ export function KioskExperience(){
   },[screen,reset,idleMs]);
 
   const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
+  const [dbState,setDbState]=useState<"loading"|"db"|"seed">("loading");
   useEffect(()=>{
-    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,public_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents)&order=id&limit=1000`;
+    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,public_url,card_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents)&order=id&limit=1000`;
     fetch(url,{headers:supabaseHeaders})
       .then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))))
-      .then((rows:DbPublished[])=>{ if(rows.length) setDbCatalog(toSkus(rows)); })
-      .catch(()=>{ /* seed catalog fallback */ });
+      .then((rows:DbPublished[])=>{ if(rows.length){setDbCatalog(toSkus(rows));setDbState("db");} else setDbState("seed"); })
+      .catch(()=>setDbState("seed")); /* seed fallback only after DB fails */
   },[]);
-  const groups=useMemo(()=>groupFlavors(dbCatalog??catalog),[dbCatalog]);
+  // No seed flash: counts/cards wait for DB; seed only on failure.
+  const groups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
   const orderedHits=useMemo(()=>diversifyFirstScreen(hits,capacity),[hits,capacity]);
@@ -220,7 +225,7 @@ export function KioskExperience(){
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");setSeriesBrand(null);
     searchRef.current?.blur();
   },[]);
-  const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setScreen("admin");};
+  const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setPinEntry("");setPinError(false);setScreen("admin");};
   const pickVariant=(g:FlavorGroup<Sku>,matched:Sku[]):Sku=>{
     const chosen=g.variants.find(v=>v.id===selectedVariant[g.key]);
     if(chosen&&matched.some(v=>v.id===chosen.id))return chosen;
@@ -240,7 +245,7 @@ export function KioskExperience(){
         aria-label={inCompare?`Remove ${g.flavorName} from compare`:`Add ${g.flavorName} to compare`}
         aria-pressed={inCompare}
         onClick={e=>{e.stopPropagation();toggle(compare,setCompare,p.id,4);}}>
-        {inCompare?<Check size={16}/>:<Plus size={16}/>}
+        {inCompare?<><Check size={15}/> Added</>:<><Plus size={15}/> Compare</>}
       </button>
       <p className="ex-eyebrow">{g.brand} · {g.series}</p>
       <h2>{g.flavorName}</h2>
@@ -254,14 +259,9 @@ export function KioskExperience(){
           {variantLabel(v)}</button>)}
       </div>}
       <div className="ex-tilefoot">
-        <div className="ex-dots" aria-hidden="true">
-          <i style={{background:TINT[g.family]??"#c7c7cc"}}/>
-          <i style={{background:g.cooling>=2?"#4a9cf7":"#d2d2d7"}}/>
-          <i style={{background:g.sweetness>=2?"#ff7eb0":"#d2d2d7"}}/>
-        </div>
         <span className="ex-strength">{strengthLabel(p)}{g.cooling>=0?` · ${iceLabel(g.cooling)}`:""}
           {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</span>
-        <span className="ex-chevron"><ChevronRight size={16}/></span>
+        <span className="ex-chevron">Details <ChevronRight size={15}/></span>
       </div>
       {(g.sweetness>=0||g.cooling>=0)&&<MiniBars sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
     </article>;
@@ -318,7 +318,7 @@ export function KioskExperience(){
                   }
                 }}>{k}</button>)}
           </div>
-          <Pill variant="ghost" size="sm" onClick={()=>setScreen(adminReturn)}>
+          <Pill variant="ghost" size="sm" onClick={()=>{setPinEntry("");setPinError(false);setScreen(adminReturn);}}>
             <ArrowLeft size={15}/> Back</Pill>
         </div>
       </div>}
@@ -389,8 +389,11 @@ export function KioskExperience(){
               <Pill key={m.id} variant="outline" size="sm" disabled={counts.mood[m.id]===0&&filters.mood!==m.id} active={filters.mood===m.id}
                 onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
                 {m.label} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
-            {activeCount>0&&<Pill variant="ghost" size="sm"
-              onClick={()=>setFilters(EMPTY_FILTERS)}>Clear all</Pill>}
+            <div className="ex-popfoot">
+              {activeCount>0&&<Pill variant="ghost" size="sm"
+                onClick={()=>setFilters(f=>({...EMPTY_FILTERS,brand:f.brand,series:f.series}))}>Clear all</Pill>}
+              <Pill variant="dark" size="sm" active onClick={()=>setFiltersOpen(false)}>Done</Pill>
+            </div>
           </div>}
 
         {mode==="idle"&&<>
@@ -398,6 +401,7 @@ export function KioskExperience(){
             {seriesBrand?<h1>{seriesBrand} — pick a <span>series</span></h1>:cardTab==="mood"?<h1>What flavor are you <span>in the mood for?</span></h1>:<h1>Pick a <span>brand</span></h1>}
           </section>
           <section className="ex-cards" aria-label="Browse by mood or brand">
+            {dbState==="loading"&&<p className="ex-loading" role="status">Loading flavors…</p>}
             <div className="ex-segtoggle" role="group" aria-label="Card type">
               <button type="button" className={cardTab==="mood"?"on":""}
                 aria-pressed={cardTab==="mood"} onClick={()=>setCardTab("mood")}>Mood</button>
@@ -449,6 +453,9 @@ export function KioskExperience(){
         {mode==="results"&&<section
           className={`ex-results ex-rows-${exploreSettings.rows}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
+          {filters.series&&filters.brand&&<div className="ex-backrow">
+            <Pill variant="ghost" size="sm" onClick={()=>{setSeriesBrand(filters.brand);setCardTab("brand");setFilters(EMPTY_FILTERS);setQuery("");setMode("idle");}}>
+              <ArrowLeft size={15}/> {filters.brand} series</Pill></div>}
           {(filters.mood||filters.brand||filters.series||filters.strength)&&<p className="ex-context" role="status">
             {filters.series?`${filters.brand} · ${filters.series} · `:filters.brand?`${filters.brand} · `:filters.mood?`${MOODS.find(m=>m.id===filters.mood)?.label} · `:""}
             {filters.strength?`${filters.strength} · `:""}
@@ -459,7 +466,9 @@ export function KioskExperience(){
                         gridTemplateRows:`repeat(${exploreSettings.rows},1fr)`}}>
                 {visibleHits.map(renderTile)}
               </div>
-            : <div className="m1-empty ex-empty"><h2>Nothing matches</h2>
+            : dbState==="loading"
+              ? <div className="m1-empty ex-empty"><h2>Loading flavors…</h2></div>
+              : <div className="m1-empty ex-empty"><h2>Nothing matches</h2>
                 <p>Try another word, or clear the filters.</p>
                 <Pill variant="outline" size="md" onClick={exitSearch}>Show everything</Pill>
               </div>}
@@ -567,7 +576,7 @@ export function KioskExperience(){
               return <li key={id}><DeviceArt p={p}/>
                 <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {variantLabel(p)}
                 {exploreSettings.showPrice&&priceOf(p)!==null?` · $${priceOf(p)!.toFixed(2)}`:""}</small></span>
-                <button type="button" aria-label={`Remove ${p.flavor_name}`}
+                <button type="button" className="counter-remove" aria-label={`Remove ${p.flavor_name}`}
                   onClick={()=>toggle(counter,setCounter,p.id)}><X size={18}/></button></li>;})}
           </ol>
           <div className="detail-actions">

@@ -88,13 +88,18 @@ puffbuddy.bulkPrices). Settings/PIN/bulk price are per-device, not synced.
   anon-key public read, no writes, kiosk behavior unchanged.
   Share /catalog link with AIs, /kiosk with humans.
 
-## Known fixes queued (owner parked, do not start without word)
-A. Seed-catalog flash before DB loads (counts swap); stale Wrong PIN error.
-B. Back from series grid -> series list (not Pick-a-brand);
-   filters Done/Close; Clear-all keeps context.
-C. Photo-speed (resized card images; tiles use card_url, detail original);
-   tile +/> labels, dot row meaning; counter remove X size;
-   empty-middle Explore layout.
+## Queued fixes A/B/C (owner approved + built 2026-12-19)
+A. No seed flash: cards/counts show Loading until DB resolves; seed
+   fallback only on DB failure. Wrong PIN error cleared on open/back/reset.
+B. Back from series grid -> that brand's series list; filters popover
+   Done button; Clear-all keeps brand/series context.
+C. Card derivatives: 748/750 published primaries resized 360px webp
+   (-card.webp in bucket, card_url/thumbnail_url; ~158MB -> ~5MB);
+   tiles/series/compare/counter use card_url, detail original.
+   2 TYN Pro images unidentifiable by PIL (Peach Bull, Strawberry
+   Cereal Donut) keep original as card. Tile Compare/Added + Details
+   labels, dot row removed, counter remove 44px, Explore cards
+   vertically centered (empty middle reduced).
 
 ## Verify checklist for any change
 1. npm run build passes (lint: no explicit any).
@@ -120,3 +125,8 @@ C. Photo-speed (resized card images; tiles use card_url, detail original);
   bucket product-images; source URLs recorded on product_images.
 - Owner approved Preview then live: dev/admin-review-db merged to
   main via PR (see git history); production /kiosk + public /catalog.
+
+## Publish gaps + fixes live (2026-12-19, owner-approved)
+- Published TYN 55 (50K 28 + Pro 27) + 14 NERA Dec-19 additions;
+  audit rows in admin_reviews. Published total 648 -> 717
+  (Lost Mary 126, TYN 55). Reserve 657 stays review for other clients.
