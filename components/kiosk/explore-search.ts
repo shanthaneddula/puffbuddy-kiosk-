@@ -42,13 +42,13 @@ export const STRENGTH_SUBLABELS: Record<StrengthFilter, string> = {
 export const familyLabel = (family: string): string =>
   family === "Fruit" ? "Fruity" : family;
 
-export type MoodId = "extra-icy" | "fruity" | "sweet-dessert" | "light" | "hookah";
-export const MOODS: { id: MoodId; label: string; sub: string }[] = [
-  { id: "extra-icy", label: "Extra Icy", sub: "Maximum chill" },
-  { id: "fruity", label: "Fruity", sub: "Bright & juicy" },
-  { id: "sweet-dessert", label: "Sweet & Dessert", sub: "Rich and cozy" },
-  { id: "light", label: "Light 0% / 2%", sub: "Easy-going" },
-  { id: "hookah", label: "Hookah DTL", sub: "Shisha style" },
+export type MoodId = "extra-icy" | "fruity" | "sweet-dessert" | "mint-menthol" | "hookah";
+export const MOODS: { id: MoodId; label: string; sub: string; examples: string }[] = [
+  { id: "extra-icy", label: "Extra Icy", sub: "Maximum chill", examples: "Freeze · Ice · Cool hits" },
+  { id: "fruity", label: "Fruity", sub: "Bright & juicy", examples: "Berry · Mango · Peach" },
+  { id: "sweet-dessert", label: "Sweet & Dessert", sub: "Rich and cozy", examples: "Cake · Cream · Candy" },
+  { id: "mint-menthol", label: "Mint / Menthol", sub: "Clean and cool", examples: "Mint · Menthol · Spearmint" },
+  { id: "hookah", label: "Hookah DTL", sub: "Shisha style", examples: "Shisha · Herbal" },
 ];
 
 export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit Hookalit", "TYN"];
@@ -118,7 +118,12 @@ export function matchesMood(p: ExploreSku, mood: MoodId): boolean {
     case "fruity": return p.flavor_family === "Fruit";
     case "sweet-dessert":
       return p.sweetness_level >= 2 || p.flavor_family === "Dessert/Cereal/Cream";
-    case "light": return !isNixodine(p) && (p.nicotine_pct === 0 || p.nicotine_pct === 2);
+    case "mint-menthol":
+      // Flavor mood grouping (not a score): mint family or mint words
+      // in the flavor name. Strength (0%/2%/Nixodine) is a Filter, not
+      // a mood (Reddy 2026-12-19).
+      return p.flavor_family === "Mint/Menthol" ||
+        /\b(mint|menthol|spearmint|wintergreen)\b/i.test(p.flavor_name);
     case "hookah": return isHookahSku(p);
   }
 }
