@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
@@ -18,11 +18,13 @@ export interface ExploreSettings {
   rows: 1 | 2 | 3;
   /** Show price on tiles/detail (only when a price exists). Default off. */
   showPrice: boolean;
+  /** Show stock label on tiles/detail/compare/counter. Default off. */
+  showStock: boolean;
   /** Idle reset seconds; 0 = off, null = brandConfig default. */
   idleSec: 0 | 45 | 90 | null;
 }
 export const EXPLORE_DEFAULTS: ExploreSettings = {
-  rows: 2, showPrice: false, idleSec: null,
+  rows: 2, showPrice: false, showStock: false, idleSec: null,
 };
 export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
 
@@ -33,6 +35,7 @@ export function sanitizeExploreSettings(raw: unknown): ExploreSettings {
   return {
     rows: r.rows === 1 || r.rows === 3 ? r.rows : 2,
     showPrice: r.showPrice === true,
+    showStock: r.showStock === true,
     idleSec: r.idleSec === 0 || r.idleSec === 45 || r.idleSec === 90
       ? r.idleSec : null,
   };
@@ -83,39 +86,83 @@ function PinChange() {
   );
 }
 
+const BULK_BRANDS = ["All brands", "Fifty Bar", "Foger", "Geek Bar",
+  "Lost Mary", "Olit Hookalit", "TYN"];
+export const bulkSeriesKey = (brand: string, series: string) =>
+  `series:${brand}|${series}`;
+
 function BulkPrice() {
   const [price, setPrice] = useState("");
   const [brand, setBrand] = useState("All brands");
+  const [series, setSeries] = useState("");
+  const [seriesByBrand, setSeriesByBrand] = useState<Record<string, string[]>>({});
+  const [overrides, setOverrides] = useState<Record<string, number>>({});
   const [saved, setSaved] = useState(false);
-  const save = () => {
-    const raw = window.localStorage.getItem("puffbuddy.bulkPrices");
-    const map = raw ? JSON.parse(raw) : {};
-    if (price) map[brand] = parseFloat(price); else delete map[brand];
+  const loadOverrides = () => {
+    try { setOverrides(JSON.parse(window.localStorage.getItem("puffbuddy.bulkPrices") || "{}")); }
+    catch { setOverrides({}); }
+  };
+  useEffect(() => {
+    loadOverrides();
+    fetch("/api/catalog").then(r => r.ok ? r.json() : null).then((d) => {
+      if (!d?.flavors) return;
+      const map: Record<string, Set<string>> = {};
+      for (const f of d.flavors) {
+        (map[f.brand] ??= new Set()).add(f.series);
+      }
+      setSeriesByBrand(Object.fromEntries(
+        Object.entries(map).map(([b, s]) => [b, [...s].sort()])));
+    }).catch(() => { /* series list optional */ });
+  }, []);
+  const persist = (map: Record<string, number>) => {
     window.localStorage.setItem("puffbuddy.bulkPrices", JSON.stringify(map));
     window.dispatchEvent(new Event("puffbuddy-bulk-prices"));
-    setSaved(true);
+    setOverrides(map);
   };
+  const key = series ? bulkSeriesKey(brand, series) : brand;
+  const save = () => {
+    const map = { ...overrides };
+    const v = parseFloat(price);
+    if (price && Number.isFinite(v) && v > 0) map[key] = v; else delete map[key];
+    persist(map); setSaved(true);
+  };
+  const label = (k: string) => k.startsWith("series:")
+    ? k.slice(7).replace("|", " · ") : k;
   return (
     <div className="ex-admin-row">
       <span className="ex-admin-label">Bulk price</span>
       <select className="pin-change-input" value={brand} aria-label="Brand for bulk price"
-        onChange={(e) => { setBrand(e.target.value); setSaved(false); }}>
-        {["All brands", "Fifty Bar", "Foger", "Geek Bar", "Lost Mary", "Olit"].map((b) =>
-          <option key={b}>{b}</option>)}
+        onChange={(e) => { setBrand(e.target.value); setSeries(""); setSaved(false); }}>
+        {BULK_BRANDS.map((b) => <option key={b}>{b}</option>)}
+      </select>
+      <select className="pin-change-input" value={series} aria-label="Series for bulk price (optional)"
+        disabled={brand === "All brands"}
+        onChange={(e) => { setSeries(e.target.value); setSaved(false); }}>
+        <option value="">All series</option>
+        {(seriesByBrand[brand] ?? []).map((s) => <option key={s}>{s}</option>)}
       </select>
       <input className="pin-change-input" inputMode="decimal" placeholder="$ e.g. 19.99"
         value={price} aria-label="Bulk price in dollars"
         onChange={(e) => { setPrice(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
       <Pill variant="outline" size="sm" onClick={save}>
-        {saved ? "Saved ✓" : price ? "Set for all" : "Clear bulk price"}
+        {saved ? "Saved ✓" : price ? "Set price" : "Clear this scope"}
       </Pill>
-      <span className="ex-admin-label">Overrides shown price; use Show price above to show/hide.</span>
+      <span className="ex-admin-label">Series beats brand beats All brands beats catalog price. Use Show price above to show/hide.</span>
+      {Object.keys(overrides).length > 0 && (
+        <span className="ex-admin-label bulk-overrides">
+          Current overrides: {Object.entries(overrides).sort().map(([k, v]) => (
+            <span key={k} className="bulk-override">
+              {label(k)} ${Number(v).toFixed(2)}
+              <button type="button" aria-label={`Clear bulk price for ${label(k)}`}
+                onClick={() => { const m = { ...overrides }; delete m[k]; persist(m); }}>×</button>
+            </span>))}
+        </span>)}
     </div>
   );
 }
 
 export function AttractAdmin({ settings, onChange, onClose, closeLabel,
-  explore, onExploreChange, onLockSession }: {
+  explore, onExploreChange, onLockSession, pinDisabled }: {
   settings: AttractSettings;
   onChange: (next: AttractSettings) => void;
   onClose: () => void;
@@ -123,6 +170,8 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
   explore: ExploreSettings;
   onExploreChange: (next: ExploreSettings) => void;
   onLockSession: () => void;
+  /** While PIN gate is disabled, hide Change PIN so nobody can set one. */
+  pinDisabled?: boolean;
 }) {
   const set = (patch: Partial<AttractSettings>) => onChange({ ...settings, ...patch });
   const circleSec = settings.restSec * SHOWCASE.length;
@@ -212,6 +261,17 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
                 Shown
               </Pill>
             </div>
+            <span className="ex-admin-label">Show stock</span>
+            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Show stock">
+              <Pill variant="outline" size="sm" active={!explore.showStock}
+                onClick={() => onExploreChange({ ...explore, showStock: false })}>
+                Hidden
+              </Pill>
+              <Pill variant="outline" size="sm" active={explore.showStock}
+                onClick={() => onExploreChange({ ...explore, showStock: true })}>
+                Shown
+              </Pill>
+            </div>
           </div>
           <div className="ex-admin-row">
             <span className="ex-admin-label">Idle reset</span>
@@ -229,7 +289,10 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
               Lock kiosk &amp; end session
             </Pill>
           </div>
-          <PinChange/>
+          {pinDisabled
+            ? <div className="ex-admin-row"><span className="ex-admin-label">Admin PIN</span>
+                <span className="ex-admin-label">PIN screen disabled by owner for testing. Change PIN hidden until PIN is restored.</span></div>
+            : <PinChange/>}
           <BulkPrice/>
         </div>
       </div>

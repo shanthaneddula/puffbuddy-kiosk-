@@ -412,3 +412,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-popfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0 8px;}
 .ex-backrow{display:flex;padding:2px 0 6px;}
 .counter-list button.counter-remove{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--muted);}
+
+.bulk-overrides{width:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bulk-override{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 6px 3px 10px;display:inline-flex;gap:6px;align-items:center}
+.bulk-override button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
+.counter-total{font-size:16px;margin:12px 0 0}
