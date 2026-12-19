@@ -828,3 +828,10 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .pill-dark.pill-active{background:var(--ink);border-color:var(--ink);}
 .ex-add{font-size:12px;padding:0 8px;white-space:nowrap;}
 .ex-comparebtn{font-size:11.5px;padding:0 9px;white-space:nowrap;}
+
+/* CORRECTION 2026-12-19 (Reddy): selected = NO green, NO blue.
+   Selected/active fill is lighter-black graphite with white
+   check/text, border graphite. One selected color: graphite. */
+:root{--selected:#2c2c2e;}
+.ex-tile.selected{border-color:var(--selected);box-shadow:0 4px 24px rgba(44,44,46,.18);}
+.ex-selected-badge{background:var(--selected);color:#fff;}

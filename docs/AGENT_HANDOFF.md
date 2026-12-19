@@ -314,3 +314,4 @@ with the link/iPad — owner-accepted for testing.
   counter Remove, toast Close. Aria-label + title kept.
 - Scope only this; X-dead/glide/Berry-count untouched.
 - Selected/active = green only everywhere (tiles/chips/variant/compare/filters/toggle), no blue; primary/text ink = graphite #2c2c2e (lighter Apple black).
+- CORRECTION same day: selected/active = graphite #2c2c2e fill, white check/text, graphite border. NO green, NO blue selected anywhere.
