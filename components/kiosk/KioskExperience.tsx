@@ -429,7 +429,7 @@ export function KioskExperience(){
           aria-pressed={selected}
           aria-label={selected?`Remove ${g.flavorName} from selection`:`Add ${g.flavorName} to selection`}
           onClick={e=>{e.stopPropagation();toggleCounter(p);}}>
-          {selected?<><Check size={16}/> Selected</>:<><Plus size={16}/> Add</>}
+          {selected?<>Selected</>:<><Plus size={16}/> Add</>}
         </button>
         <button type="button" className={inCompare?"ex-comparebtn on":"ex-comparebtn"}
           aria-label={inCompare?`Remove ${g.flavorName} from compare`:`Add ${g.flavorName} to compare`}

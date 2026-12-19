@@ -761,3 +761,34 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 @media (max-height:700px){.ex-add,.ex-comparebtn{min-height:44px;}}
 
 .ex-serieschip,.ex-activechip,.ex-chip{min-height:44px;}
+
+/* Selected = green only + graphite primaries 2026-12-19 (Reddy:
+   selected turning green OR blue — one color; black too dark).
+   Every selected/active state is the same green; no blue anywhere.
+   Primary/text ink lightens to Apple graphite, contrast kept. */
+:root{--ink:#2c2c2e;--accent:#2c2c2e;--selected:#248a3d;}
+.pill-outline.pill-active,.pill-dark.pill-active,.m1-pill.on,
+.m1-brandtab.on,.m1-compare.on,.m1-compare.pill-active,
+.m1-admin-seg .pill-outline.pill-active,.ex-admin-seg .pill-outline.pill-active,
+.rv-tabs button.on,.rv-filters .pill-outline.pill-active,
+.ex-segtoggle>button.on,.ex-chip.on,.ex-serieschip.on,
+.ex-familychip.on,.ex-comparebtn.on,.ex-compare.on,
+.pill-accent.pill-active,.m1-selectbtn.on,.ex-add.on{
+  background:var(--selected);border-color:var(--selected);color:#fff;}
+.ex-tile.selected{border-color:var(--selected);}
+.ex-selected-badge{background:var(--selected);}
+.rv-row.on{border-color:var(--selected);}
+.pin-dots i.on{background:var(--selected);border-color:var(--selected);}
+.m1-bar i.on{background:var(--selected);}
+.pill-ghost,.have-code,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
+ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
+.pill-dark.pill-active{background:var(--ink);border-color:var(--ink);}
+.ex-add{font-size:12px;padding:0 8px;white-space:nowrap;}
+.ex-comparebtn{font-size:11.5px;padding:0 9px;white-space:nowrap;}
+
+/* CORRECTION 2026-12-19 (Reddy): selected = NO green, NO blue.
+   Selected/active fill is lighter-black graphite with white
+   check/text, border graphite. One selected color: graphite. */
+:root{--selected:#2c2c2e;}
+.ex-tile.selected{border-color:var(--selected);box-shadow:0 4px 24px rgba(44,44,46,.18);}
+.ex-selected-badge{background:var(--selected);color:#fff;}
