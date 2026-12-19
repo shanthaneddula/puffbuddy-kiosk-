@@ -273,3 +273,10 @@ with the link/iPad — owner-accepted for testing.
   no invented copy, tile height fixed.
 - Admin Settings: carousel preview contained clear of panel/sliders;
   admin screen scrolls vertically, Idle/PIN/Bulk price reachable.
+
+## Clear/X navigation bug fix 2026-12-19 (Reddy iPad, live)
+- Clearing query / Clear all / removing last context chip returns
+  Home discovery (Mood/Brand), never stranded all-717 grid.
+- Search X: inside brand/mood context returns that context grid,
+  otherwise Home; never attract/age gate. Search focus alone no
+  longer opens all-flavors grid. Clear all enabled for query-only.
