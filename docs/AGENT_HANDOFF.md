@@ -427,3 +427,30 @@ into filter-slider drawer, count badge on slider, drawer counts
 scoped, 0-count options hidden. Kit/Pod pills label only (no price);
 unpublished-strength card badge shows puffs/format or Check strength,
 never Ask staff twice.
+
+## Unified search bar + series names only 2026-12-20 (Reddy screenshots)
+Search box in Lost Mary grid is the style everywhere: same white
+pill, magnifier, placeholder, sliders icon + active badge visible
+Home and Brand/Mood grid, same 54px height/border/shadow; only
+position/width animate on glide. Focus ring subtle 1.5px, no thick
+outline. Drawer opens from Home sliders too; Show goes to results.
+Series tabs show names only (no VIZ 20 / MT35000 TURBO 47 counts);
+counts remain in drawer + Showing. 0-count series still hidden.
+
+## CSS/state consolidation 2026-12-20 (Reddy list)
+- globals.css: duplicate .ex-tile/.ex-comparebtn/.ex-eyebrow/
+  .ex-tile h2/.ex-strengthpill/.ex-visual/.ex-pager/.ex-searchbar
+  overrides consolidated to one authoritative block at file end
+  (rows 1/2/3 + max-height:700 budgets); stray `ode,` selector
+  removed; compare icon single top-left 48px; DeviceArt bounded
+  contain/center in .ex-visual, compare/counter auto resets kept.
+- Tokens single :root: --accent #2c2c2e, --selected #1f2937,
+  --selected-tint #eef2f6, --primary #111827 (Review dark only;
+  selected soft tint + charcoal; no green/blue).
+- Search same style everywhere (Lost Mary grid bar): 54px,
+  sliders+badge both states, subtle 1.5px focus ring.
+- Series tabs show names only, no counts.
+- Idle countdown ticks setIdleWarn each second; counter modal
+  lookups from grouped catalog (seed fallback only in seed mode);
+  unused toggle helper removed; detail/compare/counter/pickup
+  role=dialog aria-modal + Escape closes topmost.
