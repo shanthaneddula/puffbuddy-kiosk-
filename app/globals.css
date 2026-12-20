@@ -889,3 +889,42 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .ex-wrap.ex-search-docked-idle .ex-hero,
   .ex-wrap.ex-search-docked-idle .ex-cards{transform:none;}
 }
+/* Detail X corner + tile photo room 2026-12-20 (Reddy iPad).
+   X was floating middle-top above the title inside the body column;
+   now pinned top-right of the modal card, 44px icon-only, shared
+   shadow (detail-close already in the shadow token list).
+   Tile photo was squeezed to a strip: .ex-visual flex:1/min-height:0
+   absorbed all fixed content (2-line title reserve, wrapping
+   strength pill, snippet, Kit/Pod chips, price, meters, actions).
+   Compact the fixed rows and reserve real photo height; footer
+   actions stay inside the tile. No data change. */
+.m1-detail{position:relative;}
+.m1-detail>.detail-close-corner{position:absolute;top:16px;right:16px;z-index:5;
+  width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
+  display:inline-grid;place-items:center;background:#fff;color:var(--ink);
+  border:1px solid rgba(0,0,0,.05);box-shadow:var(--shadow-soft);cursor:pointer;}
+.m1-detailbody{padding-top:30px;}
+.ex-tile{padding:10px 12px 9px;gap:1px;}
+.ex-tile h2{font-size:17.5px;line-height:1.08;min-height:0;}
+.ex-strengthpill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:100%;margin-top:3px;padding:3px 9px;}
+.ex-snippet{margin-top:2px;}
+.ex-tile:has(.ex-chips) .ex-snippet{display:none;}
+.ex-visual{flex:1 1 64px;min-height:48px;}
+/* Variant chips already label strength + Kit/Pod, so the strength
+   pill is redundant on chips tiles; hiding it (and snippet) funds
+   the photo height. Chips stay one row, 44px touch height. */
+.ex-tile:has(.ex-chips) .ex-strengthpill{display:none;}
+.ex-chips{flex-wrap:nowrap;}
+.ex-chip{flex:1 1 0;min-width:0;padding:0 6px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;}
+/* Landscape lifestyle photos cover-fill the tile visual instead of
+   contain-shrinking to a dark strip; portrait device shots keep
+   contain. Detail/compare unchanged. */
+.ex-visual .m1-photo.landscape{object-fit:cover;border-radius:14px;}
+.ex-chips{margin-top:3px;}
+.ex-pricestock{margin-top:2px;}
+.ex-minibars{margin-top:3px;}
+.ex-tileactions{margin-top:4px;}
+.ex-rows-3 .ex-visual{flex-basis:36px;min-height:36px;}
+.ex-tile.expanded .ex-visual{min-height:56px;}
