@@ -412,3 +412,9 @@ Home button removed from results/search screen (logo tap remains);
 Filters label removed, active-chips row only when a filter is active;
 result count moved beside pagination (nowrap, never clips).
 Duplicate CSS for header/chipbar/resultcount consolidated at file end.
+
+## Grid 10 + expansion removed 2026-12-20 (Reddy exact edits)
+Rows=2 capacity 9->10 (5x2 full, Showing 1-10, zero empty slots).
+Inline tile expansion removed both variants: card tap opens detail
+modal. Duplicate ex-resultcount beside pager removed. Unknown-strength
+badge "Strength not published" shortened to "Ask staff".
