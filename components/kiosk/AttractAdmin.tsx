@@ -22,13 +22,15 @@ export interface ExploreSettings {
   showStock: boolean;
   /** Admin PIN gate on/off. Default Off = lock opens admin directly. */
   pinGate: boolean;
+  /** Compare tray cap: 3 or 4 flavors. Default 3 (Reddy 2026-12-20). */
+  compareCap: 3 | 4;
   /** Idle reset seconds; 0 = off, null = brandConfig default. */
   idleSec: 0 | 45 | 90 | null;
   /** Settings schema version; v2 migrates price/stock defaults to Shown. */
   settingsVersion: number;
 }
 export const EXPLORE_DEFAULTS: ExploreSettings = {
-  rows: 2, showPrice: true, showStock: true, pinGate: false, idleSec: null,
+  rows: 2, showPrice: true, showStock: true, pinGate: false, idleSec: null, compareCap: 3,
   settingsVersion: 2,
 };
 export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
@@ -46,6 +48,7 @@ export function sanitizeExploreSettings(raw: unknown): ExploreSettings {
     showPrice: migrated ? r.showPrice !== false : true,
     showStock: migrated ? r.showStock !== false : true,
     pinGate: r.pinGate === true,
+    compareCap: r.compareCap === 4 ? 4 : 3,
     idleSec: r.idleSec === 0 || r.idleSec === 45 || r.idleSec === 90
       ? r.idleSec : null,
     settingsVersion: 2,
@@ -311,6 +314,19 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
               </Pill>
             </div>
             <span className="ex-admin-label">Off = lock opens admin directly. On = PIN screen first.</span>
+          </div>
+          <div className="ex-admin-row">
+            <span className="ex-admin-label">Compare cap</span>
+            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Compare cap">
+              {([3, 4] as const).map((n) => (
+                <Pill key={n} variant="outline" size="sm"
+                  active={explore.compareCap === n}
+                  onClick={() => onExploreChange({ ...explore, compareCap: n })}>
+                  {n} flavors
+                </Pill>
+              ))}
+            </div>
+            <span className="ex-admin-label">Max flavors in compare. Default 3.</span>
           </div>
           {explore.pinGate && <PinChange/>}
           <BulkPrice/>
