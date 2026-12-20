@@ -22,6 +22,7 @@ export interface ExploreSku {
   price: number | null;
   is_active: boolean;
   formula?: string;
+  format?: string;
   image_url?: string;
   card_image_url?: string;
   max_puffs?: number | null;
@@ -153,7 +154,9 @@ export function groupFlavors<T extends ExploreSku>(skus: T[]): FlavorGroup<T>[] 
     }
   }
   for (const g of map.values())
-    g.variants.sort((a, b) => variantRank(b) - variantRank(a));
+    g.variants.sort((a, b) => variantRank(b) - variantRank(a)
+      || (a.format === "pod_kit" ? 0 : a.format === "pod_refill" ? 1 : 0)
+       - (b.format === "pod_kit" ? 0 : b.format === "pod_refill" ? 1 : 0));
   return [...map.values()];
 }
 

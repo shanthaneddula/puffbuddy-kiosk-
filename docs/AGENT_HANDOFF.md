@@ -358,3 +358,16 @@ with the link/iPad — owner-accepted for testing.
   spacer holds layout, blur-empty glides back, reduced-motion off.
 - Icon-only, graphite selected (no green/blue), shared shadow,
   Home nav, Clear X hidden when empty all unchanged.
+
+## Mate 60K kit/pod (2026-12-19, Reddy $25 kit / $20 pod)
+- Added replacement_pod variants for all 22 published Mate flavors
+  at $20.00; complete_kit stays $25.00. Strength blank
+  (manufacturer-unpublished, never 0%), stock null = Ask staff.
+  Variants published 854 -> 876, flavors unchanged 717.
+- Manufacturer pod PNGs (geekbar.com MATE-60K) cropped to pod only
+  (score text + flavor banner removed), copies in product-images
+  bucket replacement_pod-primary.png + -card.webp, variant-level
+  product_images, 22 variant_add audit rows.
+- UI: variant-level image overrides flavor primary per variant
+  (also fixes Foger kit/pod photos); unknown strength shows
+  "Strength not published", chips read Kit $25 / Pod $20, kit default.

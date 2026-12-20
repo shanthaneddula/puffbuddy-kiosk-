@@ -22,14 +22,14 @@ type DbFlavor = {
   id: number;
   name: string;
   series: { name: string; brands: { name: string } } | null;
-  product_images: { role: string; public_url: string | null }[];
+  product_images: { role: string; variant_id: number | null; public_url: string | null }[];
   variants: CatalogVariant[];
 };
 
 export async function fetchPublishedCatalog(): Promise<CatalogFlavor[]> {
   const url =
     `${SUPABASE_URL}/rest/v1/flavors?status=eq.published` +
-    `&select=id,name,series(name,brands(name)),product_images(role,public_url),` +
+    `&select=id,name,series(name,brands(name)),product_images(role,variant_id,public_url),` +
     `variants(format,strength_kind,nicotine_percent)&order=id&limit=1000`;
   const res = await fetch(url, { headers: supabaseHeaders, cache: "no-store" });
   if (!res.ok) throw new Error(`catalog fetch ${res.status}`);
@@ -40,7 +40,7 @@ export async function fetchPublishedCatalog(): Promise<CatalogFlavor[]> {
     brand: r.series?.brands?.name ?? "Unknown brand",
     series: r.series?.name ?? "Unknown series",
     photo_url:
-      r.product_images?.find((i) => i.role === "primary" && i.public_url)
+      r.product_images?.find((i) => i.role === "primary" && i.variant_id == null && i.public_url)
         ?.public_url ??
       r.product_images?.find((i) => i.public_url)?.public_url ??
       null,
