@@ -952,3 +952,18 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .ex-chipbar::-webkit-scrollbar{display:none;}
 .ex-chipbar .ex-familychips{padding:0;}
 .ex-results-brand .ex-chipbar{padding-bottom:6px;}
+
+/* Filter collapse 2026-12-20 (Reddy): one series row below search,
+   Flavor/Strength/active in slider drawer, badge count. */
+.ex-chipbar{padding:2px 28px 8px 14px;scroll-padding-left:14px;
+  mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 28px),transparent);
+  -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 28px),transparent);}
+.ex-serieschips{flex:0 0 auto;}
+.ex-serieschip{white-space:nowrap;flex:0 0 auto;}
+.ex-filterbtn{position:relative;}
+.ex-filterbadge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;
+  padding:0 5px;border-radius:999px;background:#111827;color:#fff;
+  font-size:11px;font-weight:800;display:grid;place-items:center;
+  border:2px solid #fff;}
+.ex-drawerchips{flex-wrap:wrap;overflow:visible;padding:2px 0 8px;}
+.ex-draweractive{flex-wrap:wrap;padding:2px 0 8px;}
