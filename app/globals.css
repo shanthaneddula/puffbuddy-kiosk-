@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; --ink:#1d1d1f; --muted:#6e6e73; --faint:#86868b; --accent:#0071e3; --surface:#f5f5f7; --border:#d2d2d7; --radius-card:28px; }
+:root { color-scheme: light; --ink:#2c2c2e; --muted:#59595e; --faint:#6e6e73; --accent:#2c2c2e; --selected:#1f2937; --selected-tint:#eef2f6; --primary:#111827; --surface:#f5f5f7; --border:#d2d2d7; --radius-card:28px; --shadow-soft:0 8px 30px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.05); }
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body { background: #fff; color: var(--ink); font-family: var(--font-geist-sans), Arial, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
@@ -242,12 +242,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .m1-shell.m1-screen-explore{background:var(--surface);}
 .ex-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;}
 .ex-wrap button:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
-.ex-searchbar{position:absolute;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.05);padding:6px 8px 6px 18px;transition:top .55s cubic-bezier(.22,.61,.36,1),width .55s cubic-bezier(.22,.61,.36,1),height .55s cubic-bezier(.22,.61,.36,1);}
-.ex-searchbar.idle{top:198px;width:min(600px,68%);height:62px;}
-.ex-searchbar.results{top:2px;width:min(620px,60%);height:54px;}
-.ex-searchbar:focus-within{box-shadow:0 0 0 3px rgba(0,113,227,.45),0 8px 30px rgba(0,0,0,.10);}
 .ex-searchglass{color:var(--faint);flex:0 0 auto;}
-.ex-searchbar input{flex:1;min-width:0;min-height:44px;border:0;outline:0;background:none;font-size:16px;color:var(--ink);}
 .ex-countpill{flex:0 0 auto;background:var(--surface);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:650;color:var(--muted);white-space:nowrap;}
 .ex-iconbtn{position:relative;flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:#424245;cursor:pointer;transition:background .18s ease,color .18s ease,transform .15s ease;}
 .ex-iconbtn:active{transform:scale(.95);}
@@ -277,20 +272,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .pill-active .ex-pillcount{color:rgba(255,255,255,.75);}
 .ex-results{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px;}
 .ex-grid{flex:1;min-height:0;display:grid;gap:16px;}
-.ex-tile{position:relative;min-height:0;background:#fff;border:1px solid rgba(0,0,0,.04);border-radius:26px;box-shadow:0 4px 24px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.04);padding:16px 15px 14px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;animation:exrise .6s cubic-bezier(.22,.61,.36,1) both;}
-.ex-rows-1 .ex-tile{height:min(304px,100%);align-self:center;}
 .ex-compare{position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:#424245;cursor:pointer;}
 .ex-compare.on{background:var(--ink);color:#fff;}
-.ex-eyebrow{margin:0;padding-right:46px;font-size:10.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--faint);line-height:1.35;}
-.ex-tile h2{margin:2px 0 0;padding-right:40px;font-size:21px;letter-spacing:-.03em;line-height:1.12;}
-.ex-visual{flex:1;min-height:0;display:grid;place-items:center;padding:4px 0;}
-.ex-visual .m1-device{height:min(100%,152px);}
-.ex-visual .m1-photo{max-height:100%;max-width:72%;}
-.ex-rows-1 .ex-visual .m1-device{height:min(100%,168px);}
-.ex-rows-3 .ex-tile{padding:12px 14px 10px;border-radius:22px;}
-.ex-rows-3 .ex-tile h2{font-size:17px;}
-.ex-rows-3 .ex-eyebrow{font-size:9.5px;}
-.ex-rows-3 .ex-visual .m1-device{height:min(100%,92px);}
 .ex-rows-3 .ex-minibars{display:none;}
 .ex-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;}
 .ex-chip{min-height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:13px;font-weight:650;color:#424245;cursor:pointer;}
@@ -316,8 +299,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-admin-seg{margin-bottom:0;}
 .ex-admin-seg .pill-outline.pill-active{background:var(--ink);border-color:var(--ink);color:#fff;}
 @media (prefers-reduced-motion:reduce){
-  .ex-searchbar,.ex-iconbtn,.ex-bigcard,.ex-segtoggle>button{transition:none;}
-  .ex-bigcard,.ex-tile,.ex-popover{animation:none;}
+  .ex-iconbtn,.ex-bigcard,.ex-segtoggle>button{transition:none;}
+  .ex-bigcard,.ex-popover{animation:none;}
 }
 
 /* Admin review mode (2026-12-17) */
@@ -371,7 +354,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .pin-pad button{height:56px;border-radius:16px;border:1px solid #e5e5ea;background:var(--surface);font-size:22px;font-weight:600}
 .pin-pad button:disabled{visibility:hidden}
 .pin-change-input{height:38px;border-radius:10px;border:1px solid var(--border);padding:0 12px;font-size:15px;width:150px}
-.ex-pager{display:flex;align-items:center;justify-content:center;gap:16px;padding:8px;font-weight:600}
 .sheet{background:#fff;border-radius:var(--radius-card);padding:24px;width:min(94vw,980px);max-height:92dvh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.18)}
 .sheet-head{display:flex;justify-content:space-between;align-items:center}
 .detail-close{border:0;background:var(--surface);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;justify-self:end}
@@ -391,8 +373,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .detail-specs span{background:var(--surface);border-radius:14px;padding:10px;display:grid;text-align:center}
 .detail-specs small{color:var(--muted)}
 .detail-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.compare-col .m1-photo,.compare-col .m1-device{height:150px;width:auto;object-fit:contain}
-.counter-list .m1-photo,.counter-list .m1-device{height:64px;width:auto;object-fit:contain}
 .compare-col svg{max-height:150px}
 
 .ex-context{margin:0 0 8px;font-size:15px;font-weight:600;color:#555;text-align:center;}
@@ -405,8 +385,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-hero{padding-top:34px;}
 .ex-loading{text-align:center;color:var(--muted);font-size:16px;font-weight:600;padding:34px 0;}
 .ex-compare{width:auto;height:40px;padding:0 13px;border-radius:999px;display:inline-flex;gap:4px;align-items:center;font-size:12.5px;font-weight:700;}
-.ex-tile h2{padding-right:104px;}
-.ex-eyebrow{padding-right:104px;}
 .ex-chevron{width:auto;height:30px;padding:0 9px;border-radius:999px;display:inline-flex;gap:2px;align-items:center;font-size:12px;font-weight:700;}
 .ex-popfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0 8px;}
 .ex-backrow{display:flex;padding:2px 0 6px;}
@@ -418,7 +396,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .counter-total{font-size:16px;margin:12px 0 0}
 
 /* ---- Reddy decisions 2026-12-19: tray/code/chips/idle/attract ---- */
-:root{--muted:#59595e;--faint:#6e6e73;--selected:#248a3d;}
 .m1-fine{color:var(--muted);}
 .m1-warning{margin:0;max-width:640px;font-size:12.5px;font-weight:700;letter-spacing:.2px;color:var(--ink);border:1.5px solid var(--ink);border-radius:10px;padding:7px 14px;background:#fff;text-align:center;}
 .m1-store-name{margin:0;font-size:15px;font-weight:750;letter-spacing:2.4px;text-transform:uppercase;color:var(--muted);}
@@ -431,36 +408,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-brandcard .ex-countbadge{background:var(--surface);}
 .ex-bigsub{color:#48484a;}
 /* Tile hierarchy */
-.ex-tile{padding:13px 14px 12px;gap:2px;}
-.ex-tile.selected{border:2px solid var(--selected);box-shadow:0 4px 24px rgba(36,138,61,.18);}
-.ex-selected-badge{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;border-radius:50%;background:var(--selected);color:#fff;display:grid;place-items:center;}
-.ex-eyebrow{padding-right:34px;color:var(--muted);}
-.ex-tile h2{padding-right:30px;font-size:22px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.24em;}
-.ex-rows-3 .ex-tile h2{font-size:17px;min-height:0;}
-.ex-strengthpill{align-self:flex-start;margin:5px 0 2px;background:var(--ink);color:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:750;line-height:1.25;white-space:normal;}
-.ex-strengthpill.detail{font-size:14px;padding:7px 14px;margin:8px 0 4px;}
-.ex-visual{padding:2px 0;min-height:44px;}
 .ex-pricestock{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;}
 .ex-price{font-size:17px;font-weight:750;color:var(--ink);white-space:nowrap;}
 .ex-stock{font-size:12.5px;font-weight:700;color:#48484a;background:var(--surface);border:1px solid #e8e8ec;border-radius:999px;padding:4px 10px;white-space:nowrap;}
 .ex-tileactions{display:flex;align-items:center;gap:7px;margin-top:8px;}
-.ex-add,.ex-comparebtn{min-height:44px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:0 13px;}
+.ex-add{min-height:44px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:0 13px;}
 .ex-add{flex:1;justify-content:center;border:1.5px solid var(--accent);background:#fff;color:#0066cc;}
 .ex-add.on{background:var(--selected);border-color:var(--selected);color:#fff;}
-.ex-comparebtn{border:1px solid var(--border);background:#fff;color:#424245;}
-.ex-comparebtn.on{background:var(--ink);border-color:var(--ink);color:#fff;}
 .ex-details-hint{display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:700;color:#0066cc;white-space:nowrap;}
 .ex-rows-3 .ex-details-hint{display:none;}
 .ex-chips{margin:4px 0 0;}
 .ex-chip{min-height:38px;padding:0 12px;}
 /* Photo skeleton */
-.device-wrap{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;}
 .device-skeleton{position:absolute;width:54px;height:84%;max-height:150px;border-radius:18px;background:linear-gradient(100deg,#ececf0 40%,#f7f7fa 50%,#ececf0 60%);background-size:200% 100%;animation:exshimmer 1.2s linear infinite;}
 @keyframes exshimmer{from{background-position:180% 0;}to{background-position:-20% 0;}}
-.device-wrap .m1-photo{opacity:0;transition:opacity .25s ease;position:relative;}
-.device-wrap .m1-photo.loaded{opacity:1;}
-.compare-col .device-wrap,.counter-list .device-wrap{width:auto;height:auto;}
-@media (prefers-reduced-motion:reduce){.device-skeleton{animation:none;}.device-wrap .m1-photo{transition:none;}}
 /* Chips bar: series + active filters, one row */
 .ex-serieschips,.ex-activechips{display:flex;align-items:center;gap:7px;flex:0 0 auto;}
 .ex-serieschip,.ex-activechip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:13px;font-weight:650;color:#424245;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;}
@@ -469,7 +430,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-serieschip.on span{color:rgba(255,255,255,.75);}
 .ex-activechip{background:#e8f1fd;border-color:#bcd7f8;color:#004a99;}
 .ex-correction{margin:0 0 6px;text-align:center;font-size:13.5px;font-weight:600;color:#48484a;}
-.ex-pager{padding:6px 0 2px;flex:0 0 auto;}
 /* Filter panel */
 .ex-popover{max-height:calc(100dvh - 120px);overflow-y:auto;}
 .ex-strengthfilter{flex-direction:column;gap:1px;min-height:52px;padding:7px 16px;border-radius:18px;}
@@ -496,35 +456,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .idle-card p{color:#48484a;line-height:1.5;}
 
 /* Tile fit pass (1024x768, 2 rows + chipbar): compact, no cut-off */
-.ex-tile{padding:11px 13px 10px;}
-.ex-eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;letter-spacing:.9px;line-height:1.3;}
-.ex-tile h2{font-size:20px;line-height:1.1;min-height:2.2em;}
-.ex-strengthpill{white-space:nowrap;font-size:12px;padding:4px 10px;margin:4px 0 0;}
-.ex-visual{min-height:28px;padding:1px 0;}
-.ex-visual .m1-device{height:min(100%,104px);}
-.ex-visual .m1-photo{max-width:62%;}
 .ex-pricestock{flex-wrap:nowrap;margin-top:2px;gap:6px;}
 .ex-price{font-size:16px;}
 .ex-stock{font-size:11.5px;padding:3px 8px;}
 .ex-minibars{margin-top:5px;}
 .ex-tileactions{margin-top:6px;gap:6px;}
-.ex-add,.ex-comparebtn{padding:0 10px;font-size:12.5px;}
-.ex-rows-3 .ex-tile{padding:9px 11px 8px;}
-.ex-rows-3 .ex-tile h2{font-size:16px;min-height:0;}
-.ex-rows-3 .ex-strengthpill{font-size:11px;padding:3px 8px;}
-.ex-rows-3 .ex-visual{min-height:18px;}
+.ex-add{padding:0 10px;font-size:12.5px;}
 .ex-rows-3 .ex-price{font-size:14px;}
-.ex-rows-3 .ex-add,.ex-rows-3 .ex-comparebtn{min-height:38px;}
+.ex-rows-3 .ex-add{min-height:38px;}
 /* Tray floats over pager row (right), pager left: grid keeps its height */
-.ex-pager{justify-content:flex-start;}
 .ex-tray{position:absolute;right:0;bottom:0;z-index:35;justify-content:flex-end;}
 .m1-dock.show.ex-tray{padding:4px 0;}
 .m1-toast{left:18px;bottom:16px;transform:none;pointer-events:none;max-width:min(440px,80%);}
 .m1-toast button{pointer-events:auto;}
 .detail-specs span b{font-size:13.5px;overflow-wrap:normal;}
-.ex-tile h2{min-height:0;}
-.ex-strengthpill{font-size:11.5px;padding:4px 9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
-.ex-comparebtn{width:44px;padding:0;justify-content:center;flex:0 0 auto;}
 .ex-add{min-width:0;}
 .ex-minibars{gap:10px;}
 .ex-minitrack i{width:12px;}
@@ -532,33 +477,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .counter-sheet .m1-note,.sheet .m1-note{text-transform:none;}
 
 /* Production fixes 2026-12-19: bounded tile image, reserved footer */
-.ex-tile{min-height:0;}
-.ex-eyebrow,.ex-tile h2,.ex-strengthpill,.ex-chips,.ex-pricestock,.ex-minibars,.ex-tileactions{flex:0 0 auto;position:relative;z-index:2;}
-.ex-tile h2{font-size:19px;line-height:1.12;min-height:2.24em;}
-.ex-strengthpill{white-space:normal;overflow:visible;text-overflow:clip;max-width:100%;}
-.ex-visual{flex:1 1 0;min-height:0;overflow:hidden;position:relative;z-index:1;}
-.ex-visual .device-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;overflow:hidden;}
-.ex-visual .m1-photo{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;}
-.ex-visual .m1-device{height:100%;max-height:100%;width:auto;max-width:100%;}
 .ex-pricestock{background:#fff;}
 .ex-stock{overflow:visible;text-overflow:clip;}
 .ex-tileactions{background:#fff;}
 .counter-list li>span{min-width:0;}
-.counter-list .device-wrap{flex:0 0 48px;width:48px;height:64px;}
 .counter-list button.counter-remove{flex:0 0 44px;width:44px;height:44px;}
 .counter-list button.counter-remove svg{width:18px;height:18px;}
 @media (max-height:700px){
-  .ex-tile{padding:9px 11px 8px;}
-  .ex-tile h2{font-size:17px;min-height:2.24em;}
-  .ex-strengthpill{font-size:11px;padding:3px 8px;}
   .ex-price{font-size:15px;}
-  .ex-add,.ex-comparebtn{min-height:38px;}
+  .ex-add{min-height:38px;}
   .ex-tileactions{margin-top:4px;}
 }
 
 /* Reddy feedback 2026-12-19: ink primaries, one-row cards, flavor chips */
 /* Blue was overused: primaries back to black/ink, blue nowhere as fill. */
-:root{--accent:#1d1d1f;}
 .pill-accent,.m1-gate.solid,.m1-selectbtn{background:var(--ink);border-color:var(--ink);color:#fff;}
 .pill-accent.pill-active,.m1-selectbtn.on{background:var(--selected);border-color:var(--selected);}
 .pill-outline.pill-active,.m1-pill.on{background:var(--ink);border-color:var(--ink);color:#fff;}
@@ -567,7 +499,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-add.on{background:var(--selected);border-color:var(--selected);color:#fff;}
 .ex-activechip{background:var(--surface);border-color:var(--border);color:var(--ink);}
 .ex-activedot{background:var(--ink);}
-.ex-searchbar:focus-within{box-shadow:0 0 0 3px rgba(29,29,31,.35),0 8px 30px rgba(0,0,0,.10);}
 .ex-wrap button:focus-visible,button:focus-visible{outline-color:var(--ink);}
 /* Brand/mood cards: ONE row, horizontal scroll, never wrap */
 .ex-cardrow{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:16px;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
@@ -575,7 +506,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-bigcard{flex:0 0 calc((100% - 64px)/5);min-width:188px;scroll-snap-align:start;}
 /* Search sits under heading, clear of toggle/cards at iPad sizes */
 .ex-hero{padding-top:20px;}
-.ex-searchbar.idle{top:148px;}
 .ex-cards{margin-top:auto;margin-bottom:auto;}
 /* Flavor family chips: one-tap flavor finding */
 .ex-familychips{display:flex;align-items:center;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 0 10px;flex:0 0 auto;}
@@ -589,7 +519,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-familychip:disabled{opacity:.35;cursor:default;}
 /* Compare: aligned rows, capped note, normal pill buttons at bottom */
 .compare-col{display:flex;flex-direction:column;align-items:stretch;}
-.compare-col .device-wrap{align-self:center;height:150px;}
 .compare-col .m1-brandline{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;text-align:center;}
 .compare-col h3{min-height:2.3em;display:flex;align-items:center;justify-content:center;margin:0;text-align:center;}
 .compare-col dl div{min-height:36px;align-items:center;box-sizing:border-box;}
@@ -598,9 +527,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .compare-actions{margin-top:auto;display:grid;justify-items:center;gap:2px;padding-top:10px;}
 .compare-actions .pill-accent{width:100%;max-width:230px;min-height:48px;}
 @media (max-height:700px){
-  .ex-searchbar.idle{top:132px;height:56px;}
   .ex-bigcard{height:178px;}
-  .compare-col .device-wrap{height:110px;}
 }
 
 /* Full-screen main layout 2026-12-19 (Reddy: opening screen looked half) */
@@ -609,7 +536,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
    search clear above flavor chips. */
 .ex-hero{padding-top:26px;}
 .ex-hero h1{font-size:clamp(40px,5vw,54px);}
-.ex-searchbar.idle{top:168px;width:min(720px,76%);height:64px;}
 .ex-cards{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;margin:0;padding:106px 0 2px;}
 .ex-cards .ex-familychips{justify-content:safe center;width:100%;padding-bottom:12px;}
 .ex-segtoggle{margin-bottom:12px;}
@@ -631,7 +557,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 @media (max-height:700px){
   .ex-hero{padding-top:16px;}
   .ex-hero h1{font-size:40px;}
-  .ex-searchbar.idle{top:146px;height:58px;}
   .ex-cards{padding-top:76px;}
   .m1-attract h1{font-size:54px;}
   .m1-carousel{height:min(38vh,264px);}
@@ -650,9 +575,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
    chips on Reddy's iPad. Stacking order is now structural:
    header, heading, search, flavor chips, toggle, cards. */
 .ex-hero{order:1;}
-.ex-searchbar.idle{position:relative;top:auto;left:auto;transform:none;order:2;align-self:center;flex:0 0 auto;margin:18px auto 2px;}
 .ex-cards{order:3;padding-top:14px;}
-@media (max-height:700px){.ex-cards{padding-top:10px;}.ex-searchbar.idle{margin-top:12px;}}
+@media (max-height:700px){.ex-cards{padding-top:10px;}}
 
 /* Approved fixes bundle 2026-12-19 (Reddy decisions) */
 /* 1 Attract: fixed carousel stage, scaled center item + shadow + brand
@@ -715,21 +639,17 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-header-left{display:flex;align-items:center;gap:10px;min-width:0;}
 .ex-logobtn{border:0;background:none;cursor:pointer;min-height:48px;padding:4px 6px;
   color:var(--ink);font:inherit;}
-.ex-searchbar.results{width:min(520px,46%);}
-@media (max-width:900px){.ex-searchbar.results{width:min(440px,46%);}}
 
 /* Unified button shadow + labeled icons 2026-12-19 (Reddy: all
    buttons/icons same shadow; icon-only controls get a description
    so nobody mistakes what they do). One token, matched to the
    search bar shadow he liked: light, diffuse. */
-:root{--shadow-soft:0 8px 30px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.05);}
 .pill,.m1-gate,.m1-btn,.m1-tool,.m1-pill,.m1-arrow,.m1-dockbtn,
 .m1-selectbtn,.m1-brandtab,.m1-compare,.ex-iconbtn,.ex-chip,
-.ex-familychip,.ex-serieschip,.ex-activechip,.ex-add,.ex-comparebtn,
+.ex-familychip,.ex-serieschip,.ex-activechip,.ex-add,
 .ex-traycount,.ex-segtoggle>button,.detail-close,
 .counter-list button.counter-remove,.rv-tabs button,
-.pin-pad button,.ex-searchbar{box-shadow:var(--shadow-soft);}
-.ex-searchbar:focus-within{box-shadow:0 0 0 3px rgba(29,29,31,.35),var(--shadow-soft);}
+.pin-pad button{box-shadow:var(--shadow-soft);}
 .pill-ghost,.have-code,.m1-textbtn{background:#fff;border:1px solid rgba(0,0,0,.05);}
 .have-code{border-radius:999px;padding:0 20px;}
 /* Labeled icon buttons: icon + word, never icon alone */
@@ -738,14 +658,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-adminbtn{width:auto;height:44px;min-height:44px;padding:0 14px;border-radius:999px;
   background:#fff;border:1px solid rgba(0,0,0,.05);color:#424245;
   font-size:13px;font-weight:700;gap:6px;}
-.ex-comparebtn{width:auto;padding:0 11px;flex:0 0 auto;font-size:12px;}
 .detail-close{width:auto;height:44px;padding:0 16px;border-radius:999px;
   display:inline-flex;gap:6px;align-items:center;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;}
 .counter-list button.counter-remove{width:auto;height:44px;padding:0 14px;border-radius:999px;
   display:inline-flex;gap:5px;align-items:center;font-size:13px;font-weight:700;flex:0 0 auto;}
 .m1-toast button{width:auto;height:44px;padding:0 12px;border-radius:999px;
   display:inline-flex;gap:5px;align-items:center;font-size:13px;font-weight:700;}
-@media (max-height:700px){.ex-add,.ex-comparebtn{min-height:44px;}}
+@media (max-height:700px){.ex-add{min-height:44px;}}
 
 .ex-serieschip,.ex-activechip,.ex-chip{min-height:44px;}
 
@@ -753,32 +672,24 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
    selected turning green OR blue — one color; black too dark).
    Every selected/active state is the same green; no blue anywhere.
    Primary/text ink lightens to Apple graphite, contrast kept. */
-:root{--ink:#2c2c2e;--accent:#2c2c2e;--selected:#248a3d;}
 .pill-outline.pill-active,.pill-dark.pill-active,.m1-pill.on,
 .m1-brandtab.on,.m1-compare.on,.m1-compare.pill-active,
 .m1-admin-seg .pill-outline.pill-active,.ex-admin-seg .pill-outline.pill-active,
 .rv-tabs button.on,.rv-filters .pill-outline.pill-active,
 .ex-segtoggle>button.on,.ex-chip.on,.ex-serieschip.on,
-.ex-familychip.on,.ex-comparebtn.on,.ex-compare.on,
+.ex-familychip.on,.ex-compare.on,
 .pill-accent.pill-active,.m1-selectbtn.on,.ex-add.on{
   background:var(--selected);border-color:var(--selected);color:#fff;}
-.ex-tile.selected{border-color:var(--selected);}
-.ex-selected-badge{background:var(--selected);}
 .rv-row.on{border-color:var(--selected);}
 .pin-dots i.on{background:var(--selected);border-color:var(--selected);}
 .m1-bar i.on{background:var(--selected);}
 .pill-ghost,.have-code,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
-ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .pill-dark.pill-active{background:var(--ink);border-color:var(--ink);}
 .ex-add{font-size:12px;padding:0 8px;white-space:nowrap;}
-.ex-comparebtn{font-size:11.5px;padding:0 9px;white-space:nowrap;}
 
 /* CORRECTION 2026-12-19 (Reddy): selected = NO green, NO blue.
    Selected/active fill is lighter-black graphite with white
    check/text, border graphite. One selected color: graphite. */
-:root{--selected:#2c2c2e;}
-.ex-tile.selected{border-color:var(--selected);box-shadow:0 4px 24px rgba(44,44,46,.18);}
-.ex-selected-badge{background:var(--selected);color:#fff;}
 
 /* Verified-failures fix 2026-12-19 (Reddy): icon-only buttons,
    separated series/filter chips, toast clear of pager/tray, idle
@@ -787,7 +698,6 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .counter-list button.counter-remove,.m1-toast button{
   width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
   display:inline-grid;place-items:center;flex:0 0 auto;}
-.ex-comparebtn{width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;}
 .ex-adminbtn{background:#fff;border:1px solid rgba(0,0,0,.05);color:#424245;}
 .m1-toast{left:50%;right:auto;bottom:88px;transform:translateX(-50%);
   max-width:min(560px,86%);z-index:70;}
@@ -801,8 +711,6 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 @keyframes ex-search-glide{
   from{transform:translate(-50%,118px) scale(1.03);opacity:.86;}
   to{transform:translate(-50%,0) scale(1);opacity:1;}}
-.ex-searchbar.results{animation:ex-search-glide .55s cubic-bezier(.22,.61,.36,1);}
-@media (prefers-reduced-motion:reduce){.ex-searchbar.results{animation:none;}}
 .ex-pagerbtn{width:44px;height:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%;}
 
 /* Flavor row brand-only + visible search FLIP glide 2026-12-19 (Reddy:
@@ -811,9 +719,6 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
    it started 118px from final with instant width/content swap, so it
    read as a jump. JS now FLIPs the same DOM node from its measured
    Home rect to the header rect on focus/typing (550ms). */
-.ex-searchbar.results{animation:none;}
-.ex-searchbar{will-change:transform,width;}
-.ex-search-spacer{order:2;flex:0 0 auto;height:66px;margin:18px auto 2px;width:min(720px,76%);}
 .ex-hero,.ex-cards{transition:opacity .45s ease,transform .55s cubic-bezier(.22,.61,.36,1);}
 .ex-wrap.ex-search-docked-idle .ex-hero{opacity:.35;transform:translateY(-8px);}
 .ex-wrap.ex-search-docked-idle .ex-cards{opacity:.45;transform:translateY(10px);}
@@ -846,36 +751,26 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
   display:inline-grid;place-items:center;background:#fff;color:var(--ink);
   border:1px solid rgba(0,0,0,.05);box-shadow:var(--shadow-soft);cursor:pointer;}
 .m1-detailbody{padding-top:30px;}
-.ex-tile{padding:10px 12px 9px;gap:1px;}
-.ex-tile h2{font-size:17.5px;line-height:1.08;min-height:0;}
-.ex-strengthpill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  max-width:100%;margin-top:3px;padding:3px 9px;}
 .ex-snippet{margin-top:2px;}
-.ex-tile:has(.ex-chips) .ex-snippet{display:none;}
-.ex-visual{flex:1 1 64px;min-height:48px;}
 /* Variant chips already label strength + Kit/Pod, so the strength
    pill is redundant on chips tiles; hiding it (and snippet) funds
    the photo height. Chips stay one row, 44px touch height. */
-.ex-tile:has(.ex-chips) .ex-strengthpill{display:none;}
 .ex-chips{flex-wrap:nowrap;}
 .ex-chip{flex:1 1 0;min-width:0;padding:0 6px;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;}
 /* Landscape lifestyle photos cover-fill the tile visual instead of
    contain-shrinking to a dark strip; portrait device shots keep
    contain. Detail/compare unchanged. */
-.ex-visual .m1-photo.landscape{object-fit:cover;border-radius:14px;}
 .ex-chips{margin-top:3px;}
 .ex-pricestock{margin-top:2px;}
 .ex-minibars{margin-top:3px;}
 .ex-tileactions{margin-top:4px;}
-.ex-rows-3 .ex-visual{flex-basis:36px;min-height:36px;}
 
 /* Spec implementation 2026-12-20 (Reddy-approved): hierarchy,
    ghost Home, segmented series, stepper, touch hardening.
    Solid dark reserved for Review selection primary only.
    Selected/active = soft neutral tint + 1.5px charcoal border +
    dark text. No green, no blue. Supersedes graphite fill. */
-:root{--selected:#1f2937;--selected-tint:#eef2f6;--primary:#111827;}
 .m1-shell{user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;overscroll-behavior:none;
   touch-action:manipulation;}
@@ -892,14 +787,11 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .m1-admin-seg .pill-outline.pill-active,
 .ex-admin-seg .pill-outline.pill-active,.rv-tabs button.on,
 .rv-filters .pill-outline.pill-active,.ex-segtoggle>button.on,
-.ex-chip.on,.ex-familychip.on,.ex-comparebtn.on,.ex-compare.on,
+.ex-chip.on,.ex-familychip.on,.ex-compare.on,
 .pill-accent.pill-active,.m1-selectbtn.on,.ex-add.on{
   background:var(--selected-tint)!important;color:#1f2937!important;
   border:1.5px solid #1f2937!important;}
 .ex-familychip.on span,.ex-chip.on span{color:#4b5563!important;}
-.ex-tile.selected{border:2px solid #334155;
-  box-shadow:0 6px 24px rgba(51,65,85,.16);}
-.ex-selected-badge{background:#334155;color:#fff;}
 .ex-activechip{background:var(--selected-tint);color:#1f2937;
   border:1.5px solid #1f2937;}
 .ex-clearall{background:none;border:0;color:var(--muted);
@@ -914,12 +806,6 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
   box-shadow:0 2px 8px rgba(0,0,0,.10);border-bottom:2px solid #1f2937;}
 .ex-serieschip.on span{color:#6b7280;}
 /* Compare icon top-left, larger, away from Add */
-.ex-tile{position:relative;}
-.ex-tile>.ex-comparebtn{position:absolute;top:8px;left:8px;z-index:6;
-  width:48px;height:48px;min-height:48px;border-radius:50%;
-  background:rgba(255,255,255,.92);border:1px solid #d1d5db;
-  display:grid;place-items:center;cursor:pointer;}
-.ex-tile .ex-eyebrow{padding-left:52px;}
 /* Stepper */
 .ex-stepper{display:inline-flex;align-items:center;gap:2px;flex:1;
   justify-content:space-between;border:1.5px solid #1f2937;
@@ -935,16 +821,9 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .ex-add.large{min-height:56px;padding:0 28px;font-size:16px;flex:0 0 auto;}
 .detail-addrow{display:flex;align-items:center;gap:14px;margin:14px 0;}
 .ex-variant-dot{font-size:11px;font-weight:900;margin-right:4px;}
-.ex-tile-filler{background:transparent;border:1.5px dashed #e5e7eb;
-  box-shadow:none;pointer-events:none;}
 /* Image framing: contain, no top clip, standardized visual box */
-.ex-visual .m1-photo,.ex-visual .m1-photo.landscape{
-  object-fit:contain;object-position:center;}
 .compare-variantchips{justify-content:center;margin:8px 0;}
 .counter-list .ex-stepper{flex:0 0 auto;min-width:132px;}
-.ex-tile .ex-eyebrow,.ex-tile h2{padding-left:54px;}
-.ex-tile .ex-strengthpill{margin-left:54px;}
-.ex-strengthpill{background:#f3f4f6;color:#1f2937;border:1px solid #e5e7eb;}
 /* Consolidated 2026-12-20 (Reddy exact deletion): single source
    for header/chipbar/resultcount; no Home button. */
 .ex-header{display:flex;justify-content:space-between;align-items:center;min-height:56px;position:relative;z-index:20;order:0;}
@@ -967,3 +846,66 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
   border:2px solid #fff;}
 .ex-drawerchips{flex-wrap:wrap;overflow:visible;padding:2px 0 8px;}
 .ex-draweractive{flex-wrap:wrap;padding:2px 0 8px;}
+
+/* Unified search bar 2026-12-20 (Reddy: Lost Mary grid bar is the
+   one he wants everywhere). Same white pill, height, border and
+   shadow on Home and in Brand/Mood grid; sliders + badge render in
+   both states (JSX). Only position/width animate on the glide.
+   Focus ring subtle, same in both states — no thick outline. */
+
+/* Consolidated tile/image/search budget 2026-12-20 (Reddy):
+   one authoritative definition per selector below; earlier duplicate
+   overrides removed. Selected soft tint + charcoal, Review dark,
+   no green/blue selected. Search same Lost Mary style everywhere. */
+.ex-tile{position:relative;min-height:0;background:#fff;border:1px solid rgba(0,0,0,.04);border-radius:26px;box-shadow:0 4px 24px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.04);padding:10px 12px 9px;gap:1px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;animation:exrise .6s cubic-bezier(.22,.61,.36,1) both;}
+.ex-rows-1 .ex-tile{height:min(304px,100%);align-self:center;}
+.ex-rows-3 .ex-tile{padding:9px 11px 8px;border-radius:22px;}
+.ex-tile.selected{border:2px solid #334155;box-shadow:0 6px 24px rgba(51,65,85,.16);}
+.ex-selected-badge{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;border-radius:50%;background:#334155;color:#fff;display:grid;place-items:center;}
+.ex-tile-filler{background:transparent;border:1.5px dashed #e5e7eb;box-shadow:none;pointer-events:none;}
+.ex-eyebrow,.ex-tile h2,.ex-strengthpill,.ex-chips,.ex-pricestock,.ex-minibars,.ex-tileactions{flex:0 0 auto;position:relative;z-index:2;}
+.ex-eyebrow{margin:0;padding-left:54px;padding-right:34px;font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ex-rows-3 .ex-eyebrow{font-size:9.5px;}
+.ex-tile h2{margin:2px 0 0;padding-left:54px;padding-right:30px;font-size:17.5px;letter-spacing:-.03em;line-height:1.08;min-height:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.ex-rows-3 .ex-tile h2{font-size:16px;min-height:0;}
+.ex-strengthpill{align-self:flex-start;margin:3px 0 0;background:#f3f4f6;color:#1f2937;border:1px solid #e5e7eb;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:750;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.ex-tile .ex-strengthpill{margin-left:54px;}
+.ex-strengthpill.detail{font-size:14px;padding:7px 14px;margin:8px 0 4px;}
+.ex-rows-3 .ex-strengthpill{font-size:11px;padding:3px 8px;}
+.ex-tile:has(.ex-chips) .ex-snippet{display:none;}
+.ex-tile:has(.ex-chips) .ex-strengthpill{display:none;}
+.ex-visual{flex:1 1 64px;min-height:48px;display:grid;place-items:center;padding:1px 0;overflow:hidden;position:relative;z-index:1;}
+.ex-rows-3 .ex-visual{flex-basis:36px;min-height:36px;}
+.ex-visual .device-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;overflow:hidden;}
+.ex-visual .m1-photo,.ex-visual .m1-photo.landscape{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border-radius:14px;}
+.ex-visual .m1-device{height:100%;max-height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center;}
+.device-wrap{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;}
+.device-wrap .m1-photo{opacity:0;transition:opacity .25s ease;position:relative;object-fit:contain;object-position:center;}
+.device-wrap .m1-photo.loaded{opacity:1;}
+.compare-col .device-wrap{width:auto;height:150px;align-self:center;}
+.counter-list .device-wrap{flex:0 0 48px;width:48px;height:64px;}
+.compare-col .m1-photo,.compare-col .m1-device{height:150px;width:auto;object-fit:contain;object-position:center;}
+.counter-list .m1-photo,.counter-list .m1-device{height:64px;width:auto;object-fit:contain;object-position:center;}
+.ex-tile>.ex-comparebtn{position:absolute;top:8px;left:8px;z-index:6;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid #d1d5db;color:#424245;display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow-soft);flex:0 0 auto;}
+.ex-tile>.ex-comparebtn.on{background:var(--selected-tint);border:1.5px solid #1f2937;color:#1f2937;}
+.ex-pager{display:flex;align-items:center;justify-content:flex-start;gap:16px;padding:6px 0 2px;font-weight:600;flex:0 0 auto;}
+.ex-searchbar{position:absolute;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:999px;box-shadow:var(--shadow-soft);padding:6px 8px 6px 18px;height:54px;will-change:transform,width;transition:top .55s cubic-bezier(.22,.61,.36,1),width .55s cubic-bezier(.22,.61,.36,1),height .55s cubic-bezier(.22,.61,.36,1);}
+.ex-searchbar.idle{position:relative;top:auto;left:auto;transform:none;order:2;align-self:center;flex:0 0 auto;margin:18px auto 2px;width:min(720px,76%);height:54px;}
+.ex-searchbar.results{top:2px;width:min(520px,46%);height:54px;animation:none;}
+.ex-searchbar:focus-within{box-shadow:0 0 0 1.5px rgba(29,29,31,.18),var(--shadow-soft);}
+.ex-searchbar input{flex:1;min-width:0;min-height:44px;border:0;outline:0;background:none;font-size:16px;color:var(--ink);}
+.ex-search-spacer{order:2;flex:0 0 auto;height:56px;margin:18px auto 2px;width:min(720px,76%);}
+@media (max-width:900px){.ex-searchbar.results{width:min(440px,46%);}}
+@media (max-height:700px){
+  .ex-tile{padding:9px 11px 8px;}
+  .ex-tile h2{font-size:17px;min-height:2.24em;}
+  .ex-rows-3 .ex-tile h2{min-height:0;}
+  .ex-strengthpill{font-size:11px;padding:3px 8px;}
+  .ex-searchbar.idle{margin-top:12px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .ex-tile{transition:none;animation:none;}
+  .ex-searchbar{transition:none;}
+  .device-skeleton{animation:none;}
+  .device-wrap .m1-photo{transition:none;}
+}
