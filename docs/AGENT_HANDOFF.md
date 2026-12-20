@@ -418,3 +418,12 @@ Rows=2 capacity 9->10 (5x2 full, Showing 1-10, zero empty slots).
 Inline tile expansion removed both variants: card tap opens detail
 modal. Duplicate ex-resultcount beside pager removed. Unknown-strength
 badge "Strength not published" shortened to "Ask staff".
+
+## Filter collapse 2026-12-20 (Reddy exact list)
+Capacity rows1=5, rows2=10. Expansion code grep 0. One series-only
+row below search (scroll padding + right fade, 0-count series hidden,
+segmented tabs); Flavor/Strength/active filters + Clear all moved
+into filter-slider drawer, count badge on slider, drawer counts
+scoped, 0-count options hidden. Kit/Pod pills label only (no price);
+unpublished-strength card badge shows puffs/format or Check strength,
+never Ask staff twice.
