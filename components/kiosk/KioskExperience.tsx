@@ -66,13 +66,16 @@ function Meter({label,value}:{label:string;value:number}){
 function DeviceArt({p,large}:{p:Sku;large?:boolean}){
   const [imgFailed,setImgFailed]=useState(false);
   const [imgLoaded,setImgLoaded]=useState(false);
+  const [landscape,setLandscape]=useState(false);
   const src=large?p.image_url:(p.card_image_url??p.image_url);
-  useEffect(()=>{setImgFailed(false);setImgLoaded(false);},[src]);
+  useEffect(()=>{setImgFailed(false);setImgLoaded(false);setLandscape(false);},[src]);
   if(src&&!imgFailed) return <span className="device-wrap" aria-busy={!imgLoaded}>
     {!imgLoaded&&<span className="device-skeleton" aria-hidden="true"/>}
-    <img className={imgLoaded?"m1-photo loaded":"m1-photo"} src={src}
+    <img className={`m1-photo${imgLoaded?" loaded":""}${landscape?" landscape":""}`} src={src}
       alt={`${p.brand} ${p.series} ${p.flavor_name}`} loading="lazy"
-      onLoad={()=>setImgLoaded(true)} onError={()=>setImgFailed(true)}/></span>;
+      onLoad={e=>{setImgLoaded(true);
+        setLandscape(e.currentTarget.naturalWidth>e.currentTarget.naturalHeight*1.15);}}
+      onError={()=>setImgFailed(true)}/></span>;
   const c=TINT[p.flavor_family]??"#c7c7cc";
   return <svg className={large?"m1-device large":"m1-device"} viewBox="0 0 120 220" role="img"
     aria-label={`${p.brand} ${p.series} ${p.flavor_name}`}>
@@ -346,6 +349,19 @@ export function KioskExperience(){
   const dockVisible=compare.length>0||counter.length>0;
   const detailGroup=detail
     ? groups.find(g=>g.variants.some(v=>v.id===detail.id)) : undefined;
+  /* Compare vs selected (Reddy iPad 2026-12-20): Add-selected and
+     compare-icon sets are separate, which read as a broken count
+     (2 selected, Compare said "add 1 more"). If the compare set has
+     fewer than 2 but >=2 are selected, Compare compares the
+     selection (cap 4, existing max) and says so. A compare set of
+     >=2 (tile scale icons) takes precedence, labeled Compare (M)
+     beside the distinct "N selected" tray count. */
+  const compareFromSelection=compare.length<2&&counter.length>=2;
+  const compareCount=compare.length>=2?compare.length:Math.min(counter.length,4);
+  const openCompare=()=>{
+    if(compareFromSelection)setCompare(counter.slice(0,4));
+    setShowCompare(true);
+  };
 
   const toggle=(list:string[],set:(v:string[])=>void,id:string,max=99)=>{
     if(list.includes(id))set(list.filter(x=>x!==id));
@@ -782,9 +798,11 @@ export function KioskExperience(){
           {counter.length>0&&<span className="ex-traycount" role="status">
             <ShoppingBag size={18}/> {counter.length} selected
             {pickupCode?` · code ${pickupCode}`:""}</span>}
-          {compare.length>0&&<Pill variant="outline" size="md" disabled={compare.length<2}
-            onClick={()=>setShowCompare(true)}>
-            <Scale size={17}/> {compare.length===1?"Compare — add 1 more":`Compare (${compare.length})`}</Pill>}
+          {(compare.length>0||counter.length>=2)&&<Pill variant="outline" size="md" disabled={compareCount<2}
+            onClick={openCompare}>
+            <Scale size={17}/> {compare.length>=2?`Compare (${compare.length})`
+              :counter.length>=2?`Compare selected (${compareCount}${counter.length>4?` of ${counter.length}`:""})`
+              :"Compare — add 1 more"}</Pill>}
           {counter.length>0&&<Pill variant="dark" size="md" active
             onClick={()=>{setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
             Review selection ({counter.length}) <ArrowRight size={17}/></Pill>}
@@ -792,10 +810,10 @@ export function KioskExperience(){
       </div>}
 
       {detail&&<div className="m1-overlay" onClick={()=>setDetail(null)}><div className="m1-detail" onClick={e=>e.stopPropagation()}>
+        <button type="button" className="detail-close detail-close-corner" aria-label="Close product" title="Close"
+          onClick={()=>setDetail(null)}><X size={18}/></button>
         <div className="m1-detailart"><DeviceArt p={detail} large/></div>
         <div className="m1-detailbody">
-          <button type="button" className="detail-close" aria-label="Close product" title="Close"
-            onClick={()=>setDetail(null)}><X size={18}/></button>
           <p className="m1-brandline">{detail.brand} · {detail.series}</p>
           <h2>{detail.flavor_name}</h2>
           <p className="ex-strengthpill detail">{strengthPill(detail)}</p>
