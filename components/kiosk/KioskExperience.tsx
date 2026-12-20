@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
-  House, Leaf, LockKeyhole, Minus, Plus, RotateCw, Scale, Search, ShoppingBag,
+  Leaf, LockKeyhole, Minus, Plus, RotateCw, Scale, Search, ShoppingBag,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
@@ -695,15 +695,9 @@ export function KioskExperience(){
 
       {screen==="explore"&&<div className={searchDocked&&mode==="idle"?"ex-wrap m1-screen-enter ex-search-docked-idle":"ex-wrap m1-screen-enter"}>
         <header className="ex-header">
-          {/* Persistent Home navigation (Reddy 2026-12-19: "From here i
-              dont have an option to go anywhere"). Logo tap and the
-              explicit Home button both return to Mood/Brand discovery
-              from any grid; selection tray + compare are preserved. */}
+          {/* Logo tap returns to Mood/Brand discovery from any grid;
+              selection tray + compare are preserved. */}
           <div className="ex-header-left">
-            {mode==="results"&&<button type="button" className="ex-homebtn"
-              aria-label="Home — back to Mood and Brand"
-              onClick={goHomeDiscovery}>
-              <ArrowLeft size={18}/><House size={18}/> Home</button>}
             <button type="button" className="m1-wordmark ex-logobtn"
               aria-label={`${brandConfig.name} — Home, back to Mood and Brand`}
               onClick={goHomeDiscovery}>
@@ -849,8 +843,7 @@ export function KioskExperience(){
                   onClick={()=>setFilters(f=>({...f,series:f.series===sn.name?null:sn.name}))}>
                   {sn.name} <span>{sn.count}</span></button>)}
             </div>}
-          {(activeCount>0||query.trim())&&<div className="ex-activechips" aria-label="Active filters">
-            <span className="ex-chiplabel ex-chiplabel-active" aria-hidden="true">Filters</span>
+          {activeCount>0&&<div className="ex-activechips" aria-label="Active filters">
             {filters.mood&&<button type="button" className="ex-activechip"
               onClick={()=>removeContextChip({...filters,mood:null})}>
               {MOODS.find(m=>m.id===filters.mood)?.label} <X size={14}/></button>}
@@ -867,8 +860,6 @@ export function KioskExperience(){
               onClick={clearQuery}>“{query.trim()}” <X size={14}/></button>}
             <button type="button" className="ex-clearall"
               onClick={goHomeDiscovery}>Clear all</button>
-            <span className="ex-resultcount" role="status">
-              {hits.length} {hits.length===1?"flavor":"flavors"}</span>
           </div>}
           </div>
           {correction&&<p className="ex-correction" role="status">
@@ -900,6 +891,8 @@ export function KioskExperience(){
             <span role="status">Showing {safePage*capacity+1}–{safePage*capacity+visibleHits.length} of {hits.length}</span>
             <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label="Next page" title="Next page"
               onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
+            <span className="ex-resultcount" role="status">
+              {hits.length} {hits.length===1?"flavor":"flavors"}</span>
           </div>}
         </section>}
 
