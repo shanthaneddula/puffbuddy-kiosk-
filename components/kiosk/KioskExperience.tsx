@@ -100,7 +100,7 @@ interface DbPublished {
   short_description: string | null; sweetness: number | null;
   cooling: number | null; sourness: number | null;
   series: { name: string; brands: { name: string } | null } | null;
-  product_images: { role: string; public_url: string | null; card_url: string | null }[] | null;
+  product_images: { role: string; variant_id: number | null; public_url: string | null; card_url: string | null }[] | null;
   variants: { id: number; format: string; strength_kind: string;
     nicotine_percent: number | null; puff_count: number | null;
     price_cents: number | null; in_stock: boolean | null;
@@ -116,17 +116,22 @@ const familyOf = (r: DbPublished): FlavorFamily => {
   return "Fruit";
 };
 const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
-  const primary = r.product_images?.find((i) => i.role === "primary");
-  const img = primary?.public_url ?? undefined;
-  const cardImg = primary?.card_url ?? img;
+  /* Flavor-level primary is the tile default; variant-level images
+     (e.g. Mate pod, Foger kit/pod) override per variant. */
+  const primary = r.product_images?.find((i) => i.role === "primary" && i.variant_id == null)
+    ?? r.product_images?.find((i) => i.role === "primary");
   const vs = r.variants?.length ? r.variants : [{ id: 0, format: "disposable",
     strength_kind: "nicotine", nicotine_percent: 5, puff_count: null, price_cents: null, in_stock: null, stock_qty: null }];
-  return vs.map((v): Sku => ({
+  return vs.map((v): Sku => {
+    const vimg = r.product_images?.find((i) => i.variant_id === v.id);
+    const img = vimg?.public_url ?? primary?.public_url ?? undefined;
+    const cardImg = vimg?.card_url ?? vimg?.public_url ?? primary?.card_url ?? img;
+    return ({
     id: `db-${r.id}-${v.id}`, brand: r.series?.brands?.name ?? "",
     series: r.series?.name ?? "", flavor_name: r.name,
     format: v.format === "complete_kit" ? "pod_kit"
       : v.format === "replacement_pod" ? "pod_refill" : "one_piece",
-    draw_style: "MTL", nicotine_pct: Number(v.nicotine_percent ?? 0),
+    draw_style: "MTL", nicotine_pct: v.nicotine_percent == null ? -1 : Number(v.nicotine_percent),
     liquid_ml: null, battery_mah: null, coil_ohm: null,
     max_puffs: v.puff_count, flavor_family: familyOf(r),
     secondary_note: (r.short_description ?? "").slice(0, 90),
@@ -142,14 +147,17 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
       : v.in_stock === true ? "In stock" : v.in_stock === false ? "Out of stock" : null,
     formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
     image_url: img, card_image_url: cardImg,
-  }));
+  });});
 });
 
 const variantLabel = (v: Sku): string =>
-  `${strengthLabel(v)}${v.format === "pod_kit" ? " Kit" : v.format === "pod_refill" ? " Pod" : ""}`;
+  [v.nicotine_pct < 0 && v.formula !== "nixodine" ? "" : strengthLabel(v),
+   v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod" : ""]
+   .filter(Boolean).join(" ");
 /** Prominent strength pill text: value + what it means. */
 const strengthPill = (v: Sku): string =>
   v.formula === "nixodine" ? "Nixodine · no nicotine"
+  : v.nicotine_pct < 0 ? "Strength not published"
   : v.nicotine_pct === 0 ? "0% · nicotine-free"
   : `${v.nicotine_pct}% nicotine`;
 const formatLabel = (v: Sku): string =>
@@ -276,7 +284,7 @@ export function KioskExperience(){
   const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
   const [dbState,setDbState]=useState<"loading"|"db"|"seed">("loading");
   useEffect(()=>{
-    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,public_url,card_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents,in_stock,stock_qty)&order=id&limit=1000`;
+    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,variant_id,public_url,card_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents,in_stock,stock_qty)&order=id&limit=1000`;
     fetch(url,{headers:supabaseHeaders})
       .then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))))
       .then((rows:DbPublished[])=>{ if(rows.length){setDbCatalog(toSkus(rows));setDbState("db");} else setDbState("seed"); })
@@ -679,7 +687,7 @@ export function KioskExperience(){
                 const bg=groups.filter(g=>g.brand===b);
                 const seriesN=new Set(bg.map(g=>g.series)).size;
                 const pcts=[...new Set(bg.flatMap(g=>g.variants)
-                  .filter(v=>v.formula!=="nixodine").map(v=>v.nicotine_pct))].sort((a,c)=>a-c);
+                  .filter(v=>v.formula!=="nixodine"&&v.nicotine_pct>=0).map(v=>v.nicotine_pct))].sort((a,c)=>a-c);
                 const hasNix=bg.some(g=>g.variants.some(v=>v.formula==="nixodine"));
                 const range=pcts.length===0?"Nixodine"
                   : pcts.length===1?`${pcts[0]}% nicotine`
