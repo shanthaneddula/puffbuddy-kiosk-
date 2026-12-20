@@ -885,3 +885,84 @@ ode,.m1-textbtn,.m1-details,.ex-details-hint{color:var(--ink);}
 .ex-tileactions{margin-top:4px;}
 .ex-rows-3 .ex-visual{flex-basis:36px;min-height:36px;}
 .ex-tile.expanded .ex-visual{min-height:56px;}
+
+/* Spec implementation 2026-12-20 (Reddy-approved): hierarchy,
+   ghost Home, segmented series, stepper, touch hardening.
+   Solid dark reserved for Review selection primary only.
+   Selected/active = soft neutral tint + 1.5px charcoal border +
+   dark text. No green, no blue. Supersedes graphite fill. */
+:root{--selected:#1f2937;--selected-tint:#eef2f6;--primary:#111827;}
+.m1-shell{user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;overscroll-behavior:none;
+  touch-action:manipulation;}
+.m1-shell input,.m1-shell select,.m1-shell textarea{
+  user-select:text;-webkit-user-select:text;}
+.ex-homebtn{background:#fff;color:var(--ink);
+  border:1.5px solid #d1d5db;font-weight:700;}
+.ex-adminbtn{width:40px;height:40px;min-height:40px;opacity:.75;}
+.ex-ghost-cta{background:#fff!important;color:var(--ink)!important;
+  border:1.5px solid #d1d5db!important;}
+.pill-accent{background:#fff;border-color:#d1d5db;color:var(--ink);}
+.pill-dark.pill-active,.ex-review-primary{
+  background:var(--primary)!important;border-color:var(--primary)!important;
+  color:#fff!important;}
+.pill-outline.pill-active,.m1-pill.on,.m1-brandtab.on,.m1-compare.on,
+.m1-admin-seg .pill-outline.pill-active,
+.ex-admin-seg .pill-outline.pill-active,.rv-tabs button.on,
+.rv-filters .pill-outline.pill-active,.ex-segtoggle>button.on,
+.ex-chip.on,.ex-familychip.on,.ex-comparebtn.on,.ex-compare.on,
+.pill-accent.pill-active,.m1-selectbtn.on,.ex-add.on{
+  background:var(--selected-tint)!important;color:#1f2937!important;
+  border:1.5px solid #1f2937!important;}
+.ex-familychip.on span,.ex-chip.on span{color:#4b5563!important;}
+.ex-tile.selected{border:2px solid #334155;
+  box-shadow:0 6px 24px rgba(51,65,85,.16);}
+.ex-selected-badge{background:#334155;color:#fff;}
+.ex-activechip{background:var(--selected-tint);color:#1f2937;
+  border:1.5px solid #1f2937;}
+.ex-clearall{background:none;border:0;color:var(--muted);
+  font-size:13px;font-weight:700;text-decoration:underline;
+  min-height:44px;padding:0 6px;cursor:pointer;white-space:nowrap;}
+.ex-resultcount{font-weight:600;}
+/* Series = segmented underline tabs, distinct from flavor pills */
+.ex-serieschips{background:#f3f4f6;border-radius:999px;padding:4px;
+  border-right:0;gap:2px;}
+.ex-serieschip{background:transparent;border:0;border-radius:999px;
+  min-height:40px;box-shadow:none;color:#4b5563;}
+.ex-serieschip.on{background:#fff;color:#111827;
+  box-shadow:0 2px 8px rgba(0,0,0,.10);border-bottom:2px solid #1f2937;}
+.ex-serieschip.on span{color:#6b7280;}
+/* Compare icon top-left, larger, away from Add */
+.ex-tile{position:relative;}
+.ex-tile>.ex-comparebtn{position:absolute;top:8px;left:8px;z-index:6;
+  width:48px;height:48px;min-height:48px;border-radius:50%;
+  background:rgba(255,255,255,.92);border:1px solid #d1d5db;
+  display:grid;place-items:center;cursor:pointer;}
+.ex-tile .ex-eyebrow{padding-left:52px;}
+.ex-tile.expanded .ex-eyebrow{padding-left:52px;}
+/* Stepper */
+.ex-stepper{display:inline-flex;align-items:center;gap:2px;flex:1;
+  justify-content:space-between;border:1.5px solid #1f2937;
+  background:var(--selected-tint);border-radius:999px;min-height:44px;
+  padding:2px;}
+.ex-stepper button{width:44px;height:40px;border-radius:999px;border:0;
+  background:#fff;color:#1f2937;display:grid;place-items:center;
+  cursor:pointer;box-shadow:var(--shadow-soft);}
+.ex-stepper span{font-size:16px;font-weight:800;color:#1f2937;
+  min-width:24px;text-align:center;}
+.ex-stepper.large{max-width:260px;min-height:56px;}
+.ex-stepper.large button{width:52px;height:48px;}
+.ex-add.large{min-height:56px;padding:0 28px;font-size:16px;flex:0 0 auto;}
+.detail-addrow{display:flex;align-items:center;gap:14px;margin:14px 0;}
+.ex-variant-dot{font-size:11px;font-weight:900;margin-right:4px;}
+.ex-tile-filler{background:transparent;border:1.5px dashed #e5e7eb;
+  box-shadow:none;pointer-events:none;}
+/* Image framing: contain, no top clip, standardized visual box */
+.ex-visual .m1-photo,.ex-visual .m1-photo.landscape{
+  object-fit:contain;object-position:center;}
+.compare-variantchips{justify-content:center;margin:8px 0;}
+.counter-list .ex-stepper{flex:0 0 auto;min-width:132px;}
+.ex-tile .ex-eyebrow,.ex-tile h2{padding-left:54px;}
+.ex-tile .ex-strengthpill{margin-left:54px;}
+.ex-tile.expanded .ex-eyebrow,.ex-tile.expanded h2{padding-left:54px;}
+.ex-strengthpill{background:#f3f4f6;color:#1f2937;border:1px solid #e5e7eb;}
