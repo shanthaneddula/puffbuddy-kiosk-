@@ -283,7 +283,7 @@ export function KioskExperience(){
     const arm=()=>{clearAll(); setIdleWarn(null);
       if(idlePlan.warnMs>0)warnTimer=setTimeout(()=>{
         let left=Math.ceil(idlePlan.warnMs/1000); setIdleWarn(left);
-        tick=setInterval(()=>{left-=1; if(left>0)setIdleWarn(left);},1000);
+        tick=setInterval(()=>{left-=1; setIdleWarn(Math.max(left,0));},1000);
       },Math.max(idlePlan.totalMs-idlePlan.warnMs,0));
       timer.current=setTimeout(reset,idlePlan.totalMs);};
     const ev:(keyof WindowEventMap)[]=
@@ -293,6 +293,16 @@ export function KioskExperience(){
     return ()=>{ev.forEach(e=>window.removeEventListener(e,arm,{capture:true}));
       clearAll();};
   },[screen,reset,idleOff,idlePlan.totalMs,idlePlan.warnMs]);
+  /* Escape closes the topmost overlay (keyboard/accessibility;
+     kiosk touch flow unchanged). */
+  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;
+      if(codeOpen)setCodeOpen(false);
+      else if(showCounter)setShowCounter(false);
+      else if(showCompare)setShowCompare(false);
+      else if(detail)setDetail(null);};
+    window.addEventListener("keydown",onKey);
+    return ()=>window.removeEventListener("keydown",onKey);},
+    [codeOpen,showCounter,showCompare,detail]);
   /* Persist selection+code once a code exists; clear when emptied. */
   useEffect(()=>{
     try{
@@ -319,6 +329,13 @@ export function KioskExperience(){
   // No seed flash: counts/cards wait for DB; seed only on failure.
   const groups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
+  /* Counter lookups use the same grouped catalog as tiles. Seed
+     fallback SKUs are only consulted in seed mode, never mixed into
+     a live DB session (stale pickup ids simply do not render). */
+  const counterSkuById=useMemo(()=>{const m=new Map<string,Sku>();
+    groups.forEach(g=>g.variants.forEach(v=>m.set(v.id,v)));
+    if(dbState==="seed")catalog.forEach(v=>{if(!m.has(v.id))m.set(v.id,v);});
+    return m;},[groups,dbState]);
   /* Flavor chips live in the filter drawer (Reddy 2026-12-20).
      Count = exact scoped grid count after tapping: same
      searchGroups matching with current filters applied. */
@@ -398,11 +415,6 @@ export function KioskExperience(){
       setNotice(`${flavorName} added to compare.`);}
   };
 
-  const toggle=(list:string[],set:(v:string[])=>void,id:string,max=99)=>{
-    if(list.includes(id))set(list.filter(x=>x!==id));
-    else if(list.length>=max)setNotice(`Compare holds up to ${max}. Remove one first.`);
-    else set([...list,id]);
-  };
   /* Clear/X navigation (Reddy bug 2026-12-19): never strand the
      customer in an all-flavors grid with no context. Clearing the
      query / Clear all / removing the last context chip returns to
@@ -707,8 +719,7 @@ export function KioskExperience(){
               if(v.trim())setMode("results");
               else if(filters.brand||filters.mood)setMode("results");
               else if(mode==="results")goHomeDiscovery();}}/>
-          {mode==="results"&&<>
-            {query.trim()&&<button type="button" className="ex-iconbtn"
+          {mode==="results"&&query.trim()&&<button type="button" className="ex-iconbtn"
               aria-label="Clear search, back to browsing" title="Clear search"
               onClick={exitSearch}><X size={18}/></button>}
             <button type="button"
@@ -719,11 +730,10 @@ export function KioskExperience(){
               <SlidersHorizontal size={18}/>
               {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
             </button>
-          </>}
         </div>
 
         {searchDocked&&mode==="idle"&&<div className="ex-search-spacer" aria-hidden="true"/>}
-        {mode==="results"&&filtersOpen&&counts&&
+        {filtersOpen&&counts&&
           <div className="ex-popover" role="dialog" aria-label="Refine results">
             <p className="m1-pophead">Flavor</p>
             {familyChips()}
@@ -747,7 +757,7 @@ export function KioskExperience(){
                 {m.label} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
             {activeChips&&<><p className="m1-pophead">Active filters</p>{activeChips}</>}
             <div className="ex-popfoot">
-              <Pill variant="outline" size="sm" onClick={()=>setFiltersOpen(false)}>
+              <Pill variant="outline" size="sm" onClick={()=>{setFiltersOpen(false);if(mode==="idle"){captureSearchFlip();setMode("results");}}}>
                 Show {hits.length} {hits.length===1?"flavor":"flavors"}</Pill>
             </div>
           </div>}
@@ -821,7 +831,7 @@ export function KioskExperience(){
                   className={filters.series===sn.name?"ex-serieschip on":"ex-serieschip"}
                   aria-pressed={filters.series===sn.name}
                   onClick={()=>setFilters(f=>({...f,series:f.series===sn.name?null:sn.name}))}>
-                  {sn.name} <span>{sn.count}</span></button>)}
+                  {sn.name}</button>)}
             </div>}
           </div>
           {correction&&<p className="ex-correction" role="status">
@@ -875,7 +885,7 @@ export function KioskExperience(){
         </footer>
       </div>}
 
-      {detail&&<div className="m1-overlay" onClick={()=>setDetail(null)}><div className="m1-detail" onClick={e=>e.stopPropagation()}>
+      {detail&&<div className="m1-overlay" onClick={()=>setDetail(null)}><div className="m1-detail" role="dialog" aria-modal="true" aria-label={`${detail.brand} ${detail.flavor_name}`} onClick={e=>e.stopPropagation()}>
         <button type="button" className="detail-close detail-close-corner" aria-label="Close product" title="Close"
           onClick={()=>setDetail(null)}><X size={18}/></button>
         <div className="m1-detailart"><DeviceArt p={detail} large/></div>
@@ -931,7 +941,7 @@ export function KioskExperience(){
       </div></div>}
 
       {showCompare&&<div className="m1-overlay" onClick={()=>setShowCompare(false)}>
-        <div className="sheet" onClick={e=>e.stopPropagation()}>
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Compare flavors" onClick={e=>e.stopPropagation()}>
           <div className="sheet-head"><h2>Compare</h2>
             <button type="button" className="detail-close" aria-label="Close compare" title="Close"
               onClick={()=>setShowCompare(false)}><X size={18}/></button></div>
@@ -990,7 +1000,7 @@ export function KioskExperience(){
           </div>;})()}
         </div></div>}
       {showCounter&&<div className="m1-overlay" onClick={()=>setShowCounter(false)}>
-        <div className="sheet counter-sheet" onClick={e=>e.stopPropagation()}>
+        <div className="sheet counter-sheet" role="dialog" aria-modal="true" aria-label="Review your selection" onClick={e=>e.stopPropagation()}>
           <div className="sheet-head">
             <h2>{counterPhase==="confirmed"?"Selected for counter":"Review your selection"}</h2>
             <button type="button" className="detail-close" aria-label="Close selection" title="Close"
@@ -1004,7 +1014,7 @@ export function KioskExperience(){
             : <p className="m1-note">Check your flavors, then confirm to get a
                 4-digit pickup code to show at the counter.</p>}
           <ol className="counter-list">
-            {counterIds.map(id=>{const p=(dbCatalog??[]).concat(catalog).find(x=>x.id===id); if(!p)return null;
+            {counterIds.map(id=>{const p=counterSkuById.get(id); if(!p)return null;
               return <li key={id}><DeviceArt p={p}/>
                 <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {strengthPill(p)}
                 {exploreSettings.showPrice?` · ${priceOf(p)!==null?`$${priceOf(p)!.toFixed(2)}`:"Ask staff for price"}`:""}
@@ -1014,7 +1024,7 @@ export function KioskExperience(){
                   onClick={()=>setQty(p,0)}><X size={17}/></button></li>;})}
           </ol>
           {counterCount===0&&<p className="m1-note">Your selection is empty. Add a flavor to get started.</p>}
-          {exploreSettings.showPrice&&counterCount>0&&(()=>{const items=counterIds.map(id=>(dbCatalog??[]).concat(catalog).find(x=>x.id===id)).filter(Boolean) as Sku[];
+          {exploreSettings.showPrice&&counterCount>0&&(()=>{const items=counterIds.map(id=>counterSkuById.get(id)).filter(Boolean) as Sku[];
             const known=items.filter(p=>priceOf(p)!==null)
               .map(p=>(priceOf(p) as number)*(counter[p.id]??1));
             return <p className="m1-note counter-total">{known.length===0
@@ -1037,7 +1047,7 @@ export function KioskExperience(){
           </div>
         </div></div>}
       {codeOpen&&<div className="m1-overlay" onClick={()=>setCodeOpen(false)}>
-        <div className="pin-card" onClick={e=>e.stopPropagation()}>
+        <div className="pin-card" role="dialog" aria-modal="true" aria-label="Have a pickup code?" onClick={e=>e.stopPropagation()}>
           <ShoppingBag size={28}/>
           <h2>Have a pickup code?</h2>
           <p>Enter your 4-digit code to restore your selection on this kiosk.</p>
@@ -1057,7 +1067,7 @@ export function KioskExperience(){
           <Pill variant="outline" size="md" onClick={()=>setCodeOpen(false)}>
             <ArrowLeft size={15}/> Back to browse</Pill>
         </div></div>}
-      {idleWarn!==null&&<div className="m1-overlay idle-overlay" role="alertdialog"
+      {idleWarn!==null&&<div className="m1-overlay idle-overlay" role="alertdialog" aria-modal="true"
         aria-label="Still browsing?">
         <div className="pin-card idle-card">
           <h2>Still browsing?</h2>
