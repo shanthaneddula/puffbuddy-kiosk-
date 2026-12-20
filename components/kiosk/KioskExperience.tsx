@@ -154,9 +154,8 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
 });
 
 const variantLabel = (v: Sku): string =>
-  [v.nicotine_pct < 0 && v.formula !== "nixodine" ? "" : strengthLabel(v),
-   v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod" : ""]
-   .filter(Boolean).join(" ");
+  v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod"
+  : strengthLabel(v);
 /** Prominent strength pill text: value + what it means. */
 const strengthPill = (v: Sku): string =>
   v.formula === "nixodine" ? "Nixodine · no nicotine"
@@ -167,6 +166,17 @@ const formatLabel = (v: Sku): string =>
   v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
   : v.format === "hookah_head" ? "Hookah" : "Disposable";
 
+/** Card top badge: unpublished strength never repeats the price-row
+    "Ask staff" — show puffs/format, else "Check strength". */
+const cardBadge = (v: Sku): string => {
+  const puffs=v.max_puffs?`${Math.round(v.max_puffs/1000)}k`:"";
+  if(v.formula!=="nixodine"&&v.nicotine_pct<0)
+    return [v.format!=="one_piece"?formatLabel(v):"",puffs].filter(Boolean).join(" · ")
+      || "Check strength";
+  const strength=v.formula==="nixodine"?"Nixodine":v.nicotine_pct===0?"0%":strengthPill(v);
+  return [strength,v.format!=="one_piece"?formatLabel(v):"",puffs]
+    .filter(Boolean).join(" · ");
+};
 const FAMILY_CHIPS=["Berry","Mango","Mint","Watermelon","Blue Razz","Peach","Strawberry","Ice"];
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
@@ -309,12 +319,11 @@ export function KioskExperience(){
   // No seed flash: counts/cards wait for DB; seed only on failure.
   const groups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
   const hits=useMemo(()=>searchGroups(groups,query,filters),[groups,query,filters]);
-  /* Flavor row shows ONLY in a selected brand grid (Reddy
-     2026-12-19: gone from Home/always). Chip count = exact scoped
-     grid count after tapping: same searchGroups matching with the
-     current brand/series/strength/mood filters applied. */
+  /* Flavor chips live in the filter drawer (Reddy 2026-12-20).
+     Count = exact scoped grid count after tapping: same
+     searchGroups matching with current filters applied. */
   const familyCounts=useMemo(()=>Object.fromEntries(FAMILY_CHIPS.map(f=>
-    [f,filters.brand?searchGroups(groups,f,filters).length:0])),
+    [f,searchGroups(groups,f,filters).length])),
     [groups,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
   /* A-Z within mood/brand/series (search score first when querying):
@@ -352,6 +361,8 @@ export function KioskExperience(){
   const counts=useMemo(
     ()=>filtersOpen?filterCounts(groups,query,filters):null,[filtersOpen,groups,query,filters]);
   const activeCount=activeFilterCount(filters);
+  const flavorActive=FAMILY_CHIPS.some(f=>query.trim().toLowerCase()===f.toLowerCase());
+  const filterBadgeCount=activeCount+(flavorActive?1:0);
   const correction=useMemo(
     ()=>query.trim()&&hits.length>0?searchCorrection(groups,query):null,
     [groups,query,hits.length]);
@@ -496,16 +507,35 @@ export function KioskExperience(){
     if(e.target===e.currentTarget)searchRef.current?.blur();
   };
 
-  const familyChips=()=><div className="ex-familychips"
-    role="group" aria-label={`${filters.brand??""} flavors`}>
-    <span className="ex-chiplabel" aria-hidden="true">Flavor</span>
+  const familyChips=()=><div className="ex-familychips ex-drawerchips"
+    role="group" aria-label="Flavor">
     {FAMILY_CHIPS.map(f=>{const n=familyCounts[f]??0;
       const on=query.trim().toLowerCase()===f.toLowerCase();
-      return <button key={f} type="button" disabled={n===0}
+      if(n===0&&!on)return null;
+      return <button key={f} type="button"
         className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
         onClick={()=>{if(on)clearQuery();else{setQuery(f);setMode("results");}}}>
         {f} <span>{n}</span></button>;})}
   </div>;
+  const activeChips=(activeCount>0||query.trim())&&
+    <div className="ex-activechips ex-draweractive" aria-label="Active filters">
+      {filters.mood&&<button type="button" className="ex-activechip"
+        onClick={()=>removeContextChip({...filters,mood:null})}>
+        {MOODS.find(m=>m.id===filters.mood)?.label} <X size={14}/></button>}
+      {filters.brand&&<button type="button" className="ex-activechip"
+        onClick={()=>removeContextChip({...filters,brand:null,series:null})}>
+        {filters.brand} <X size={14}/></button>}
+      {filters.series&&<button type="button" className="ex-activechip"
+        onClick={()=>setFilters(f=>({...f,series:null}))}>
+        {filters.series} <X size={14}/></button>}
+      {filters.strength&&<button type="button" className="ex-activechip"
+        onClick={()=>removeFilterChip({...filters,strength:null})}>
+        {filters.strength} {STRENGTH_SUBLABELS[filters.strength]} <X size={14}/></button>}
+      {query.trim()&&<button type="button" className="ex-activechip"
+        onClick={clearQuery}>“{query.trim()}” <X size={14}/></button>}
+      <button type="button" className="ex-clearall"
+        onClick={goHomeDiscovery}>Clear all</button>
+    </div>;
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
     const g=hit.group;
     const p=pickVariant(g,hit.matchedVariants);
@@ -531,9 +561,7 @@ export function KioskExperience(){
       {compareBtn}
       <p className="ex-eyebrow">{g.brand} · {g.series}</p>
       <h2>{g.flavorName}</h2>
-      <p className="ex-strengthpill">{strengthPill(p)}
-        {p.format!=="one_piece"?` · ${formatLabel(p)}`:""}
-        {p.max_puffs?` · ${Math.round(p.max_puffs/1000)}k`:""}</p>
+      <p className="ex-strengthpill">{cardBadge(p)}</p>
       {g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
       <div className="ex-visual"><DeviceArt p={p}/></div>
       {g.variants.length>1&&<div className="ex-chips" role="group"
@@ -682,11 +710,11 @@ export function KioskExperience(){
               onClick={exitSearch}><X size={18}/></button>}
             <button type="button"
               className={filtersOpen?"ex-iconbtn ex-filterbtn open":"ex-iconbtn ex-filterbtn"}
-              aria-label={activeCount>0?`Filters, ${activeCount} active`:"Filters"}
+              aria-label={filterBadgeCount>0?`Filters, ${filterBadgeCount} active`:"Filters"}
               aria-expanded={filtersOpen} title="Filters"
               onClick={()=>setFiltersOpen(!filtersOpen)}>
               <SlidersHorizontal size={18}/>
-              {activeCount>0&&<span className="ex-activedot" aria-hidden="true"/>}
+              {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
             </button>
           </>}
         </div>
@@ -694,27 +722,28 @@ export function KioskExperience(){
         {searchDocked&&mode==="idle"&&<div className="ex-search-spacer" aria-hidden="true"/>}
         {mode==="results"&&filtersOpen&&counts&&
           <div className="ex-popover" role="dialog" aria-label="Refine results">
+            <p className="m1-pophead">Flavor</p>
+            {familyChips()}
             <p className="m1-pophead">Strength</p>
-            <div className="m1-pillrow">{STRENGTH_FILTERS.map(s=>
+            <div className="m1-pillrow">{STRENGTH_FILTERS.filter(s=>counts.strength[s]>0||filters.strength===s).map(s=>
               <Pill key={s} variant="outline" size="sm" className="ex-strengthfilter"
                 disabled={counts.strength[s]===0&&filters.strength!==s} active={filters.strength===s}
                 onClick={()=>setFilters(f=>({...f,strength:f.strength===s?null:s}))}>
                 <span className="ex-sf-main">{s} <span className="ex-pillcount">{counts.strength[s]}</span></span>
                 <span className="ex-sf-sub">{STRENGTH_SUBLABELS[s]}</span></Pill>)}</div>
             <p className="m1-pophead">Brand</p>
-            <div className="m1-pillrow">{Object.keys(counts.brand).map(b=>
+            <div className="m1-pillrow">{Object.keys(counts.brand).filter(b=>counts.brand[b]>0||filters.brand===b).map(b=>
               <Pill key={b} variant="outline" size="sm"
                 disabled={counts.brand[b]===0&&filters.brand!==b} active={filters.brand===b}
                 onClick={()=>setFilters(f=>({...f,brand:f.brand===b?null:b}))}>
                 {b} <span className="ex-pillcount">{counts.brand[b]}</span></Pill>)}</div>
             <p className="m1-pophead">Mood</p>
-            <div className="m1-pillrow">{MOODS.map(m=>
+            <div className="m1-pillrow">{MOODS.filter(m=>counts.mood[m.id]>0||filters.mood===m.id).map(m=>
               <Pill key={m.id} variant="outline" size="sm" disabled={counts.mood[m.id]===0&&filters.mood!==m.id} active={filters.mood===m.id}
                 onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
                 {m.label} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
+            {activeChips&&<><p className="m1-pophead">Active filters</p>{activeChips}</>}
             <div className="ex-popfoot">
-              <Pill variant="ghost" size="sm" disabled={activeCount===0&&!query.trim()}
-                onClick={goHomeDiscovery}>Clear all</Pill>
               <Pill variant="outline" size="sm" onClick={()=>setFiltersOpen(false)}>
                 Show {hits.length} {hits.length===1?"flavor":"flavors"}</Pill>
             </div>
@@ -777,40 +806,20 @@ export function KioskExperience(){
         {mode==="results"&&<section
           className={`ex-results ex-rows-${exploreSettings.rows}${filters.brand?" ex-results-brand":""}`}
           aria-label="Flavor results" onPointerDown={blurOnEmptyTap}>
-          {filters.brand&&familyChips()}
           <div className="ex-chipbar">
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={`${filters.brand} series`}>
-              <span className="ex-chiplabel" aria-hidden="true">Series</span>
               <button type="button" className={!filters.series?"ex-serieschip on":"ex-serieschip"}
                 aria-pressed={!filters.series}
                 onClick={()=>setFilters(f=>({...f,series:null}))}>
                 All {filters.brand}</button>
-              {brandSeries.map(sn=>
+              {brandSeries.filter(sn=>sn.count>0).map(sn=>
                 <button key={sn.name} type="button"
                   className={filters.series===sn.name?"ex-serieschip on":"ex-serieschip"}
                   aria-pressed={filters.series===sn.name}
                   onClick={()=>setFilters(f=>({...f,series:f.series===sn.name?null:sn.name}))}>
                   {sn.name} <span>{sn.count}</span></button>)}
             </div>}
-          {activeCount>0&&<div className="ex-activechips" aria-label="Active filters">
-            {filters.mood&&<button type="button" className="ex-activechip"
-              onClick={()=>removeContextChip({...filters,mood:null})}>
-              {MOODS.find(m=>m.id===filters.mood)?.label} <X size={14}/></button>}
-            {filters.brand&&<button type="button" className="ex-activechip"
-              onClick={()=>removeContextChip({...filters,brand:null,series:null})}>
-              {filters.brand} <X size={14}/></button>}
-            {filters.series&&<button type="button" className="ex-activechip"
-              onClick={()=>setFilters(f=>({...f,series:null}))}>
-              {filters.series} <X size={14}/></button>}
-            {filters.strength&&<button type="button" className="ex-activechip"
-              onClick={()=>removeFilterChip({...filters,strength:null})}>
-              {filters.strength} {STRENGTH_SUBLABELS[filters.strength]} <X size={14}/></button>}
-            {query.trim()&&<button type="button" className="ex-activechip"
-              onClick={clearQuery}>“{query.trim()}” <X size={14}/></button>}
-            <button type="button" className="ex-clearall"
-              onClick={goHomeDiscovery}>Clear all</button>
-          </div>}
           </div>
           {correction&&<p className="ex-correction" role="status">
             Showing matches for “{correction.to}” — you typed “{correction.from}”.</p>}
@@ -966,7 +975,7 @@ export function KioskExperience(){
                         ({...prev,[compareGroups[ci].key]:v.id}))}>
                       {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
                         aria-label="selected">✓</span>}{variantLabel(v)}
-                      {priceOf(v)!==null?` · $${priceOf(v)!.toFixed(2)}`:""}</button>)}
+                      </button>)}
                   </div>}
                 <div className="compare-actions">
                 {renderAddControl(p,compareGroups[ci])}
