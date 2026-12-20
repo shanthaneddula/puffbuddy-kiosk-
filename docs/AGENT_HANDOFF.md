@@ -390,3 +390,19 @@ with the link/iPad — owner-accepted for testing.
   label strength + Kit/Pod), chips one row 44px, visual reserved
   48-62px, landscape lifestyle photos object-fit:cover in tile
   (portrait contain; detail/compare unchanged).
+
+## Spec implementation 2026-12-20 (Reddy-approved)
+Reddy decisions: Home ghost/light separate from PuffBuddy logo anchor;
+compare cap configurable Settings 3/4 default 3, cap toast; visible
+small lock, PIN toggle unchanged. Hierarchy: solid dark only Review
+selection; selected/active soft tint #eef2f6 + 1.5px charcoal border,
+no green/blue (supersedes graphite fill). Series segmented tabs,
+active filters conditional + Clear all, filtered counts, flavor fade.
+Variant preview decoupled from committed SKU: stepper qty, both
+Kit/Pod addable with check dot + "+ Add Pod/Kit". Compare flavor-level
+(group key), Kit/Pod toggle per column, icon top-left 48px.
+Idle: browse 90s direct attract; selection/compare warn 60s +
+15s Still browsing Keep/Start over; Review/pickup 150s; reset clears
+selection/compare/search/filters/page/21+ gate. Tray Clear.
+Touch hardening CSS. Pickup Back to browse. Pickup code still
+same-iPad localStorage 2h — backend staff lookup NOT built, next work.

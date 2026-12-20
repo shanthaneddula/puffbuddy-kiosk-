@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
-  House, Leaf, LockKeyhole, Plus, RotateCw, Scale, Search, ShoppingBag,
+  House, Leaf, LockKeyhole, Minus, Plus, RotateCw, Scale, Search, ShoppingBag,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
@@ -188,7 +188,7 @@ export function KioskExperience(){
   const [filtersOpen,setFiltersOpen]=useState(false);
   const [selectedVariant,setSelectedVariant]=useState<Record<string,string>>({});
   const [compare,setCompare]=useState<string[]>([]);
-  const [counter,setCounter]=useState<string[]>([]);
+  const [counter,setCounter]=useState<Record<string,number>>({});
   const [notice,setNotice]=useState<string|null>(null);
   const [detail,setDetail]=useState<Sku|null>(null);
   /* Inline-expansion prototype (Preview only, Reddy mock 2026-12-19):
@@ -252,44 +252,57 @@ export function KioskExperience(){
      customer can recover the list with "Have a code?" (2h expiry). */
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);
-    setSelectedVariant({});setCompare([]);setCounter([]);setPickupCode(null);
+    setSelectedVariant({});setCompare([]);setCounter({});setPickupCode(null);
     setCounterPhase("review");setNotice(null);setDetail(null);setPinOk(false);
     setPinEntry("");setPinError(false);setPage(0);setShowCompare(false);
     setShowCounter(false);setCodeOpen(false);setIdleWarn(null);
     setSearchDocked(false);searchFlipRef.current=null;},[]);
-  const baseIdleMs=exploreSettings.idleSec===null
-    ? brandConfig.idleResetMs : exploreSettings.idleSec*1000;
-  /* Counter / confirmation screens get longer before reset (G). */
-  const idleMs=(showCounter||counter.length>0||compare.length>0)
-    ? Math.max(baseIdleMs*3,120_000) : baseIdleMs;
+  /* State-aware idle (spec 2026-12-20): browse/no-selection resets
+     directly at 90s with no modal; selection/compare warns at 60s
+     with a 15s "Still browsing?" countdown; Review/pickup gets
+     2.5 minutes. Settings idleSec 0 = off; otherwise spec timings
+     govern (45/90 setting kept for compatibility, browse uses 90s).
+     Activity = pointer/touch/key/input/scroll only. */
+  const counterIds=Object.keys(counter);
+  const counterCount=Object.values(counter).reduce((a,b)=>a+b,0);
+  const hasSelection=counterCount>0||compare.length>0;
+  const idleOff=exploreSettings.idleSec===0;
+  const idlePlan=showCounter||codeOpen
+    ? {totalMs:150_000,warnMs:15_000}
+    : hasSelection ? {totalMs:75_000,warnMs:15_000}
+    : {totalMs:90_000,warnMs:0};
   useEffect(()=>{
-    if(screen==="attract"||screen==="admin"||baseIdleMs===0){setIdleWarn(null);return;}
-    const warnMs=Math.min(15_000,Math.floor(idleMs/3));
+    if(screen==="attract"||screen==="admin"||idleOff){setIdleWarn(null);return;}
     let warnTimer:ReturnType<typeof setTimeout>|null=null;
     let tick:ReturnType<typeof setInterval>|null=null;
     const clearAll=()=>{if(timer.current)clearTimeout(timer.current);
       if(warnTimer)clearTimeout(warnTimer); if(tick)clearInterval(tick);};
     const arm=()=>{clearAll(); setIdleWarn(null);
-      warnTimer=setTimeout(()=>{
-        let left=Math.ceil(warnMs/1000); setIdleWarn(left);
+      if(idlePlan.warnMs>0)warnTimer=setTimeout(()=>{
+        let left=Math.ceil(idlePlan.warnMs/1000); setIdleWarn(left);
         tick=setInterval(()=>{left-=1; if(left>0)setIdleWarn(left);},1000);
-      },Math.max(idleMs-warnMs,0));
-      timer.current=setTimeout(reset,idleMs);};
-    const ev:(keyof WindowEventMap)[]=["pointerdown","keydown","touchstart"];
-    ev.forEach(e=>window.addEventListener(e,arm,{passive:true})); arm();
-    return ()=>{ev.forEach(e=>window.removeEventListener(e,arm)); clearAll();};
-  },[screen,reset,idleMs,baseIdleMs]);
+      },Math.max(idlePlan.totalMs-idlePlan.warnMs,0));
+      timer.current=setTimeout(reset,idlePlan.totalMs);};
+    const ev:(keyof WindowEventMap)[]=
+      ["pointerdown","keydown","touchstart","input","scroll"];
+    ev.forEach(e=>window.addEventListener(e,arm,{passive:true,capture:true}));
+    arm();
+    return ()=>{ev.forEach(e=>window.removeEventListener(e,arm,{capture:true}));
+      clearAll();};
+  },[screen,reset,idleOff,idlePlan.totalMs,idlePlan.warnMs]);
   /* Persist selection+code once a code exists; clear when emptied. */
   useEffect(()=>{
     try{
-      if(pickupCode&&counter.length>0)
+      if(pickupCode&&counterCount>0)
         window.localStorage.setItem(PICKUP_STORAGE_KEY,JSON.stringify(
-          {code:pickupCode,ids:counter,expiresAt:Date.now()+PICKUP_TTL_MS}));
-      else if(pickupCode&&counter.length===0){
+          {code:pickupCode,
+           ids:Object.entries(counter).flatMap(([id,q])=>Array(q).fill(id)),
+           expiresAt:Date.now()+PICKUP_TTL_MS}));
+      else if(pickupCode&&counterCount===0){
         window.localStorage.removeItem(PICKUP_STORAGE_KEY); setPickupCode(null);
       }
     }catch{ /* private mode */ }
-  },[pickupCode,counter]);
+  },[pickupCode,counter,counterCount]);
 
   const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
   const [dbState,setDbState]=useState<"loading"|"db"|"seed">("loading");
@@ -367,9 +380,9 @@ export function KioskExperience(){
     [groups,query,hits.length]);
   const brandSeries=useMemo(()=>filters.brand
     ? [...new Set(groups.filter(g=>g.brand===filters.brand).map(g=>g.series))].sort()
-        .map(sn=>({name:sn,count:groups.filter(g=>g.brand===filters.brand&&g.series===sn).length}))
-    : [],[groups,filters.brand]);
-  const dockVisible=compare.length>0||counter.length>0;
+        .map(sn=>({name:sn,count:searchGroups(groups,query,{...filters,series:sn}).length}))
+    : [],[groups,filters,query]);
+  const dockVisible=compare.length>0||counterCount>0;
   const detailGroup=detail
     ? groups.find(g=>g.variants.some(v=>v.id===detail.id)) : undefined;
   /* Compare vs selected (Reddy iPad 2026-12-20): Add-selected and
@@ -379,11 +392,22 @@ export function KioskExperience(){
      selection (cap 4, existing max) and says so. A compare set of
      >=2 (tile scale icons) takes precedence, labeled Compare (M)
      beside the distinct "N selected" tray count. */
-  const compareFromSelection=compare.length<2&&counter.length>=2;
-  const compareCount=compare.length>=2?compare.length:Math.min(counter.length,4);
+  const compareCap=exploreSettings.compareCap;
+  const selectedGroupKeys=[...new Set(counterIds.map(id=>
+    groups.find(g=>g.variants.some(v=>v.id===id))?.key).filter(Boolean)as string[])];
+  const compareFromSelection=compare.length<2&&selectedGroupKeys.length>=2;
+  const compareCount=compare.length>=2?compare.length
+    :Math.min(selectedGroupKeys.length,compareCap);
   const openCompare=()=>{
-    if(compareFromSelection)setCompare(counter.slice(0,4));
+    if(compareFromSelection)setCompare(selectedGroupKeys.slice(0,compareCap));
     setShowCompare(true);
+  };
+  const toggleCompare=(groupKey:string,flavorName:string)=>{
+    if(compare.includes(groupKey))setCompare(compare.filter(x=>x!==groupKey));
+    else if(compare.length>=compareCap)
+      setNotice(`Compare holds ${compareCap} flavors — remove one to add another.`);
+    else {setCompare([...compare,groupKey]);
+      setNotice(`${flavorName} added to compare.`);}
   };
 
   const toggle=(list:string[],set:(v:string[])=>void,id:string,max=99)=>{
@@ -424,31 +448,62 @@ export function KioskExperience(){
     else setFilters(next);
   };
   const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setPinEntry("");setPinError(false);setPinOk(!exploreSettings.pinGate);setScreen("admin");};
+  const setQty=(p:Sku,qty:number)=>{
+    setCounter(prev=>{const next={...prev};
+      if(qty<=0)delete next[p.id]; else next[p.id]=qty; return next;});
+  };
+  const addToCounter=(p:Sku)=>{
+    setQty(p,(counter[p.id]??0)+1);
+    setNotice(`${p.flavor_name} added to your selection.`);
+  };
   const toggleCounter=(p:Sku)=>{
-    const adding=!counter.includes(p.id);
-    toggle(counter,setCounter,p.id);
-    setNotice(adding?`${p.flavor_name} added to your selection.`
-      :`${p.flavor_name} removed from your selection.`);
+    if(counter[p.id]){setQty(p,0);
+      setNotice(`${p.flavor_name} removed from your selection.`);}
+    else addToCounter(p);
+  };
+  /* Stepper / Add control: preview variant is decoupled from the
+     committed SKU. If the other variant is selected, label says
+     "+ Add Pod/Kit" so both can be added without overwriting. */
+  const renderAddControl=(p:Sku,g?:FlavorGroup<Sku>,large?:boolean)=>{
+    const qty=counter[p.id]??0;
+    const otherSelected=g?.variants.some(v=>v.id!==p.id&&(counter[v.id]??0)>0);
+    const variantWord=p.format==="pod_refill"?"Pod":p.format==="pod_kit"?"Kit":"";
+    if(qty>0)return <div className={`ex-stepper${large?" large":""}`}
+      role="group" aria-label={`${p.flavor_name} quantity`}>
+      <button type="button" aria-label={`Remove one ${p.flavor_name}`}
+        onClick={e=>{e.stopPropagation();setQty(p,qty-1);}}>
+        <Minus size={18}/></button>
+      <span aria-label={`${qty} selected`}>{qty}</span>
+      <button type="button" aria-label={`Add one more ${p.flavor_name}`}
+        onClick={e=>{e.stopPropagation();setQty(p,qty+1);}}>
+        <Plus size={18}/></button>
+    </div>;
+    return <button type="button" className={`ex-add${large?" large":""}`}
+      aria-label={`Add ${p.flavor_name}${variantWord?` ${variantWord}`:""} to selection`}
+      onClick={e=>{e.stopPropagation();addToCounter(p);}}>
+      <Plus size={16}/> Add{otherSelected&&variantWord?` ${variantWord}`:""}
+    </button>;
   };
   const confirmSelection=()=>{
     const code=pickupCode??String(Math.floor(1000+Math.random()*9000));
     /* Save synchronously at confirmation, before any Start over / reset
        clears the tray, so the code can always restore this selection. */
     try{window.localStorage.setItem(PICKUP_STORAGE_KEY,JSON.stringify(
-      {code,ids:counter,expiresAt:Date.now()+PICKUP_TTL_MS}));}catch{ /* private mode */ }
+      {code,ids:Object.entries(counter).flatMap(([id,q])=>Array(q).fill(id)),
+       expiresAt:Date.now()+PICKUP_TTL_MS}));}catch{ /* private mode */ }
     setPickupCode(code);
     setCounterPhase("confirmed");
   };
   const startOver=()=>{
     /* Clear only the current tray. The confirmed selection+code stays
        saved on this kiosk (2h) so "Have a pickup code?" can restore it. */
-    setPickupCode(null); setCounter([]); setCounterPhase("review");
+    setPickupCode(null); setCounter({}); setCounterPhase("review");
     setShowCounter(false); goHomeDiscovery();
   };
   const restoreByCode=(code:string)=>{
     const saved=loadPickup();
     if(saved&&saved.code===code&&saved.ids.length>0){
-      setCounter(saved.ids); setPickupCode(saved.code);
+      setCounter(saved.ids.reduce<Record<string,number>>((m,id)=>({...m,[id]:(m[id]??0)+1}),{})); setPickupCode(saved.code);
       setCounterPhase("confirmed"); setCodeOpen(false); setCodeEntry("");
       setCodeError(null);
       if(screen==="attract")setScreen("age");
@@ -477,8 +532,8 @@ export function KioskExperience(){
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
     const g=hit.group;
     const p=pickVariant(g,hit.matchedVariants);
-    const inCompare=compare.includes(p.id);
-    const selected=counter.includes(p.id);
+    const inCompare=compare.includes(g.key);
+    const selected=g.variants.some(v=>(counter[v.id]??0)>0);
     const price=priceOf(p);
     const expanded=expandedKey===g.key;
     const dimmed=expandedKey!==null&&!expanded;
@@ -488,7 +543,8 @@ export function KioskExperience(){
           className={v.id===p.id?"ex-chip on":"ex-chip"} aria-pressed={v.id===p.id}
           onClick={e=>{e.stopPropagation();
             setSelectedVariant(prev=>({...prev,[g.key]:v.id}));}}>
-          {variantLabel(v)}{priceOf(v)!==null?` · $${priceOf(v)!.toFixed(2)}`:""}</button>)}
+          {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
+            aria-label="selected">✓</span>}{variantLabel(v)}{priceOf(v)!==null?` · $${priceOf(v)!.toFixed(2)}`:""}</button>)}
       </div>;
     const priceStock=(exploreSettings.showPrice||exploreSettings.showStock)&&
         <div className="ex-pricestock">
@@ -504,19 +560,16 @@ export function KioskExperience(){
               </>}
         </div>;
     const actions=<div className="ex-tileactions">
-        <button type="button" className={selected?"ex-add on":"ex-add"}
-          aria-pressed={selected}
-          aria-label={selected?`Remove ${g.flavorName} from selection`:`Add ${g.flavorName} to selection`}
-          onClick={e=>{e.stopPropagation();toggleCounter(p);}}>
-          {selected?<>Selected</>:<><Plus size={16}/> Add</>}
-        </button>
-        <button type="button" className={inCompare?"ex-comparebtn on":"ex-comparebtn"}
-          aria-label={inCompare?`Remove ${g.flavorName} from compare`:`Add ${g.flavorName} to compare`}
-          aria-pressed={inCompare} title="Compare"
-          onClick={e=>{e.stopPropagation();toggle(compare,setCompare,p.id,4);}}>
-          <Scale size={18}/>
-        </button>
+        {renderAddControl(p,g)}
       </div>;
+    const compareBtn=<button type="button"
+        className={inCompare?"ex-comparebtn on":"ex-comparebtn"}
+        aria-label={inCompare?`Remove ${g.flavorName} from compare`:`Add ${g.flavorName} to compare`}
+        aria-pressed={inCompare} title="Compare"
+        onClick={e=>{e.stopPropagation();toggleCompare(g.key,g.flavorName);}}>
+        <Scale size={20}/>
+      </button>;
+
     return <article key={g.key}
       ref={el=>{if(el)tileRefs.current.set(g.key,el);else tileRefs.current.delete(g.key);}}
       className={`ex-tile${selected?" selected":""}${expanded?" expanded":""}${dimmed?" dimmed":""}`}
@@ -525,6 +578,7 @@ export function KioskExperience(){
       onClick={()=>setExpandedKey(expanded?null:g.key)}>
       {selected&&<span className="ex-selected-badge" aria-label="Selected">
         <Check size={16} strokeWidth={3}/></span>}
+      {compareBtn}
       <div className="ex-tile-main">
       <p className="ex-eyebrow">{g.brand} · {g.series}</p>
       <h2>{g.flavorName}</h2>
@@ -580,7 +634,7 @@ export function KioskExperience(){
           <p className="m1-store-name">{brandConfig.name}</p>
           <h1>{brandConfig.tagline}</h1>
           <AttractCarousel settings={attractSettings}/>
-          <Pill variant="accent" size="lg" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></Pill>
+          <Pill variant="outline" size="lg" className="ex-ghost-cta" onClick={()=>setScreen("age")}>21+ · Tap to Explore <ArrowRight size={19}/></Pill>
           <p className="m1-fine">For adults 21 and older only. Please have valid ID ready.</p>
           <p className="m1-warning">WARNING: This product contains nicotine. Nicotine is an addictive chemical.</p>
           <button type="button" className="have-code"
@@ -592,7 +646,7 @@ export function KioskExperience(){
           <h2>Are you 21 <span>or older?</span></h2>
           <p>By continuing you confirm you meet the legal age to view age-restricted products here.</p>
           <p className="m1-warning">WARNING: This product contains nicotine. Nicotine is an addictive chemical.</p>
-          <Pill variant="accent" size="lg" className="m1-age-yes" onClick={()=>setScreen("explore")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
+          <Pill variant="outline" size="lg" className="m1-age-yes ex-ghost-cta" onClick={()=>setScreen("explore")}>Yes, I’m 21 or older <ArrowRight size={19}/></Pill>
           <Pill variant="outline" size="md" className="m1-age-no" onClick={reset}>No, take me back</Pill>
         </div></section>}
       </>}
@@ -717,7 +771,7 @@ export function KioskExperience(){
             <div className="ex-popfoot">
               <Pill variant="ghost" size="sm" disabled={activeCount===0&&!query.trim()}
                 onClick={goHomeDiscovery}>Clear all</Pill>
-              <Pill variant="dark" size="sm" active onClick={()=>setFiltersOpen(false)}>
+              <Pill variant="outline" size="sm" onClick={()=>setFiltersOpen(false)}>
                 Show {hits.length} {hits.length===1?"flavor":"flavors"}</Pill>
             </div>
           </div>}
@@ -811,6 +865,8 @@ export function KioskExperience(){
               {filters.strength} {STRENGTH_SUBLABELS[filters.strength]} <X size={14}/></button>}
             {query.trim()&&<button type="button" className="ex-activechip"
               onClick={clearQuery}>“{query.trim()}” <X size={14}/></button>}
+            <button type="button" className="ex-clearall"
+              onClick={goHomeDiscovery}>Clear all</button>
             <span className="ex-resultcount" role="status">
               {hits.length} {hits.length===1?"flavor":"flavors"}</span>
           </div>}
@@ -822,6 +878,10 @@ export function KioskExperience(){
                 style={{gridTemplateColumns:`repeat(${columnsForRows(exploreSettings.rows)},1fr)`,
                         gridTemplateRows:`repeat(${exploreSettings.rows},1fr)`}}>
                 {visibleHits.map(renderTile)}
+                {Array.from({length:Math.max(0,capacity-visibleHits.length-
+                  (typeof expandedKey!=="undefined"&&expandedKey?1:0))},
+                  (_,k)=><div key={`filler-${k}`} className="ex-tile ex-tile-filler"
+                    aria-hidden="true"/>)}
               </div>
             : dbState==="loading"
               ? <div className="m1-empty ex-empty"><h2>Loading flavors…</h2></div>
@@ -831,7 +891,7 @@ export function KioskExperience(){
                   {query.trim()&&<Pill variant="outline" size="md" onClick={clearQuery}>Clear search</Pill>}
                   {activeCount>0&&<Pill variant="outline" size="md"
                     onClick={goHomeDiscovery}>Clear filters</Pill>}
-                  <Pill variant="dark" size="md" active onClick={goHomeDiscovery}>Browse by mood or brand</Pill>
+                  <Pill variant="outline" size="md" onClick={goHomeDiscovery}>Browse by mood or brand</Pill>
                 </div>
               </div>}
           {hits.length>0&&<div className="ex-pager">
@@ -845,17 +905,21 @@ export function KioskExperience(){
 
         <footer className={dockVisible?"m1-dock show ex-tray":"m1-dock ex-tray"}
           aria-hidden={!dockVisible}>
-          {counter.length>0&&<span className="ex-traycount" role="status">
-            <ShoppingBag size={18}/> {counter.length} selected
+          {counterCount>0&&<span className="ex-traycount" role="status">
+            <ShoppingBag size={18}/> {counterCount} selected
             {pickupCode?` · code ${pickupCode}`:""}</span>}
-          {(compare.length>0||counter.length>=2)&&<Pill variant="outline" size="md" disabled={compareCount<2}
+          {(compare.length>0||selectedGroupKeys.length>=2)&&<Pill variant="outline" size="md" disabled={compareCount<2}
             onClick={openCompare}>
             <Scale size={17}/> {compare.length>=2?`Compare (${compare.length})`
-              :counter.length>=2?`Compare selected (${compareCount}${counter.length>4?` of ${counter.length}`:""})`
+              :selectedGroupKeys.length>=2?`Compare selected (${compareCount}${selectedGroupKeys.length>compareCap?` of ${selectedGroupKeys.length}`:""})`
               :"Compare — add 1 more"}</Pill>}
-          {counter.length>0&&<Pill variant="dark" size="md" active
+          <Pill variant="ghost" size="md"
+            onClick={()=>{setCounter({});setCompare([]);setPickupCode(null);
+              setNotice("Selection cleared.");}}>Clear</Pill>
+          {counterCount>0&&<Pill variant="dark" size="md" active
+            className="ex-review-primary"
             onClick={()=>{setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
-            Review selection ({counter.length}) <ArrowRight size={17}/></Pill>}
+            Review selection ({counterCount}) <ArrowRight size={17}/></Pill>}
         </footer>
       </div>}
 
@@ -875,7 +939,8 @@ export function KioskExperience(){
                 aria-pressed={v.id===detail.id}
                 onClick={()=>{setDetail(v);
                   setSelectedVariant(prev=>({...prev,[detailGroup.key]:v.id}));}}>
-                {variantLabel(v)}</button>)}
+                {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
+                  aria-label="selected">✓</span>}{variantLabel(v)}</button>)}
             </div>}
           <div className="detail-specs">
             <span><b>{strengthPill(detail)}</b><small>Strength</small></span>
@@ -893,19 +958,20 @@ export function KioskExperience(){
           {(detail.sweetness_level>=0||detail.cooling_level>=0)&&
             <p className="m1-note ex-draftnote">Scores published by {detail.brand}.</p>}
           {(displayConfig.showShelfSlot&&detail.shelf_slot)&&<p className="m1-note">Shelf {detail.shelf_slot}</p>}
-          <Pill variant="accent" size="lg" className="m1-selectbtn" active={counter.includes(detail.id)}
-            onClick={()=>toggleCounter(detail)}>
-            {counter.includes(detail.id)?"Selected for counter ✓ — tap to remove":"Add to selection"}</Pill>
+          <div className="detail-addrow">
+            {renderAddControl(detail,detailGroup,true)}
+            {(counter[detail.id]??0)>0&&<span className="m1-note">Selected for counter</span>}
+          </div>
           <p className="detail-nextstep">Next: tap <b>Review selection</b> in the tray, confirm,
             then show your pickup code at the counter.</p>
           <div className="detail-actions">
-            <Pill variant="outline" size="md" active={compare.includes(detail.id)}
-              onClick={()=>toggle(compare,setCompare,detail.id,4)}>
-              <Scale size={16}/> {compare.includes(detail.id)?"In compare ✓":"Add to compare"}</Pill>
-            {counter.length>0&&<Pill variant="dark" size="md" active
+            {detailGroup&&<Pill variant="outline" size="md" active={compare.includes(detailGroup.key)}
+              onClick={()=>toggleCompare(detailGroup.key,detail.flavor_name)}>
+              <Scale size={16}/> {compare.includes(detailGroup.key)?"In compare ✓":"Add to compare"}</Pill>}
+            {counterCount>0&&<Pill variant="outline" size="md"
               onClick={()=>{setDetail(null);
                 setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
-              Review selection ({counter.length})</Pill>}
+              Review selection ({counterCount})</Pill>}
             <Pill variant="ghost" size="sm" onClick={()=>setDetail(null)}>
               <ArrowLeft size={15}/> Back to browsing</Pill>
           </div>
@@ -918,8 +984,9 @@ export function KioskExperience(){
             <button type="button" className="detail-close" aria-label="Close compare" title="Close"
               onClick={()=>setShowCompare(false)}><X size={18}/></button></div>
           <p className="m1-note">Highlighted rows are where these differ.</p>
-          {(()=>{const items=compare.map(id=>(dbCatalog??[]).concat(catalog).find(x=>x.id===id))
-              .filter((x):x is Sku=>Boolean(x));
+          {(()=>{const compareGroups=compare.map(k=>groups.find(g=>g.key===k))
+              .filter((g):g is FlavorGroup<Sku>=>Boolean(g));
+            const items=compareGroups.map(g=>pickVariant(g,g.variants));
             const rows:{label:string;value:(p:Sku)=>string}[]=[
               ...(exploreSettings.showPrice?[{label:"Price",value:(p:Sku)=>priceOf(p)!==null?`$${priceOf(p)!.toFixed(2)}`:"Ask staff"}]:[]),
               ...(exploreSettings.showStock?[{label:"Stock",value:(p:Sku)=>stockOf(p)}]:[]),
@@ -933,7 +1000,7 @@ export function KioskExperience(){
               ...(items.some(p=>p.cooling_level>=0)?[{label:"Ice",value:(p:Sku)=>p.cooling_level>=0?`${p.cooling_level}/3 · ${iceLabel(p.cooling_level)}`:"—"}]:[]),
             ];
             return <div className="compare-grid" style={{gridTemplateColumns:`repeat(${Math.max(items.length,1)},1fr)`}}>
-            {items.map(p=><article key={p.id} className="compare-col">
+            {items.map((p,ci)=><article key={compareGroups[ci].key} className="compare-col">
                 <DeviceArt p={p}/>
                 <p className="m1-brandline">{p.brand} · {p.series}</p>
                 <h3>{p.flavor_name}</h3>
@@ -949,11 +1016,23 @@ export function KioskExperience(){
                     <dt>{r.label}</dt><dd>{r.value(p)}</dd></div>;})}
                 </dl>
                 {p.secondary_note&&<p className="compare-note">{p.secondary_note}</p>}
+                {compareGroups[ci].variants.length>1&&
+                  <div className="ex-chips compare-variantchips" role="group"
+                    aria-label={`${p.flavor_name} variant`}>
+                    {compareGroups[ci].variants.map(v=><button key={v.id} type="button"
+                      className={v.id===p.id?"ex-chip on":"ex-chip"}
+                      aria-pressed={v.id===p.id}
+                      onClick={()=>setSelectedVariant(prev=>
+                        ({...prev,[compareGroups[ci].key]:v.id}))}>
+                      {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
+                        aria-label="selected">✓</span>}{variantLabel(v)}
+                      {priceOf(v)!==null?` · $${priceOf(v)!.toFixed(2)}`:""}</button>)}
+                  </div>}
                 <div className="compare-actions">
-                <Pill variant="accent" size="md" active={counter.includes(p.id)}
-                  onClick={()=>toggleCounter(p)}>
-                  {counter.includes(p.id)?"Selected ✓":"Add to selection"}</Pill>
-                <Pill variant="ghost" size="sm" onClick={()=>toggle(compare,setCompare,p.id,4)}>Remove from compare</Pill>
+                {renderAddControl(p,compareGroups[ci])}
+                <Pill variant="ghost" size="sm"
+                  onClick={()=>toggleCompare(compareGroups[ci].key,p.flavor_name)}>
+                  Remove from compare</Pill>
                 </div>
               </article>)}
           </div>;})()}
@@ -973,17 +1052,19 @@ export function KioskExperience(){
             : <p className="m1-note">Check your flavors, then confirm to get a
                 4-digit pickup code to show at the counter.</p>}
           <ol className="counter-list">
-            {counter.map(id=>{const p=(dbCatalog??[]).concat(catalog).find(x=>x.id===id); if(!p)return null;
+            {counterIds.map(id=>{const p=(dbCatalog??[]).concat(catalog).find(x=>x.id===id); if(!p)return null;
               return <li key={id}><DeviceArt p={p}/>
                 <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {strengthPill(p)}
                 {exploreSettings.showPrice?` · ${priceOf(p)!==null?`$${priceOf(p)!.toFixed(2)}`:"Ask staff for price"}`:""}
                 {exploreSettings.showStock?` · ${stockOf(p)}`:""}</small></span>
+                {renderAddControl(p)}
                 <button type="button" className="counter-remove" aria-label={`Remove ${p.flavor_name}`} title="Remove"
-                  onClick={()=>toggleCounter(p)}><X size={17}/></button></li>;})}
+                  onClick={()=>setQty(p,0)}><X size={17}/></button></li>;})}
           </ol>
-          {counter.length===0&&<p className="m1-note">Your selection is empty. Add a flavor to get started.</p>}
-          {exploreSettings.showPrice&&counter.length>0&&(()=>{const items=counter.map(id=>(dbCatalog??[]).concat(catalog).find(x=>x.id===id)).filter(Boolean) as Sku[];
-            const known=items.map(priceOf).filter((v):v is number=>v!==null);
+          {counterCount===0&&<p className="m1-note">Your selection is empty. Add a flavor to get started.</p>}
+          {exploreSettings.showPrice&&counterCount>0&&(()=>{const items=counterIds.map(id=>(dbCatalog??[]).concat(catalog).find(x=>x.id===id)).filter(Boolean) as Sku[];
+            const known=items.filter(p=>priceOf(p)!==null)
+              .map(p=>(priceOf(p) as number)*(counter[p.id]??1));
             return <p className="m1-note counter-total">{known.length===0
               ? <>Total: <b>ask staff</b></>
               : <>Total{known.length<items.length?` (known prices, ${items.length-known.length} ask staff)`:""}: <b>${known.reduce((a,b)=>a+b,0).toFixed(2)}</b></>}</p>;})()}
@@ -991,13 +1072,15 @@ export function KioskExperience(){
             {counterPhase==="review"
               ? <>
                   <Pill variant="outline" size="md" onClick={()=>setShowCounter(false)}>Add another</Pill>
-                  <Pill variant="accent" size="lg" disabled={counter.length===0}
+                  <Pill variant="outline" size="lg" disabled={counterCount===0}
                     onClick={confirmSelection}>Confirm selection</Pill>
                 </>
               : <>
-                  <Pill variant="outline" size="md" onClick={()=>setShowCounter(false)}>Add another</Pill>
+                  <Pill variant="outline" size="md" onClick={()=>setShowCounter(false)}>
+                    Back to browse</Pill>
                   <Pill variant="ghost" size="md" onClick={startOver}>Start over</Pill>
-                  <Pill variant="dark" size="md" active onClick={()=>setShowCounter(false)}>Done — show at counter</Pill>
+                  <Pill variant="outline" size="md" onClick={()=>setShowCounter(false)}>
+                    Done — show at counter</Pill>
                 </>}
           </div>
         </div></div>}
@@ -1019,18 +1102,18 @@ export function KioskExperience(){
                   if(next.length===4)restoreByCode(next);
                 }}>{k}</button>)}
           </div>
-          <Pill variant="ghost" size="sm" onClick={()=>setCodeOpen(false)}>
-            <ArrowLeft size={15}/> Back</Pill>
+          <Pill variant="outline" size="md" onClick={()=>setCodeOpen(false)}>
+            <ArrowLeft size={15}/> Back to browse</Pill>
         </div></div>}
       {idleWarn!==null&&<div className="m1-overlay idle-overlay" role="alertdialog"
-        aria-label="Still there?">
+        aria-label="Still browsing?">
         <div className="pin-card idle-card">
-          <h2>Still there?</h2>
+          <h2>Still browsing?</h2>
           <p>This screen resets in <b>{idleWarn}</b> {idleWarn===1?"second":"seconds"}.
-            {counter.length>0?" Your pickup code can restore your selection.":""}</p>
-          <Pill variant="accent" size="lg" onClick={()=>setIdleWarn(null)}>
-            I’m still here</Pill>
-          <p className="m1-fine">Tap anywhere to keep browsing.</p>
+            {counterCount>0?" Your pickup code can restore your selection.":""}</p>
+          <Pill variant="outline" size="lg" onClick={()=>setIdleWarn(null)}>
+            Keep browsing</Pill>
+          <Pill variant="ghost" size="md" onClick={reset}>Start over</Pill>
         </div></div>}
       {notice&&<div className="m1-toast" role="status"><span>{notice}</span>
         <button aria-label="Dismiss message" title="Close" onClick={()=>setNotice(null)}><X size={17}/></button></div>}
