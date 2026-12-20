@@ -406,3 +406,9 @@ Idle: browse 90s direct attract; selection/compare warn 60s +
 selection/compare/search/filters/page/21+ gate. Tray Clear.
 Touch hardening CSS. Pickup Back to browse. Pickup code still
 same-iPad localStorage 2h — backend staff lookup NOT built, next work.
+
+## Exact deletion 2026-12-20 (Reddy)
+Home button removed from results/search screen (logo tap remains);
+Filters label removed, active-chips row only when a filter is active;
+result count moved beside pagination (nowrap, never clips).
+Duplicate CSS for header/chipbar/resultcount consolidated at file end.
