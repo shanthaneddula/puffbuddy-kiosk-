@@ -274,6 +274,16 @@ with the link/iPad — owner-accepted for testing.
 - Admin Settings: carousel preview contained clear of panel/sliders;
   admin screen scrolls vertically, Idle/PIN/Bulk price reachable.
 
+## Inline-expansion prototype 2026-12-19 (PREVIEW ONLY, not live)
+- Reddy mock adapted: tile tap expands in place span-2, fixed height,
+  page size 9 (5x2), FLIP 520ms cubic-bezier(0.22,1,0.36,1), siblings
+  dim .88, tap another collapses/expands, variant chips w/ variant
+  price, black Add (not blue), compare + collapse, selected green +
+  next-step microcopy, profile/puffs/format/strength facts.
+- Descriptions DB-only (blank = "No flavor description yet — ask
+  staff"); mock copy not used. Detail modal code kept, reversible.
+- DO NOT merge to main until Reddy taps after seeing Preview.
+
 ## Clear/X navigation bug fix 2026-12-19 (Reddy iPad, live)
 - Clearing query / Clear all / removing last context chip returns
   Home discovery (Mood/Brand), never stranded all-717 grid.
@@ -295,12 +305,14 @@ with the link/iPad — owner-accepted for testing.
 ## Unified shadow + labeled icons 2026-12-19 (Reddy, live + Preview)
 - Reddy: all buttons/icons same shadow; icon-only controls need a
   description (he/customer may mistake button vs icon).
-- One token --shadow-soft (search-bar shadow) on pills, primary/
+- One token --shadow-soft (search-bar shadow: 0 8px 30px
+  rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.05)) on pills, primary/
   secondary, icon buttons, chips, Home, tray, pagination, Add/
   Compare, Filters, Admin lock, Close. Colors unchanged.
 - Visible labels: tile Compare, search Clear + Filters, lock =
-  "Admin", detail/compare/selection Close, counter Remove, toast
-  Close. Aria-label + title kept. Scope only this.
+  "Admin", detail/compare/selection Close, expanded Close,
+  counter Remove, toast Close. Aria-label + title kept.
+- Scope only this; X-dead/glide/Berry-count untouched.
 - Selected/active = green only everywhere (tiles/chips/variant/compare/filters/toggle), no blue; primary/text ink = graphite #2c2c2e (lighter Apple black).
 - CORRECTION same day: selected/active = graphite #2c2c2e fill, white check/text, graphite border. NO green, NO blue selected anywhere.
 
@@ -346,3 +358,16 @@ with the link/iPad — owner-accepted for testing.
   spacer holds layout, blur-empty glides back, reduced-motion off.
 - Icon-only, graphite selected (no green/blue), shared shadow,
   Home nav, Clear X hidden when empty all unchanged.
+
+## Mate 60K kit/pod (2026-12-19, Reddy $25 kit / $20 pod)
+- Added replacement_pod variants for all 22 published Mate flavors
+  at $20.00; complete_kit stays $25.00. Strength blank
+  (manufacturer-unpublished, never 0%), stock null = Ask staff.
+  Variants published 854 -> 876, flavors unchanged 717.
+- Manufacturer pod PNGs (geekbar.com MATE-60K) cropped to pod only
+  (score text + flavor banner removed), copies in product-images
+  bucket replacement_pod-primary.png + -card.webp, variant-level
+  product_images, 22 variant_add audit rows.
+- UI: variant-level image overrides flavor primary per variant
+  (also fixes Foger kit/pod photos); unknown strength shows
+  "Strength not published", chips read Kit $25 / Pod $20, kit default.

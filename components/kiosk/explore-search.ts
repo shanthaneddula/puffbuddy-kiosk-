@@ -22,6 +22,7 @@ export interface ExploreSku {
   price: number | null;
   is_active: boolean;
   formula?: string;
+  format?: string;
   image_url?: string;
   card_image_url?: string;
   max_puffs?: number | null;
@@ -153,7 +154,9 @@ export function groupFlavors<T extends ExploreSku>(skus: T[]): FlavorGroup<T>[] 
     }
   }
   for (const g of map.values())
-    g.variants.sort((a, b) => variantRank(b) - variantRank(a));
+    g.variants.sort((a, b) => variantRank(b) - variantRank(a)
+      || (a.format === "pod_kit" ? 0 : a.format === "pod_refill" ? 1 : 0)
+       - (b.format === "pod_kit" ? 0 : b.format === "pod_refill" ? 1 : 0));
   return [...map.values()];
 }
 
@@ -325,9 +328,12 @@ export function diversifyFirstScreen<T extends ExploreSku>(
 
 /** Tile capacity per choosable row setting (board: 2 rows x 5 = 10). */
 export function capacityForRows(rows: number): number {
-  if (rows <= 1) return 5;
-  if (rows === 2) return 10;
-  return 18;
+  /* Inline-expansion prototype: page size leaves one slot free so an
+     expanded tile spanning 2 columns fills the grid exactly
+     (5x2: 9 tiles + 1 extra slot = 10). */
+  if (rows <= 1) return 4;
+  if (rows === 2) return 9;
+  return 17;
 }
 export function columnsForRows(rows: number): number {
   return rows >= 3 ? 6 : 5;
