@@ -328,11 +328,9 @@ export function diversifyFirstScreen<T extends ExploreSku>(
 
 /** Tile capacity per choosable row setting (board: 2 rows x 5 = 10). */
 export function capacityForRows(rows: number): number {
-  /* Inline-expansion prototype: page size leaves one slot free so an
-     expanded tile spanning 2 columns fills the grid exactly
-     (5x2: 9 tiles + 1 extra slot = 10). */
+  /* 5 columns x 2 rows = 10 tiles, full grid, no reserved slot. */
   if (rows <= 1) return 4;
-  if (rows === 2) return 9;
+  if (rows === 2) return 10;
   return 17;
 }
 export function columnsForRows(rows: number): number {

@@ -160,7 +160,7 @@ const variantLabel = (v: Sku): string =>
 /** Prominent strength pill text: value + what it means. */
 const strengthPill = (v: Sku): string =>
   v.formula === "nixodine" ? "Nixodine · no nicotine"
-  : v.nicotine_pct < 0 ? "Strength not published"
+  : v.nicotine_pct < 0 ? "Ask staff"
   : v.nicotine_pct === 0 ? "0% · nicotine-free"
   : `${v.nicotine_pct}% nicotine`;
 const formatLabel = (v: Sku): string =>
@@ -840,8 +840,6 @@ export function KioskExperience(){
             <span role="status">Showing {safePage*capacity+1}–{safePage*capacity+visibleHits.length} of {hits.length}</span>
             <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label="Next page" title="Next page"
               onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
-            <span className="ex-resultcount" role="status">
-              {hits.length} {hits.length===1?"flavor":"flavors"}</span>
           </div>}
         </section>}
 
