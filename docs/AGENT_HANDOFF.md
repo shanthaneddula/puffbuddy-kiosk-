@@ -371,3 +371,22 @@ with the link/iPad — owner-accepted for testing.
 - UI: variant-level image overrides flavor primary per variant
   (also fixes Foger kit/pod photos); unknown strength shows
   "Strength not published", chips read Kit $25 / Pod $20, kit default.
+
+## Detail X + compare/selected + tile photo 2026-12-20 (Reddy iPad)
+- Product detail X moved from floating middle-top above title to
+  top-right corner of modal card (absolute 16/16, 44px icon-only,
+  shared shadow). Body top padding keeps title clear.
+- Compare/selected confusion fixed: Add-selected and compare-icon
+  sets were separate (2 selected, Compare said "add 1 more"; photo
+  3 selected / Compare (2)). Now if compare set <2 and >=2 selected,
+  tray shows enabled "Compare selected (N)" (cap 4, "of M" if more)
+  opening compare of the selection; compare set >=2 (scale icons)
+  takes precedence labeled "Compare (M)" beside distinct
+  "N selected". Removing selection updates count live.
+- Tile photo strip fixed (code, no data change): visual was
+  flex:1/min-height:0 absorbing all fixed rows (30px seed, ~0 with
+  Kit/Pod chips at 1024x768 tile 254px). Compact title/pill, snippet
+  + redundant strength pill hidden on variant-chips tiles (chips
+  label strength + Kit/Pod), chips one row 44px, visual reserved
+  48-62px, landscape lifestyle photos object-fit:cover in tile
+  (portrait contain; detail/compare unchanged).
