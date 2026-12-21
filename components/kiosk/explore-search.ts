@@ -3,7 +3,11 @@
    schema rule "flavor = tile, variant = strength stocked": one tile per
    brand+series+flavor, strengths become chips on the tile.
    Strength options are VERIFIED strengths only (owner correction
-   2026-12-16): 5% · 2% · 0% · Nixodine · Nicotine-free · Hookah (DTL). */
+   2026-12-16): 5% · 2% · 0% · Nixodine · Hookah (DTL).
+   Source wording (Reddy 2026-12-20): Geek Bar + Foger pct-0 are
+   labeled 0% nicotine; no published product source says
+   "no nicotine", so there is no separate Nicotine-free chip
+   (Nixodine stays its own formula). */
 
 export interface ExploreSku {
   id: string;
@@ -29,15 +33,15 @@ export interface ExploreSku {
 }
 
 export type StrengthFilter =
-  | "5%" | "2%" | "0.35%" | "0%" | "Nixodine" | "Nicotine-free" | "Hookah";
+  | "5%" | "2%" | "0.35%" | "0%" | "Nixodine" | "Hookah";
 export const STRENGTH_FILTERS: StrengthFilter[] = [
-  "5%", "2%", "0.35%", "0%", "Nixodine", "Nicotine-free", "Hookah",
+  "5%", "2%", "0.35%", "0%", "Nixodine", "Hookah",
 ];
 /** Plain-language sublabel under each strength filter pill. */
 export const STRENGTH_SUBLABELS: Record<StrengthFilter, string> = {
   "5%": "nicotine", "2%": "low nicotine", "0.35%": "hookah strength",
-  "0%": "nicotine-free", "Nixodine": "no nicotine · alternative formula",
-  "Nicotine-free": "0% nicotine", "Hookah": "DTL shisha style",
+  "0%": "zero nicotine", "Nixodine": "no nicotine · alternative formula",
+  "Hookah": "DTL shisha style",
 };
 /** Customer-facing family name (internal "Fruit" reads "Fruity"). */
 export const familyLabel = (family: string): string =>
@@ -102,7 +106,6 @@ export function matchesStrength(p: ExploreSku, s: StrengthFilter): boolean {
     case "2%": return !isNixodine(p) && p.nicotine_pct === 2;
     case "0.35%": return !isNixodine(p) && Math.abs(p.nicotine_pct - 0.35) < 0.001;
     case "0%": return !isNixodine(p) && p.nicotine_pct === 0;
-    case "Nicotine-free": return !isNixodine(p) && p.nicotine_pct === 0;
     case "Nixodine": return isNixodine(p);
     case "Hookah": return isHookahSku(p);
   }
@@ -182,10 +185,10 @@ export function parseQuery(raw: string): ParsedQuery {
   const takePhrase = (phrase: string, apply: () => void): void => {
     if (q.includes(` ${phrase} `)) { apply(); q = q.split(` ${phrase} `).join(" "); }
   };
-  takePhrase("no nic", () => { parsed.strength = "Nicotine-free"; });
-  takePhrase("nicotine free", () => { parsed.strength = "Nicotine-free"; });
-  takePhrase("nicotine-free", () => { parsed.strength = "Nicotine-free"; });
-  takePhrase("zero nic", () => { parsed.strength = "Nicotine-free"; });
+  takePhrase("no nic", () => { parsed.strength = "0%"; });
+  takePhrase("nicotine free", () => { parsed.strength = "0%"; });
+  takePhrase("nicotine-free", () => { parsed.strength = "0%"; });
+  takePhrase("zero nic", () => { parsed.strength = "0%"; });
 
   for (const token of q.trim().split(" ").filter(Boolean)) {
     if (token === "50mg" || token === "50") { parsed.strength = "5%"; continue; }
@@ -193,7 +196,7 @@ export function parseQuery(raw: string): ParsedQuery {
     if (token === "5%" || token === "5") { parsed.strength = "5%"; continue; }
     if (token === "2%" || token === "2") { parsed.strength = "2%"; continue; }
     if (token === "0%" || token === "0" || token === "zero") {
-      parsed.strength = "Nicotine-free"; continue;
+      parsed.strength = "0%"; continue;
     }
     if (token === "nixodine") { parsed.strength = "Nixodine"; continue; }
     if (token === "shisha" || token === "hookah" || token === "dtl") {
