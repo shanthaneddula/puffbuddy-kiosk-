@@ -454,3 +454,11 @@ counts remain in drawer + Showing. 0-count series still hidden.
   lookups from grouped catalog (seed fallback only in seed mode);
   unused toggle helper removed; detail/compare/counter/pickup
   role=dialog aria-modal + Escape closes topmost.
+
+## Strength wording 2026-12-20 (Reddy correction)
+Geek Bar pct-0 = 0% nicotine (PULSE 2 / PULSE X 2, 10 flavors);
+Foger Switch Pro pct-0 name-labeled 0% (5 flavors). Both use the
+single 0% chip/badge. Duplicate Nicotine-free chip removed: audit
+of 717 published found no other pct-0 product and no source saying
+"no nicotine" (Nixodine remains separate formula). Search phrases
+no nic / nicotine free / zero nic / zero / 0% map to 0% filter.
