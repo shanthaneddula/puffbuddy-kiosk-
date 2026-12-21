@@ -160,7 +160,7 @@ const variantLabel = (v: Sku): string =>
 const strengthPill = (v: Sku): string =>
   v.formula === "nixodine" ? "Nixodine · no nicotine"
   : v.nicotine_pct < 0 ? "Ask staff"
-  : v.nicotine_pct === 0 ? "0% · nicotine-free"
+  : v.nicotine_pct === 0 ? "0% nicotine"
   : `${v.nicotine_pct}% nicotine`;
 const formatLabel = (v: Sku): string =>
   v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
