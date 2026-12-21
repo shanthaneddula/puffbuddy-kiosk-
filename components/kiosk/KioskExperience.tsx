@@ -48,6 +48,8 @@ const TINT: Record<string,string> = {
   "Slush/Beverage":"#4a9cf7","Dessert/Cereal/Cream":"#e09a6c","Tobacco":"#b08d57",
   "Shisha/Herbal":"#8b7cf0","Clear":"#c7c7cc",
 };
+/* Soft tile-photo backdrop: family colour at ~14% alpha (8-digit hex). */
+const tintBg=(family:string)=>`${TINT[family]??"#c7c7cc"}24`;
 const MOOD_ICON: Record<MoodId, typeof Snowflake> = {
   "extra-icy": Snowflake, "fruity": Citrus, "sweet-dessert": CakeSlice,
   "mint-menthol": Leaf, "hookah": Wind,
@@ -86,8 +88,6 @@ function DeviceArt({p,large}:{p:Sku;large?:boolean}){
       <stop offset=".45" stopColor="#fff" stopOpacity="0"/>
       <stop offset="1" stopColor="#000" stopOpacity=".14"/></linearGradient></defs>
     <rect x="47" y="30" width="26" height="52" rx="8" fill="rgba(255,255,255,.55)"/>
-    <text x="60" y="194" textAnchor="middle" fontSize="8.5" fontWeight="700"
-      fill="rgba(255,255,255,.92)" style={{letterSpacing:.6}}>{p.brand.toUpperCase()}</text>
   </svg>;
 }
 function MiniBars({sweet,cool}:{sweet:number;cool:number}){
@@ -575,7 +575,7 @@ export function KioskExperience(){
       <h2>{g.flavorName}</h2>
       <p className="ex-strengthpill">{cardBadge(p)}</p>
       {g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
-      <div className="ex-visual"><DeviceArt p={p}/></div>
+      <div className="ex-visual" style={{background:tintBg(p.flavor_family)}}><DeviceArt p={p}/></div>
       {g.variants.length>1&&<div className="ex-chips" role="group"
         aria-label={`${g.flavorName} strengths`}>
         {g.variants.map(v=><button key={v.id} type="button"

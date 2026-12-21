@@ -462,3 +462,66 @@ single 0% chip/badge. Duplicate Nicotine-free chip removed: audit
 of 717 published found no other pct-0 product and no source saying
 "no nicotine" (Nixodine remains separate formula). Search phrases
 no nic / nicotine free / zero nic / zero / 0% map to 0% filter.
+
+## Tile photo consistency, step 1 (2026-12-21, owner pick A) - PATCH, not yet on a Preview
+Scope: images in the Explore tile only. No data, schema, or grid change
+(2 rows x 5 = 10 tiles/page unchanged; tile and photo-box sizes unchanged).
+- **Real kiosk viewport is 1080x790 CSS px** (owner, 2026-12-21: iPad
+  Home Screen / Guided Access landscape with the status bar visible;
+  layout.tsx has appleWebApp capable + statusBarStyle "default").
+  Cross-check: first-row tile is about 287px in the owner screenshot,
+  which matches a 790px-tall viewport (810 would give about 298px). This
+  is derived from the screenshot, not read from the device
+  (window.innerHeight). Do not size against 1080x810 or 1024x768.
+- **Series tabs are on in production** (e.g. All Foger | Bit 35K |
+  Switch Pro; All Lost Mary | MT15000 TURBO | ...). Measure with the tab
+  row present.
+- **Before step 1, 0c6933c clipped tile photos on every tile type**,
+  including Foger Switch Pro (Kit/Pod row, no pill/snippet) and Foger Bit
+  35K (pill + snippet), not just Lost Mary: devices were cut flat at the
+  bottom by the Kit/Pod row or the price row.
+- **The "photo room" fix (0c6933c, 2026-12-20) landed, but `contain` did
+  not actually resolve until the `.device-wrap` change.** `.device-wrap`
+  is `display:grid` with an auto row, so `height:100%` / `max-height:100%`
+  on the photo never resolved: the image sized from its width and
+  `overflow:hidden` cropped it. `object-fit:contain` in the CSS was never
+  the problem and adding more of it would not have helped. Fix:
+  `grid-template-columns/rows:minmax(0,1fr)` on `.ex-visual .device-wrap`
+  only (detail, compare, counter untouched). Lesson: verify tile photos
+  by rendering a tall portrait test image and checking the `<img>` box
+  equals the `.ex-visual` box; do not trust the CSS text.
+- **Correction to the 2026-12-20 entry above:** "landscape lifestyle
+  photos object-fit:cover in tile" is NOT in the CSS. The misleading
+  comment near line 761 was corrected in this patch. Banners display
+  whole but small (about 82-88px tall at 1080 wide) under contain.
+  Cover-fill is a separate owner decision and was not added. No
+  mix-blend-mode was added either.
+- Base-aligned photos (`object-position:center bottom`, scoped to
+  `.ex-visual .device-wrap .m1-photo`, 3-class specificity to beat the
+  later `.device-wrap .m1-photo` rule).
+- Tile photo box has a soft family tint (`tintBg()`, TINT colour at 14%
+  alpha, inline style on `.ex-visual`). Limit: it only shows around
+  transparent cutouts and letterbox gaps; photos with an opaque white
+  background still show a white rectangle on the tint until cleanup.
+- Placeholder (`DeviceArt` SVG) no longer prints the brand name. This
+  also applies to detail, compare and counter placeholders.
+- **Measured at 1080x790 with series tabs, real 2-line titles** (static
+  Chromium harness on the real globals.css, Arial instead of Geist,
+  synthetic photos; 9 of 10 names wrap to 2 lines, a 1-line title adds
+  about 19px of box):
+    - Lost Mary-style (pill + snippet): box 167x95
+    - Foger Switch Pro (Kit/Pod row): box 167x92
+    - Foger Bit 35K (pill + snippet): box 167x95
+  After the fix the whole device is visible: 43x95 / 60x92 / 67x95 for
+  assumed photo aspects 0.45 / 0.65 / 0.70 (real aspects not measured).
+  Before: image box 167x371 / 257 / 238 clipped to the same boxes.
+  Heads-up: devices are now complete but small (about 60px wide); the
+  owner screenshot reads about 86-88px for the Switch Pro box, so treat
+  the real box as roughly 86-95px. Whether step 1 alone is enough is an
+  owner call.
+- Not verified: `npm run build` and lint (no node_modules in the
+  authoring environment), a real Vercel Preview, real photo aspect
+  ratios, the real viewport from the device.
+- Still pending (step 2, audit, read-only): the four photo-type names
+  (primary / disposable-primary / disposable-box / replacement_pod-primary)
+  and whether Fifty Bar box shots are used as tile photos.

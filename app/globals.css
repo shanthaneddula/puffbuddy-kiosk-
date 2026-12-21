@@ -758,9 +758,10 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-chips{flex-wrap:nowrap;}
 .ex-chip{flex:1 1 0;min-width:0;padding:0 6px;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;}
-/* Landscape lifestyle photos cover-fill the tile visual instead of
-   contain-shrinking to a dark strip; portrait device shots keep
-   contain. Detail/compare unchanged. */
+/* Correction 2026-12-21: this block originally said landscape lifestyle
+   photos cover-fill the tile. No cover rule exists (see .ex-visual
+   .m1-photo below): every tile photo uses object-fit:contain, so
+   landscape banners display whole and small. Detail/compare unchanged. */
 .ex-chips{margin-top:3px;}
 .ex-pricestock{margin-top:2px;}
 .ex-minibars{margin-top:3px;}
@@ -876,12 +877,24 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-tile:has(.ex-chips) .ex-strengthpill{display:none;}
 .ex-visual{flex:1 1 64px;min-height:48px;display:grid;place-items:center;padding:1px 0;overflow:hidden;position:relative;z-index:1;}
 .ex-rows-3 .ex-visual{flex-basis:36px;min-height:36px;}
-.ex-visual .device-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;overflow:hidden;}
+.ex-visual .device-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;overflow:hidden;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);}
 .ex-visual .m1-photo,.ex-visual .m1-photo.landscape{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border-radius:14px;}
 .ex-visual .m1-device{height:100%;max-height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center;}
 .device-wrap{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;}
 .device-wrap .m1-photo{opacity:0;transition:opacity .25s ease;position:relative;object-fit:contain;object-position:center;}
 .device-wrap .m1-photo.loaded{opacity:1;}
+/* Tile photo consistency step 1 (2026-12-21, owner pick A).
+   1) .device-wrap is display:grid with an auto row, so height:100% on
+      the photo never resolved: the image sized from its width and was
+      clipped by overflow:hidden (portrait cutouts showed ~1/3).
+      minmax(0,1fr) tracks (above, .ex-visual only) make contain work.
+   2) Base-align: devices sit on the bottom of the box (needs 3-class
+      specificity + file order to beat the rules above).
+   3) Soft family tint comes from inline style on .ex-visual; round it.
+   No object-fit:cover anywhere (banners stay whole under contain). */
+.ex-visual{border-radius:14px;}
+.ex-visual .device-wrap .m1-photo{object-position:center bottom;}
 .compare-col .device-wrap{width:auto;height:150px;align-self:center;}
 .counter-list .device-wrap{flex:0 0 48px;width:48px;height:64px;}
 .compare-col .m1-photo,.compare-col .m1-device{height:150px;width:auto;object-fit:contain;object-position:center;}
