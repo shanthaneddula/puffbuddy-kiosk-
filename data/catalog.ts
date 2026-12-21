@@ -1,5 +1,6 @@
 // Seed catalog (M1). Schema per docs/PRODUCT_SPEC.md product-details table.
 // Specs not verified are null and render gracefully. profile_source marks drafts.
+import type { ProductMediaCandidate } from "@/lib/product-media";
 export type FlavorFamily = "Fruit"|"Candy/Sour"|"Mint/Menthol"|"Slush/Beverage"|"Dessert/Cereal/Cream"|"Tobacco"|"Shisha/Herbal"|"Clear";
 export interface Sku {
   id: string; brand: string; series: string; flavor_name: string;
@@ -13,6 +14,8 @@ export interface Sku {
   profile_source: "official_brand"|"review_consensus"|"name_rule"|"staff_override";
   in_stock: boolean; shelf_slot: string|null; price: number|null; is_active: boolean;
   formula?: "nicotine"|"nixodine"; image_url?: string; card_image_url?: string;
+  variant_id?: number | null;
+  media_assets?: ProductMediaCandidate[];
   /** Real stock label from DB; null/undefined = unknown, never invent. */
   stock_label?: string | null;
 }

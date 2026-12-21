@@ -9,12 +9,14 @@ import { displayConfig } from "@/config/display";
 import { catalog, type FlavorFamily, type Sku } from "@/data/catalog";
 import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 import { Pill } from "@/components/kiosk/Pill";
+import { ProductImage } from "@/components/kiosk/ProductImage";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
 import { AdminReview } from "@/components/kiosk/AdminReview";
 import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
   sanitizeExploreSettings, type ExploreSettings } from "@/components/kiosk/AttractAdmin";
 import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
+import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
 import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
   activeFilterCount, capacityForRows, columnsForRows,
   familyLabel, filterCounts, groupFlavors, iceLabel, matchesMood, searchCorrection,
@@ -43,13 +45,6 @@ const loadPickup = (): SavedPickup | null => {
       expiresAt: v.expiresAt };
   } catch { return null; }
 };
-const TINT: Record<string,string> = {
-  "Fruit":"#ff7eb0","Candy/Sour":"#7ed957","Mint/Menthol":"#2ec4a6",
-  "Slush/Beverage":"#4a9cf7","Dessert/Cereal/Cream":"#e09a6c","Tobacco":"#b08d57",
-  "Shisha/Herbal":"#8b7cf0","Clear":"#c7c7cc",
-};
-/* Soft tile-photo backdrop: family colour at ~14% alpha (8-digit hex). */
-const tintBg=(family:string)=>`${TINT[family]??"#c7c7cc"}24`;
 const MOOD_ICON: Record<MoodId, typeof Snowflake> = {
   "extra-icy": Snowflake, "fruity": Citrus, "sweet-dessert": CakeSlice,
   "mint-menthol": Leaf, "hookah": Wind,
@@ -65,31 +60,6 @@ function Meter({label,value}:{label:string;value:number}){
       {[0,1,2].map(i=><i key={i} className={i<value?"on":""}/>)}</span>
     <span className="m1-meterval">{value}/3</span></div>;
 }
-function DeviceArt({p,large}:{p:Sku;large?:boolean}){
-  const [imgFailed,setImgFailed]=useState(false);
-  const [imgLoaded,setImgLoaded]=useState(false);
-  const [landscape,setLandscape]=useState(false);
-  const src=large?p.image_url:(p.card_image_url??p.image_url);
-  useEffect(()=>{setImgFailed(false);setImgLoaded(false);setLandscape(false);},[src]);
-  if(src&&!imgFailed) return <span className="device-wrap" aria-busy={!imgLoaded}>
-    {!imgLoaded&&<span className="device-skeleton" aria-hidden="true"/>}
-    <img className={`m1-photo${imgLoaded?" loaded":""}${landscape?" landscape":""}`} src={src}
-      alt={`${p.brand} ${p.series} ${p.flavor_name}`} loading="lazy"
-      onLoad={e=>{setImgLoaded(true);
-        setLandscape(e.currentTarget.naturalWidth>e.currentTarget.naturalHeight*1.15);}}
-      onError={()=>setImgFailed(true)}/></span>;
-  const c=TINT[p.flavor_family]??"#c7c7cc";
-  return <svg className={large?"m1-device large":"m1-device"} viewBox="0 0 120 220" role="img"
-    aria-label={`${p.brand} ${p.series} ${p.flavor_name}`}>
-    <rect x="27" y="8" width="66" height="204" rx="26" fill={c}/>
-    <rect x="27" y="8" width="66" height="204" rx="26" fill="url(#sheen)"/>
-    <defs><linearGradient id="sheen" x1="0" x2="1">
-      <stop offset="0" stopColor="#fff" stopOpacity=".45"/>
-      <stop offset=".45" stopColor="#fff" stopOpacity="0"/>
-      <stop offset="1" stopColor="#000" stopOpacity=".14"/></linearGradient></defs>
-    <rect x="47" y="30" width="26" height="52" rx="8" fill="rgba(255,255,255,.55)"/>
-  </svg>;
-}
 function MiniBars({sweet,cool}:{sweet:number;cool:number}){
   const bar=(label:string,v:number,cls:string)=>
     <span className="ex-minibar"><span>{label}</span>
@@ -103,7 +73,7 @@ interface DbPublished {
   short_description: string | null; sweetness: number | null;
   cooling: number | null; sourness: number | null;
   series: { name: string; brands: { name: string } | null } | null;
-  product_images: { role: string; variant_id: number | null; public_url: string | null; card_url: string | null }[] | null;
+  product_images: { role: string; variant_id: number | null; public_url: string | null; card_url: string | null; width?: number | null; height?: number | null }[] | null;
   variants: { id: number; format: string; strength_kind: string;
     nicotine_percent: number | null; puff_count: number | null;
     price_cents: number | null; in_stock: boolean | null;
@@ -119,19 +89,31 @@ const familyOf = (r: DbPublished): FlavorFamily => {
   return "Fruit";
 };
 const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
-  /* Flavor-level primary is the tile default; variant-level images
-     (e.g. Mate pod, Foger kit/pod) override per variant. */
-  const primary = r.product_images?.find((i) => i.role === "primary" && i.variant_id == null)
-    ?? r.product_images?.find((i) => i.role === "primary");
+  /* Pass raw product_images candidates into getProductMedia() so every
+     surface shares one deterministic precedence (variant primary ->
+     variant box -> flavor primary -> placeholder). */
+  const mediaAssets: ProductMediaCandidate[] = (r.product_images ?? []).map((i) => ({
+    role: i.role,
+    variant_id: i.variant_id,
+    public_url: i.public_url,
+    card_url: i.card_url,
+    width: i.width ?? null,
+    height: i.height ?? null,
+  }));
+  const brand = r.series?.brands?.name ?? "";
+  const series = r.series?.name ?? "";
   const vs = r.variants?.length ? r.variants : [{ id: 0, format: "disposable",
     strength_kind: "nicotine", nicotine_percent: 5, puff_count: null, price_cents: null, in_stock: null, stock_qty: null }];
   return vs.map((v): Sku => {
-    const vimg = r.product_images?.find((i) => i.variant_id === v.id);
-    const img = vimg?.public_url ?? primary?.public_url ?? undefined;
-    const cardImg = vimg?.card_url ?? vimg?.public_url ?? primary?.card_url ?? img;
+    const mediaSubject = {
+      brand, series, flavor_name: r.name,
+      variant_id: v.id || null,
+      media_assets: mediaAssets,
+    };
+    const heroMedia = getProductMedia(mediaSubject, "product-page-hero");
+    const tileMedia = getProductMedia(mediaSubject, "kiosk-tile");
     return ({
-    id: `db-${r.id}-${v.id}`, brand: r.series?.brands?.name ?? "",
-    series: r.series?.name ?? "", flavor_name: r.name,
+    id: `db-${r.id}-${v.id}`, brand, series, flavor_name: r.name,
     format: v.format === "complete_kit" ? "pod_kit"
       : v.format === "replacement_pod" ? "pod_refill" : "one_piece",
     draw_style: "MTL", nicotine_pct: v.nicotine_percent == null ? -1 : Number(v.nicotine_percent),
@@ -149,7 +131,10 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
     stock_label: v.stock_qty != null ? (v.stock_qty <= 0 ? "Out of stock" : v.stock_qty <= 5 ? "Low stock" : "In stock")
       : v.in_stock === true ? "In stock" : v.in_stock === false ? "Out of stock" : null,
     formula: v.strength_kind === "nixodine" ? "nixodine" : "nicotine",
-    image_url: img, card_image_url: cardImg,
+    image_url: heroMedia.src ?? undefined,
+    card_image_url: tileMedia.src ?? undefined,
+    variant_id: v.id || null,
+    media_assets: mediaAssets,
   });});
 });
 
@@ -320,7 +305,7 @@ export function KioskExperience(){
   const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
   const [dbState,setDbState]=useState<"loading"|"db"|"seed">("loading");
   useEffect(()=>{
-    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,variant_id,public_url,card_url),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents,in_stock,stock_qty)&order=id&limit=1000`;
+    const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,variant_id,public_url,card_url,width,height),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents,in_stock,stock_qty)&order=id&limit=1000`;
     fetch(url,{headers:supabaseHeaders})
       .then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))))
       .then((rows:DbPublished[])=>{ if(rows.length){setDbCatalog(toSkus(rows));setDbState("db");} else setDbState("seed"); })
@@ -575,7 +560,7 @@ export function KioskExperience(){
       <h2>{g.flavorName}</h2>
       <p className="ex-strengthpill">{cardBadge(p)}</p>
       {g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
-      <div className="ex-visual" style={{background:tintBg(p.flavor_family)}}><DeviceArt p={p}/></div>
+      <div className="ex-visual"><ProductImage product={p} surface="kiosk-tile"/></div>
       {g.variants.length>1&&<div className="ex-chips" role="group"
         aria-label={`${g.flavorName} strengths`}>
         {g.variants.map(v=><button key={v.id} type="button"
@@ -885,7 +870,7 @@ export function KioskExperience(){
       {detail&&<div className="m1-overlay" onClick={()=>setDetail(null)}><div className="m1-detail" role="dialog" aria-modal="true" aria-label={`${detail.brand} ${detail.flavor_name}`} onClick={e=>e.stopPropagation()}>
         <button type="button" className="detail-close detail-close-corner" aria-label="Close product" title="Close"
           onClick={()=>setDetail(null)}><X size={18}/></button>
-        <div className="m1-detailart"><DeviceArt p={detail} large/></div>
+        <div className="m1-detailart"><ProductImage product={detail} surface="product-page-hero"/></div>
         <div className="m1-detailbody">
           <p className="m1-brandline">{detail.brand} · {detail.series}</p>
           <h2>{detail.flavor_name}</h2>
@@ -960,7 +945,7 @@ export function KioskExperience(){
             ];
             return <div className="compare-grid" style={{gridTemplateColumns:`repeat(${Math.max(items.length,1)},1fr)`}}>
             {items.map((p,ci)=><article key={compareGroups[ci].key} className="compare-col">
-                <DeviceArt p={p}/>
+                <ProductImage product={p} surface="compare"/>
                 <p className="m1-brandline">{p.brand} · {p.series}</p>
                 <h3>{p.flavor_name}</h3>
                 <dl>{rows.map(r=>{
@@ -1012,7 +997,7 @@ export function KioskExperience(){
                 4-digit pickup code to show at the counter.</p>}
           <ol className="counter-list">
             {counterIds.map(id=>{const p=counterSkuById.get(id); if(!p)return null;
-              return <li key={id}><DeviceArt p={p}/>
+              return <li key={id}><ProductImage product={p} surface="counter"/>
                 <span><b>{p.flavor_name}</b><small>{p.brand} · {p.series} · {strengthPill(p)}
                 {exploreSettings.showPrice?` · ${priceOf(p)!==null?`$${priceOf(p)!.toFixed(2)}`:"Ask staff for price"}`:""}
                 {exploreSettings.showStock?` · ${stockOf(p)}`:""}</small></span>

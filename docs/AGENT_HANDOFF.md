@@ -525,3 +525,73 @@ Scope: images in the Explore tile only. No data, schema, or grid change
 - Still pending (step 2, audit, read-only): the four photo-type names
   (primary / disposable-primary / disposable-box / replacement_pod-primary)
   and whether Fifty Bar box shots are used as tile photos.
+
+## Shared product-media system + v1 classifier (2026-12-21, dev/tile-photo-consistency)
+Step 1 (`ea9c29c`) verified on real iPad Guided Access (1080x790); Step 2
+read-only audit of all 717 published flavors / 926 `product_images` rows
+found a 5th stem (`complete_kit-primary`) and a code bug where `toSkus`
+matched `variant_id` without checking `role === "primary"`, causing 141
+of 142 dual-row Fifty Bar tiles to render `disposable-box` (unresized
+320/500/1254px device+box pairs) instead of their existing 360px
+`disposable-primary` single-device shots.
+
+- **Media model (gold-standard DB untouched; read-only in code):**
+  `source asset (product_images)` -> `image_kind` -> `surface profile` ->
+  single resolver [`getProductMedia(product, surface)`](lib/product-media.ts)
+  + one `<ProductImage>` ([components/kiosk/ProductImage.tsx](components/kiosk/ProductImage.tsx)).
+  Pure TypeScript resolver in `lib/product-media.ts` (no React/DOM imports)
+  so future surfaces (inventory, website, POS) share the exact same path.
+  All four kiosk surfaces (`kiosk-tile`, `product-page-hero`, `compare`,
+  `counter`) now render through `<ProductImage>`.
+- **Deterministic selection precedence:**
+  1. Variant image with `role === "primary"` (and usable URL)
+  2. Variant image with `role === "box"` (and usable URL)
+  3. Flavor primary (`variant_id == null && role === "primary"`, else any
+     `role === "primary"`)
+  4. Placeholder (`DeviceArt` brandless SVG)
+  Effect: 141 Fifty Bar tiles switch from `disposable-box` (~90px box+device)
+  to single-device `disposable-primary` (~40-48px subject, 360px card
+  derivative). Only `Fifty Bar · X Fruitia · Spearmint` (null primary URL)
+  remains on `disposable-box`.
+- **In-code `image_kind` classifier (v1, read-only dry-run on all 926 rows):**
+  Classifies from `role` / `stem` / `series` / `aspect` (and refines with
+  runtime `naturalWidth`/`naturalHeight` on `onLoad` so `PULSE 2` / `PULSE X 2`
+  2.31 banners upgrade from `colored_card` -> `banner`). Honors a future
+  owner-curated `product_images.image_kind` column ahead of v1 heuristics.
+  Dry-run across 926 rows (with real aspect): `white_card` 480, `packshot` 160,
+  `cutout` 117, `colored_card` 111, `banner` 52, `placeholder` 6 (4 null URLs +
+  2 broken TYN Pro HTML-as-JPG). Across 717 default Explore tiles: `white_card`
+  390, `cutout` 117, `colored_card` 89, `banner` 52, `placeholder` 50,
+  `packshot` 19. 98.8% match (915/926) against pixel audit; 11 documented v1
+  edge cases (6 opaque-white PNGs in Geek Bar PULSE, 5 transparent Clear/Tobacco
+  `.webp`s in TYN Pro 50K) resolve cleanly once curated `image_kind` lands.
+- **Surface profiles in code (`getSurfaceProfile` + `globals.css`):**
+  - `kiosk-tile`: `cutout` -> contain + base-align (`center bottom`) + neutral
+    backdrop (`--tile-media-bg: #fff`); `packshot` -> contain + baseline +
+    neutral backdrop; `white_card` / `colored_card` -> contain + centered on
+    neutral backdrop (family tint removed from `.ex-visual` for now);
+    `banner` -> contain + centered (cover-fill held).
+  - `product-page-hero`: full `public_url`, contain, centered, no tint.
+  - `compare` / `counter`: card derivative, contain, centered, no tint.
+- **Data-collection items flagged for owner (NOT modified in this commit):**
+  - **2 broken HTML-as-JPG URLs** (trigger `onError` -> placeholder):
+    `TYN · TYN Pro 50K · Peach Bull` and `Strawberry Cereal Donut` (12 KB HTML
+    pages stored under `primary.jpg`).
+  - **48 missing-image tiles** (47 flavors with 0 `product_images` rows +
+    `Fifty Bar · Texas Edition · Cool Mint` with null URLs): Olit Plus 100K (15),
+    Fifty Bar DVRT (8), Olit Pro 60K (6), Olit 40K Tarot (4), Fifty Bar Nixodine
+    (3), Fifty Bar Silver (2), Foger Bit 35K (2), Lost Mary NERA (2), and 1 each
+    in Fifty Bar Mini, Texas Edition, Foger Switch Pro, Olit Mega 200K, TYN 50K,
+    TYN Pro 50K. Plus `Fifty Bar · X Fruitia · Spearmint` (null primary, box only).
+- **Open owner decisions:**
+  1. **Banner `object-fit: cover`** on the 52 Geek Bar landscape tiles
+     (`MATE 60K` 1.41, `PULSE 2` / `PULSE X 2` 2.31) — held on `contain`.
+  2. **Returning family tint per `image_kind`** (e.g. `cutout` only) vs keeping
+     neutral white backdrop everywhere.
+  3. **Owner-curated `product_images.image_kind` column** (`cutout | packshot |
+     white_card | colored_card | banner | placeholder`) so DB replaces v1
+     heuristics (and resolves the 11 edge cases).
+  4. **Dedicated tile asset role** (e.g. `role = "tile"` or cropped single-device
+     assets for `colored_card` series like Lost Mary VIZ / MT15000 and trimmed
+     cutouts for Olit Pro 60K / Lost Mary MT35000).
+
