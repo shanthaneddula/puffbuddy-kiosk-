@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SHOWCASE, type AttractSettings, type ShowcaseItem } from "@/config/attract";
+import { ProductImage } from "@/components/kiosk/ProductImage";
 
 /* Circular cover-flow attract carousel (design board approved 2026-12-14).
    Focused brand rests in the center, larger and full color with a soft
@@ -37,7 +38,6 @@ export function AttractCarousel({ settings, compact = false }: {
   const count = SHOWCASE.length;
   const [focus, setFocus] = useState(0);
   const [prevFocus, setPrevFocus] = useState(0);
-  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Advance the focus on the rest interval (still mode never advances).
@@ -89,16 +89,19 @@ export function AttractCarousel({ settings, compact = false }: {
                 style={{ background: `radial-gradient(circle, ${item.halo}, transparent 65%)` }}
               />
               <div className="m1-car-float" style={{ animationDelay: `${i * -1.2}s` }}>
-                {failed.has(item.brand)
-                  ? <FallbackArt item={item} />
-                  : (
-                    <img
-                      src={item.src}
-                      alt={item.alt}
-                      draggable={false}
-                      onError={() => setFailed((prev) => new Set(prev).add(item.brand))}
-                    />
-                  )}
+                <ProductImage
+                  product={{
+                    brand: item.brand,
+                    series: "",
+                    flavor_name: "",
+                    image_url: item.src,
+                  }}
+                  surface="attract"
+                  alt={item.alt}
+                  draggable={false}
+                  eager
+                  fallback={<FallbackArt item={item} />}
+                />
               </div>
             </div>
             <div className="m1-car-ground" />

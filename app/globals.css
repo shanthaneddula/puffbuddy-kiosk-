@@ -884,17 +884,26 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .device-wrap{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;}
 .device-wrap .m1-photo{opacity:0;transition:opacity .25s ease;position:relative;object-fit:contain;object-position:center;}
 .device-wrap .m1-photo.loaded{opacity:1;}
-/* Shared media system + surface profiles (2026-12-21):
+/* Shared media system + surface profiles v1.1 (2026-12-21):
    1) .ex-visual .device-wrap keeps minmax(0,1fr) grid tracks so contain
       resolves inside the bounded box on all tile types.
    2) Family tint removed from .ex-visual in favor of neutral backdrop
       (--tile-media-bg); tint can return per image_kind later.
-   3) Base-align applies to cutout and packshot on kiosk-tile;
-      white_card, colored_card, and banner stay contain + centered
-      (banner cover-fill remains a separate owner decision). */
+   3) Per-kind fit/position/scale on kiosk-tile driven by getSurfaceProfile()
+      (TILE_CARD_FIT / TILE_BANNER_FIT toggles in lib/product-media.ts).
+   4) Attract carousel and Admin Review detail/thumb share ProductImage
+      while preserving carousel animations and review slot geometry. */
 .ex-visual{border-radius:14px;background:var(--tile-media-bg);}
 .ex-visual .device-wrap[data-surface="kiosk-tile"][data-image-kind="cutout"] .m1-photo,
 .ex-visual .device-wrap[data-surface="kiosk-tile"][data-image-kind="packshot"] .m1-photo{object-position:center bottom;}
+.m1-car-item .device-wrap{display:inline-grid;place-items:end center;width:auto;height:auto;}
+.m1-car-item .device-wrap .m1-photo{opacity:1;transition:none;max-width:152px;object-position:center bottom;}
+.m1-carousel.compact .m1-car-item .device-wrap .m1-photo{max-width:98px;}
+.rv-thumb .device-wrap{width:38px;height:44px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);}
+.rv-thumb .m1-photo,.rv-thumb .m1-device{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;}
+.rv-photo-slot{height:190px;max-width:46%;display:grid;place-items:center;}
+.rv-photo-slot .device-wrap{width:auto;height:190px;max-width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);}
+.rv-photo-slot .m1-photo,.rv-photo-slot .m1-device{max-height:190px;max-width:100%;width:auto;height:100%;object-fit:contain;object-position:center;}
 .compare-col .device-wrap{width:auto;height:150px;align-self:center;}
 .counter-list .device-wrap{flex:0 0 48px;width:48px;height:64px;}
 .compare-col .m1-photo,.compare-col .m1-device{height:150px;width:auto;object-fit:contain;object-position:center;}

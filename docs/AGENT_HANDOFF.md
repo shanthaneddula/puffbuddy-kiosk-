@@ -595,3 +595,64 @@ of 142 dual-row Fifty Bar tiles to render `disposable-box` (unresized
      assets for `colored_card` series like Lost Mary VIZ / MT15000 and trimmed
      cutouts for Olit Pro 60K / Lost Mary MT35000).
 
+## Media model v1.1 + full surface unification (2026-12-21, dev/tile-photo-consistency)
+Live iPad check (1080x790) verified `fb79576` (Fifty Bar single-device primaries
+on neutral white backdrop). This commit completes surface unification and adds
+toggleable v2 per-kind tile profiles without mutating `data/catalog.ts`, DB, or
+storage assets.
+
+- **Pipeline (unchanged gold-standard data):**
+  `source asset (product_images)` -> `image_kind` -> `surface profile` ->
+  single resolver [`getProductMedia(product, surface)`](lib/product-media.ts) ->
+  one [`<ProductImage>`](components/kiosk/ProductImage.tsx) component.
+  Grep across `app/`, `components/`, `config/`, `lib/` confirms **zero** raw
+  `<img>` or `backgroundImage` product usages remain outside `ProductImage.tsx`.
+- **Unified surfaces (6 profiles in `lib/product-media.ts`):**
+  - `kiosk-tile` (Explore cards + identical Explore grid behind filter drawer):
+    - `cutout` / `packshot`: `contain` + `center bottom` + neutral `#fff` backdrop (unchanged).
+    - `white_card`: `contain` + `center` + neutral `#fff` backdrop (unchanged).
+    - `colored_card` (89 tiles: Lost Mary VIZ 55k, MT15000 50/20 vertical cards incl.
+      `BAJA SPLASH`/`BERRY BURST`/`BANANA CAKE`, MT35000 0.53, NERA 0.68, Geek Bar
+      PULSE 2/X 2 portrait, MATE 60K pod): governed by single toggle constant
+      `TILE_CARD_FIT` (`"contain-zoom"` at `TILE_CARD_ZOOM = 1.16`, `center 45%`;
+      instant 1-line revert to `"contain"`). Trims only redundant header/footer
+      bars (+35% visual area) without clipping any device or brand label (visual
+      eval proved `cover` at `center 38%` amputates portrait devices).
+    - `banner`: governed by single toggle constant `TILE_BANNER_FIT` (`"cover"`,
+      `center`) applied **only** to landscape banners (`aspect > 1.3`: 22 Geek Bar
+      MATE 60K water-splash photo banners incl. `Amazon Lemonade`/`Blue Razz Ice` +
+      30 Geek Bar PULSE 2/X 2 2.31 banners). The 3 text-heavy Lost Mary NERA
+      FULLVIEW spec/infographic cards (`Baja Splash`, `Strawberry Watermelon`,
+      `Pineapple Coconut`, 70000/800mAh black-pill text block) classify as
+      non-landscape `banner` and **always stay `contain`** (never cropped).
+  - `product-page-hero`: full `public_url`, `contain`, `center`, no tint.
+  - `compare` / `counter`: card derivative, `contain`, `center`, no tint.
+  - `attract` (Settings + Layer 0 [`AttractCarousel`](components/kiosk/AttractCarousel.tsx)):
+    `contain`, `center bottom`, no tint, `eager`, preserves cover-flow dim/highlight
+    animation, Hookah DTL thin device, and Fifty Bar side-slot dimming.
+  - `review-detail` ([`AdminReview`](components/kiosk/AdminReview.tsx) detail primary & box,
+    plus `counter`-profile list thumbnails): `contain`, `center`, no tint, full
+    `public_url`; explicit `"No photo"` badges preserved when null.
+- **Deterministic selection & tie-break:**
+  Precedence stays strictly `variant primary -> variant box -> flavor primary ->
+  placeholder` (never overrides role order). Added safe same-`(role, variant_id)`
+  `image_kind` tie-break (`cutout > white_card > colored_card > packshot > banner`).
+  Dry-run across all 717 published flavors found **0** duplicate `(role, variant_id)`
+  pairs (0 unintended URL changes; 112 Kit/Pod tiles swap cleanly on variant toggle).
+  Foger dry-run confirmed `Switch Pro · Baja Splash` is a magnetic 2-piece kit
+  (`complete_kit-primary`, 360x360), not a cardboard box; narrower width vs
+  `Bit 35K · Banana Taffy Freeze` is physical hardware shape.
+- **Owner data-collection CSV:**
+  Added [`docs/media-data-collection.csv`](docs/media-data-collection.csv) (179 rows):
+  all 51 prior items (2 broken TYN Pro HTML-as-JPG, 1 null-primary Fifty Bar
+  `Spearmint`, 48 missing-image tiles) + newly observed Lost Mary spec cards (3),
+  vertical marketing cards (25), VIZ/NERA narrow colored cards (30), NERA pod-kit
+  pairs (11), Geek Bar landscape photo/promo banners (52), and Foger wide-subject
+  / kit-vs-bottle notes (7). None modified in this commit.
+- **Open owner decisions:**
+  1. Keep `TILE_BANNER_FIT = "cover"` on the 52 Geek Bar landscape banners or flip to `"contain"`.
+  2. Keep `TILE_CARD_FIT = "contain-zoom"` (1.16x) on `colored_card` or revert to `"contain"`.
+  3. Whether to return soft family tint per `image_kind` (e.g. `cutout` only) vs keep neutral white.
+  4. Owner-curated `product_images.image_kind` DB column (`cutout | packshot | white_card | colored_card | banner | placeholder`) + dedicated tile asset role (`role = "tile"`) for spec/colored cards.
+
+

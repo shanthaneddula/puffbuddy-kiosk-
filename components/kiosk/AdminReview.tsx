@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Search, Wrench, X } from "lucide-react";
 import { Pill } from "@/components/kiosk/Pill";
+import { ProductImage } from "@/components/kiosk/ProductImage";
+import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
 import reviewCatalog from "@/data/review-catalog.json";
 import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 
@@ -17,13 +19,14 @@ interface ReviewItem {
   desc: string | null; strengths: string[]; formats: string[];
   price_cents: number | null; puffs: number | null;
   photo: string | null; box: string | null; source: string | null;
+  media_assets?: ProductMediaCandidate[];
 }
 interface DbFlavor {
   id: number; name: string; status: string; review_flags: string[] | null;
   short_description: string | null; description: string | null;
   source_url: string | null;
   series: { name: string; brands: { name: string } | null } | null;
-  product_images: { role: string; public_url: string | null; source_image_url: string | null }[] | null;
+  product_images: { role: string; variant_id?: number | null; public_url: string | null; card_url?: string | null; width?: number | null; height?: number | null; source_image_url: string | null }[] | null;
   variants: { format: string; strength_kind: string; nicotine_percent: number | null;
     price_cents: number | null; puff_count: number | null }[] | null;
 }
@@ -31,6 +34,14 @@ type Decision = { action: "approved" | "needs_correction"; field?: string; note?
 const DECISIONS_KEY = "puffbuddy.reviewDecisions.v1";
 const bundledItems = reviewCatalog as ReviewItem[];
 const FIELDS = ["photo", "description", "strength", "price", "name/series", "other"];
+
+const reviewSubjectOf = (i: ReviewItem) => ({
+  brand: i.brand,
+  series: i.series,
+  flavor_name: i.name,
+  image_url: i.photo ?? undefined,
+  media_assets: i.media_assets,
+});
 
 export function AdminReview({ onClose, closeLabel }: {
   onClose: () => void; closeLabel: string;
@@ -48,7 +59,7 @@ export function AdminReview({ onClose, closeLabel }: {
   useEffect(() => {
     // Live DB first (Supabase puffbuddy-kiosk); bundled seed is the fallback.
     const page = (offset: number) =>
-      fetch(`${SUPABASE_URL}/rest/v1/flavors?select=id,name,status,review_flags,short_description,description,source_url,series(name,brands(name)),product_images(role,public_url,source_image_url),variants(format,strength_kind,nicotine_percent,price_cents,puff_count)&order=id&limit=1000&offset=${offset}`,
+      fetch(`${SUPABASE_URL}/rest/v1/flavors?select=id,name,status,review_flags,short_description,description,source_url,series(name,brands(name)),product_images(role,variant_id,public_url,card_url,width,height,source_image_url),variants(format,strength_kind,nicotine_percent,price_cents,puff_count)&order=id&limit=1000&offset=${offset}`,
         { headers: supabaseHeaders })
         .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
     // PostgREST caps at 1000 rows; catalog is >1000 flavors, page through all.
@@ -65,20 +76,34 @@ export function AdminReview({ onClose, closeLabel }: {
         if (!Array.isArray(rows) || rows.length === 0) return;
         setItems(rows.map((r) => {
           const imgs = r.product_images ?? [];
-          const primary = imgs.find((i) => i.role === "primary");
+          const mediaAssets: ProductMediaCandidate[] = imgs.map((i) => ({
+            role: i.role,
+            variant_id: i.variant_id ?? null,
+            public_url: i.public_url ?? i.source_image_url ?? null,
+            card_url: i.card_url ?? i.public_url ?? i.source_image_url ?? null,
+            width: i.width ?? null,
+            height: i.height ?? null,
+          }));
+          const brand = r.series?.brands?.name ?? "";
+          const series = r.series?.name ?? "";
+          const resolvedPrimary = getProductMedia(
+            { brand, series, flavor_name: r.name, media_assets: mediaAssets },
+            "review-detail",
+          );
           const box = imgs.find((i) => i.role === "box");
           const vs = r.variants ?? [];
           return {
-            id: r.id, brand: r.series?.brands?.name ?? "", series: r.series?.name ?? "",
+            id: r.id, brand, series,
             name: r.name, status: r.status, flags: r.review_flags ?? [],
             short: r.short_description, desc: r.description,
             strengths: [...new Set(vs.map((v) => v.strength_kind === "nixodine" ? "Not nicotine" : v.nicotine_percent != null ? `${Number(v.nicotine_percent)}%` : null).filter(Boolean))],
             formats: [...new Set(vs.map((v) => v.format))],
             price_cents: vs.find((v) => v.price_cents)?.price_cents ?? null,
             puffs: vs.find((v) => v.puff_count)?.puff_count ?? null,
-            photo: primary?.public_url ?? primary?.source_image_url ?? null,
+            photo: resolvedPrimary.src,
             box: box?.public_url ?? box?.source_image_url ?? null,
             source: r.source_url,
+            media_assets: mediaAssets,
           } as ReviewItem;
         }));
         setSource("db");
@@ -156,7 +181,7 @@ export function AdminReview({ onClose, closeLabel }: {
               className={selected?.id === i.id ? "rv-row on" : "rv-row"}
               onClick={() => { setSelectedId(i.id); setCorrecting(false); }}>
               {i.photo
-                ? <img className="rv-thumb" src={i.photo} alt="" loading="lazy" />
+                ? <span className="rv-thumb"><ProductImage product={reviewSubjectOf(i)} surface="counter" alt="" /></span>
                 : <span className="rv-thumb rv-nophoto">No photo</span>}
               <span className="rv-rowtext">
                 <b>{i.name}</b>
@@ -171,9 +196,22 @@ export function AdminReview({ onClose, closeLabel }: {
           <article className="rv-detail" aria-label={`${selected.brand} ${selected.series} ${selected.name}`}>
             <div className="rv-photos">
               {selected.photo
-                ? <img src={selected.photo} alt={`${selected.brand} ${selected.series} ${selected.name}`} />
+                ? <div className="rv-photo-slot"><ProductImage product={reviewSubjectOf(selected)} surface="review-detail" /></div>
                 : <span className="rv-nophoto big">No primary photo</span>}
-              {selected.box && <img src={selected.box} alt={`${selected.name} box`} />}
+              {selected.box && (
+                <div className="rv-photo-slot">
+                  <ProductImage
+                    product={{
+                      brand: selected.brand,
+                      series: selected.series,
+                      flavor_name: selected.name,
+                      image_url: selected.box,
+                    }}
+                    surface="review-detail"
+                    alt={`${selected.name} box`}
+                  />
+                </div>
+              )}
             </div>
             <p className="rv-eyebrow">{selected.brand} · {selected.series}</p>
             <h3>{selected.name}</h3>
