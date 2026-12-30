@@ -73,5 +73,21 @@
   and immediately when the kiosk leaves admin for any other screen
   (Explore included), so the lock always asks for email + code.
 
+- **D-017 English/Spanish customer screens (owner, 2026-12-30):** an
+  EN | ES switch sits beside the lock on welcome, age and explore, and
+  every session reset returns to English. Admin stays English. Tiles keep
+  the English flavor name because that is what the box says; Spanish mode
+  adds a helper line built only from known words (`lib/flavor-es.ts`), so
+  invented names get none. The nicotine warning always shows in English,
+  with Spanish added. Spanish copy is a draft until a native speaker
+  reviews it.
+- **D-018 Voice search uses Safari speech (owner, 2026-12-30):** free, no
+  account or key, verified on the kiosk iPad 7 in Safari with a test page.
+  It needs iPad Dictation on and internet, and Apple may process the audio.
+  Spoken text goes into the normal search; sound-alikes ("gig bar") are
+  mapped to real brands and the screen says what was heard. If speech is
+  blocked the mic hides until the next session and typing still works.
+  Groq Whisper is the fallback if Safari speech stops working.
+
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

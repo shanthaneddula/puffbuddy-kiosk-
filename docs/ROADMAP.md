@@ -49,6 +49,11 @@ migration and iPad test. Still planned: In/Out-of-stock
 toggles by Brand -> Model, requests list, on-device persistence
 (sync phase later on owner's word).
 
+## Milestone 5 — Spanish and voice search
+Status: **Needs verification**. Branch: `feat/spanish-voice-search`.
+EN | ES switch and mic in the search bar are built; iPad test and Spanish
+review are open (see QUALITY_AND_RELEASE).
+
 ## Definition of done
 Acceptance criteria implemented; typecheck/lint/build/audit pass;
 responsive states tested; docs updated; committed on milestone branch;

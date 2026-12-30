@@ -81,6 +81,8 @@ export interface FlavorGroup<T extends ExploreSku = ExploreSku> {
   sourness: number;
   profileSource: string;
   imageUrl?: string;
+  /** Extra names customers may use (Spanish helper line), plain text. */
+  searchPhrases?: string[];
   variants: T[];
 }
 
@@ -170,6 +172,9 @@ export interface ParsedQuery {
   hookahOnly: boolean;
   minCooling: number;
   minSweetness: number;
+  /** Taste words as said: a flavor named "Frozen …" or "Sweet …"
+      matches them even when it has no published score. */
+  tasteWords: string[];
 }
 
 const TERM_ALIASES: Record<string, string> = {
@@ -181,6 +186,7 @@ export function parseQuery(raw: string): ParsedQuery {
   let q = ` ${raw.toLowerCase().trim().replace(/\s+/g, " ")} `;
   const parsed: ParsedQuery = {
     terms: [], strength: null, hookahOnly: false, minCooling: 0, minSweetness: 0,
+    tasteWords: [],
   };
   const takePhrase = (phrase: string, apply: () => void): void => {
     if (q.includes(` ${phrase} `)) { apply(); q = q.split(` ${phrase} `).join(" "); }
@@ -203,9 +209,13 @@ export function parseQuery(raw: string): ParsedQuery {
       parsed.hookahOnly = true; continue;
     }
     if (token === "cold" || token === "freeze" || token === "icy" || token === "frozen") {
-      parsed.minCooling = Math.max(parsed.minCooling, 2); continue;
+      parsed.minCooling = Math.max(parsed.minCooling, 2);
+      parsed.tasteWords.push(token); continue;
     }
-    if (token === "sweet") { parsed.minSweetness = Math.max(parsed.minSweetness, 2); continue; }
+    if (token === "sweet") {
+      parsed.minSweetness = Math.max(parsed.minSweetness, 2);
+      parsed.tasteWords.push(token); continue;
+    }
     parsed.terms.push(TERM_ALIASES[token] ?? token);
   }
   return parsed;
@@ -240,6 +250,9 @@ function termScore<T extends ExploreSku>(g: FlavorGroup<T>, term: string): numbe
   if (flavorWords.includes(term)) return 80;
   if (flavorWords.some((w) => w.startsWith(term))) return 70;
   if (flavor.includes(term)) return 60;
+  const extra = (g.searchPhrases ?? []).flatMap(words);
+  if (extra.includes(term)) return 78;
+  if (extra.some((w) => w.startsWith(term))) return 65;
   const brandSeries = [...words(g.brand), ...words(g.series)];
   if (brandSeries.includes(term)) return 50;
   if (brandSeries.some((w) => w.startsWith(term))) return 45;
@@ -249,7 +262,7 @@ function termScore<T extends ExploreSku>(g: FlavorGroup<T>, term: string): numbe
   /* Forgiving spelling on flavor/brand words, longer terms only so a
      single letter never floods the screen with fuzzy matches. */
   if (term.length >= 4) {
-    if (flavorWords.some((w) => withinOneEdit(term, w))) return 55;
+    if ([...flavorWords, ...extra].some((w) => withinOneEdit(term, w))) return 55;
     if (brandSeries.some((w) => withinOneEdit(term, w))) return 38;
     if (tags.some((w) => withinOneEdit(term, w))) return 30;
   }
@@ -282,9 +295,13 @@ export function searchGroups<T extends ExploreSku>(
   groups: FlavorGroup<T>[], rawQuery: string, filters: ExploreFilters,
 ): SearchHit<T>[] {
   const parsed = parseQuery(rawQuery);
+  const named: ParsedQuery = { ...parsed, minCooling: 0, minSweetness: 0 };
   const hits: SearchHit<T>[] = [];
   for (const g of groups) {
-    const matchedVariants = g.variants.filter((p) => variantPasses(p, filters, parsed));
+    const inName = parsed.tasteWords.length > 0 &&
+      parsed.tasteWords.every((w) => words(g.flavorName).includes(w));
+    const matchedVariants = g.variants.filter((p) =>
+      variantPasses(p, filters, inName ? named : parsed));
     if (matchedVariants.length === 0) continue;
     let score = 0;
     let ok = true;

@@ -40,6 +40,16 @@ Planned addition when its milestone lands: `qrcode.react` (QR handoff).
   live preview). `app/globals.css`: viewport lock, safe-area,
   orientation presentation.
 
+### Language and voice (D-017, D-018)
+- `lib/i18n.ts` customer text, keyed by the English string. New customer
+  text goes through `t()`; runtime values through `td()`.
+- `lib/flavor-es.ts` Spanish helper line and Spanish query words. The same
+  line is added to each group as `searchPhrases`, so what a customer reads
+  is also what they can search.
+- `lib/use-voice-search.ts` Safari speech session (8 s no-answer limit,
+  finishes after a pause). `lib/voice-match.ts` turns heard text into a
+  search; add new brand sound-alikes to `SOUNDS` there.
+
 ## 4. Orientation and viewport
 
 Landscape only; portrait CSS hides kiosk, shows rotate-device screen.

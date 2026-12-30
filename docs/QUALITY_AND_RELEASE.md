@@ -31,6 +31,15 @@ no warning; 5 idle minutes, "Back to Explore" and "Back to attract" all sign out
 (the lock asks for email + code again); the
 on-screen keyboard does not hide the code field.
 
+## Language and voice gate (physical iPad 7)
+- [ ] Settings > General > Keyboard > Enable Dictation is on; Safari may
+  use the microphone.
+- [ ] In EN and ES, the mic finds each brand and five flavors on the shop
+  floor with normal noise.
+- [ ] Voice works the way the kiosk is opened (Safari tab or home screen).
+- [ ] Airplane mode: a clear message shows and typing still works.
+- [ ] A native Spanish speaker has reviewed the Spanish screens.
+
 ## Data gate
 No fabricated specs, prices, stock, or ratings presented as fact;
 draft taste ratings marked until owner-approved; out-of-stock state
