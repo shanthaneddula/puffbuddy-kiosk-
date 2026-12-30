@@ -57,7 +57,8 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
 The lock icon asks for an email, then a 6-digit emailed code. Only active
 emails in `admin_users` get in. The session is held in memory: it ends after
-5 idle minutes, on return to the welcome screen, and on reload. Customers
+5 idle minutes in admin, as soon as the kiosk leaves admin for any other
+screen, and on reload, so the lock always asks for email + code. Customers
 never see a login. Do these once, in the Supabase dashboard of the kiosk
 project, in this order:
 

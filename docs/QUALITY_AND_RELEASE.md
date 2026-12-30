@@ -27,7 +27,8 @@ enforcement.
 ## Admin sign-in gate (physical iPad 7)
 After the README setup: an approved email gets a 6-digit code and gets
 in; an unapproved one sees only the neutral message; Approve saves with
-no warning; 5 idle minutes and "Back to attract" both sign out; the
+no warning; 5 idle minutes, "Back to Explore" and "Back to attract" all sign out
+(the lock asks for email + code again); the
 on-screen keyboard does not hide the code field.
 
 ## Data gate

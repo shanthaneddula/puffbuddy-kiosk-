@@ -248,14 +248,14 @@ export function KioskExperience(){
     setPage(0);setShowCompare(false);
     setShowCounter(false);setCodeOpen(false);setIdleWarn(null);
     setSearchDocked(false);searchFlipRef.current=null;},[]);
-  /* Admin session ends on the welcome screen and after 5 idle minutes. */
+  /* Leaving admin for any other screen ends the session at once, so the
+     lock always asks for email + code. 5 idle minutes in admin resets. */
   const endAdminSession=useCallback(()=>{
     void adminSession?.signOut(); setAdminSession(null);
   },[adminSession]);
-  useEffect(()=>{if(screen==="attract"&&adminSession)endAdminSession();},
+  useEffect(()=>{if(screen!=="admin"&&adminSession)endAdminSession();},
     [screen,adminSession,endAdminSession]);
-  useAdminIdle({active:screen==="admin"||adminSession!==null,onAdminScreen:screen==="admin",
-    onExpire:()=>{endAdminSession(); if(screen==="admin")reset();}});
+  useAdminIdle(screen==="admin",reset);
   /* State-aware idle (spec 2026-12-20): browse/no-selection resets
      directly at 90s with no modal; selection/compare warns at 60s
      with a 15s "Still browsing?" countdown; Review/pickup gets

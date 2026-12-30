@@ -154,15 +154,36 @@ describe("admin session end", () => {
     expect(emailBox()).not.toBeNull();
   });
 
-  it("customer taps on Explore do not extend the admin session or lose their screen", async () => {
+  it("signs out immediately when admin closes to Explore, and the lock asks again", async () => {
     await goExplore();
     await signIn();
     fireEvent.click(screen.getByRole("button", { name: "Back to Explore" }));
-    for (let i = 0; i < 5; i++) { await flush(MIN); fireEvent.pointerDown(document.body); }
+    await flush();
     expect(session.signOut).toHaveBeenCalledTimes(1);
     expect(welcome()).toBeNull();
     openLock();
     expect(emailBox()).not.toBeNull();
+    expect(adminTabs()).toBeNull();
+  });
+
+  it("signs out immediately on Lock kiosk & end session", async () => {
+    await signIn();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: /Lock kiosk/ }));
+    await flush();
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+    expect(welcome()).not.toBeNull();
+    openLock();
+    expect(emailBox()).not.toBeNull();
+  });
+
+  it("the admin idle limit does not touch customers on Explore after admin closes", async () => {
+    await goExplore();
+    await signIn();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Explore" }));
+    for (let i = 0; i < 6; i++) { await flush(MIN); fireEvent.pointerDown(document.body); }
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+    expect(welcome()).toBeNull();
   });
 });
 

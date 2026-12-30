@@ -69,9 +69,9 @@
   enforces it: `is_kiosk_admin()` is required to add `admin_reviews`
   rows; `admin_users` and `import_batches` are closed to anon. One
   neutral message covers wrong codes and unapproved emails. The session
-  is in memory only and ends after 5 idle minutes, on the welcome
-  screen, or on reload. Going back to Explore keeps it for the rest of
-  those 5 minutes; customer taps do not extend it.
+  is in memory only and ends after 5 idle minutes in admin, on reload,
+  and immediately when the kiosk leaves admin for any other screen
+  (Explore included), so the lock always asks for email + code.
 
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

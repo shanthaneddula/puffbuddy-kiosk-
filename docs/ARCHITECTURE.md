@@ -68,7 +68,7 @@ accounts or checkout.
 Admin sign-in (D-016): `AdminSignIn.tsx` (email, then code) uses
 `lib/admin-auth.ts` (send, verify, `is_kiosk_admin()` check, session in
 memory); `lib/use-admin-idle.ts` ends it after 5 idle minutes and
-`KioskExperience` ends it on the welcome screen. The database is the
+`KioskExperience` ends it on any screen other than admin. The database is the
 real gate. The one table the admin screen writes is `admin_reviews`,
 where inserts need `is_kiosk_admin()`. Attract/explore settings and
 bulk prices are localStorage only. Catalog reads, the review queue's
