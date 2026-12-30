@@ -12,11 +12,14 @@ import { Pill } from "@/components/kiosk/Pill";
 import { ProductImage } from "@/components/kiosk/ProductImage";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
 import { AdminReview } from "@/components/kiosk/AdminReview";
+import { AdminSignIn } from "@/components/kiosk/AdminSignIn";
 import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
   sanitizeExploreSettings, type ExploreSettings } from "@/components/kiosk/AttractAdmin";
 import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
+import type { AdminSession } from "@/lib/admin-auth";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
+import { useAdminIdle } from "@/lib/use-admin-idle";
 import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
   activeFilterCount, capacityForRows, columnsForRows,
   familyLabel, filterCounts, groupFlavors, iceLabel, matchesMood, searchCorrection,
@@ -26,7 +29,7 @@ import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS
 /* Screen 3 Explore (owner-approved design board, 2026-12-16) replaces the
    old brand-tab deck. Fixed logo+lock base layer; idle mood/brand cards;
    search bar glides into the header; icon-only filter button; one X icon
-   button clears and exits. PIN admin stays deferred (owner decision). */
+   button clears and exits. Admin needs an email-code sign-in (D-016). */
 type Screen = "attract" | "age" | "explore" | "admin";
 /* Pickup-code recovery (Reddy 2026-12-19): selection + 4-digit code kept
    on this kiosk for 2 hours so an idle reset / reload is recoverable via
@@ -186,9 +189,7 @@ export function KioskExperience(){
   const [counter,setCounter]=useState<Record<string,number>>({});
   const [notice,setNotice]=useState<string|null>(null);
   const [detail,setDetail]=useState<Sku|null>(null);
-  const [pinOk,setPinOk]=useState(false);
-  const [pinEntry,setPinEntry]=useState("");
-  const [pinError,setPinError]=useState(false);
+  const [adminSession,setAdminSession]=useState<AdminSession|null>(null);
   const [page,setPage]=useState(0);
   const [showCompare,setShowCompare]=useState(false);
   const [showCounter,setShowCounter]=useState(false);
@@ -216,6 +217,8 @@ export function KioskExperience(){
 
   useEffect(()=>{
     try{
+      /* The on-device admin PIN was retired 2026-12-30; drop leftovers. */
+      window.localStorage.removeItem("puffbuddy.adminPin");
       const raw=window.localStorage.getItem(ATTRACT_STORAGE_KEY);
       if(raw)setAttractSettings(sanitizeAttractSettings(JSON.parse(raw)));
       const rawEx=window.localStorage.getItem(EXPLORE_STORAGE_KEY);
@@ -241,10 +244,18 @@ export function KioskExperience(){
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);
     setSelectedVariant({});setCompare([]);setCounter({});setPickupCode(null);
-    setCounterPhase("review");setNotice(null);setDetail(null);setPinOk(false);
-    setPinEntry("");setPinError(false);setPage(0);setShowCompare(false);
+    setCounterPhase("review");setNotice(null);setDetail(null);
+    setPage(0);setShowCompare(false);
     setShowCounter(false);setCodeOpen(false);setIdleWarn(null);
     setSearchDocked(false);searchFlipRef.current=null;},[]);
+  /* Leaving admin for any other screen ends the session at once, so the
+     lock always asks for email + code. 5 idle minutes in admin resets. */
+  const endAdminSession=useCallback(()=>{
+    void adminSession?.signOut(); setAdminSession(null);
+  },[adminSession]);
+  useEffect(()=>{if(screen!=="admin"&&adminSession)endAdminSession();},
+    [screen,adminSession,endAdminSession]);
+  useAdminIdle(screen==="admin",reset);
   /* State-aware idle (spec 2026-12-20): browse/no-selection resets
      directly at 90s with no modal; selection/compare warns at 60s
      with a 15s "Still browsing?" countdown; Review/pickup gets
@@ -432,7 +443,7 @@ export function KioskExperience(){
     if(activeFilterCount(next)===0&&!query.trim()) goHomeDiscovery();
     else setFilters(next);
   };
-  const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setPinEntry("");setPinError(false);setPinOk(!exploreSettings.pinGate);setScreen("admin");};
+  const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setScreen("admin");};
   const setQty=(p:Sku,qty:number)=>{
     setCounter(prev=>{const next={...prev};
       if(qty<=0)delete next[p.id]; else next[p.id]=qty; return next;});
@@ -626,33 +637,9 @@ export function KioskExperience(){
         </div></section>}
       </>}
 
-      {screen==="admin"&&!pinOk&&<div className="m1-screen-wrap m1-screen-enter pin-wrap">
-        <div className="pin-card">
-          <LockKeyhole size={28}/>
-          <h2>Admin PIN</h2>
-          <p>Enter the 4-digit PIN to open review and settings.</p>
-          <div className="pin-dots" aria-label={`${pinEntry.length} digits entered`}>
-            {[0,1,2,3].map(i=><i key={i} className={i<pinEntry.length?"on":""}/>)}
-          </div>
-          {pinError&&<p className="pin-error">Wrong PIN. Try again.</p>}
-          <div className="pin-pad">
-            {["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k=>
-              <button key={k||"blank"} type="button" disabled={!k}
-                onClick={()=>{
-                  if(k==="⌫"){setPinEntry(pinEntry.slice(0,-1));return;}
-                  const next=(pinEntry+k).slice(0,4); setPinEntry(next); setPinError(false);
-                  if(next.length===4){
-                    const saved=window.localStorage.getItem("puffbuddy.adminPin")||"2468";
-                    if(next===saved){setPinOk(true);setPinEntry("");}
-                    else{setPinError(true);setPinEntry("");}
-                  }
-                }}>{k}</button>)}
-          </div>
-          <Pill variant="ghost" size="sm" onClick={()=>{setPinEntry("");setPinError(false);setScreen(adminReturn);}}>
-            <ArrowLeft size={15}/> Back</Pill>
-        </div>
-      </div>}
-      {screen==="admin"&&pinOk&&<div className="m1-screen-wrap m1-screen-enter">
+      {screen==="admin"&&!adminSession&&
+        <AdminSignIn onSignedIn={setAdminSession} onClose={()=>setScreen(adminReturn)}/>}
+      {screen==="admin"&&adminSession&&<div className="m1-screen-wrap m1-screen-enter">
         <div className="rv-tabs" role="group" aria-label="Admin section">
           <button type="button" className={adminTab==="review"?"on":""} aria-pressed={adminTab==="review"}
             onClick={()=>setAdminTab("review")}>Review queue</button>
@@ -660,7 +647,7 @@ export function KioskExperience(){
             onClick={()=>setAdminTab("settings")}>Settings</button>
         </div>
         {adminTab==="review"
-          ? <AdminReview closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
+          ? <AdminReview saveReview={adminSession.saveReview} closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
               onClose={()=>setScreen(adminReturn)}/>
           : <AttractAdmin settings={attractSettings} onChange={updateAttractSettings}
               explore={exploreSettings} onExploreChange={updateExploreSettings}

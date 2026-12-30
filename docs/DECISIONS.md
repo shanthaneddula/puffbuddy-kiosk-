@@ -31,7 +31,7 @@
 ## Open decisions (owner)
 - Taste ratings: approve/correct draft sweetness/coolness + flavorType.
 - Detail-stage imagery: 1 photo with treatments vs sourcing 3 angles.
-- Admin persistence: on-device only vs sync (Supabase) phase.
+- Admin settings persistence: on-device only vs sync (Supabase) phase.
 - Final brand/title (config rename point ready).
 
 - **D-013 Attract carousel + admin settings (owner, 2026-12-14):**
@@ -61,6 +61,17 @@
   Yes uses the same frosted pill as screen 1, No is an outline
   pill. Deck cards are white tiles on gray with gray circle
   arrows. Uniform type sizes and spacing gaps across screens.
+
+- **D-016 Admin email-code sign-in (owner, 2026-12-30):** the lock icon
+  opens a Supabase email + one-time 6-digit code sign-in. Replaces the
+  on-device PIN and its on/off setting, and supersedes the PIN parts of
+  D-013. Only active emails in `admin_users` get in, and the database
+  enforces it: `is_kiosk_admin()` is required to add `admin_reviews`
+  rows; `admin_users` and `import_batches` are closed to anon. One
+  neutral message covers wrong codes and unapproved emails. The session
+  is in memory only and ends after 5 idle minutes in admin, on reload,
+  and immediately when the kiosk leaves admin for any other screen
+  (Explore included), so the lock always asks for email + code.
 
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

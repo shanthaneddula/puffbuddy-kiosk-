@@ -85,12 +85,11 @@ height, float speed, highlight strength, and full-circle time —
 persisted on-device in localStorage
 (`puffbuddy.attractSettings.v1`), live preview, reset to defaults.
 Admin photo-choosing is explicitly out of scope; attract images are
-hardcoded/embedded. PIN is deferred by owner decision (convenient
-for owner testing; add before customer-facing use). Still planned
-(Milestone 4): PIN-protected shopkeeper view with 1-tap In Stock /
+hardcoded/embedded. The lock opens an email + 6-digit code sign-in
+(D-016, 2026-12-30), which replaced the on-device PIN. Still planned
+(Milestone 4): signed-in shopkeeper view with 1-tap In Stock /
 Out of Stock toggles (`is_active`) grouped Brand -> Model and the
-submitted product requests list. Client PIN is a convenience gate,
-not secure authentication.
+submitted product requests list.
 
 ## 5. Guardrails
 

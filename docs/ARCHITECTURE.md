@@ -4,6 +4,8 @@
 
 Next.js App Router 15.5.29 (pinned), React/React DOM 19.3.1 (pinned),
 TypeScript strict, Tailwind CSS, Lucide React icons, npm.
+`@supabase/supabase-js` is used for admin sign-in only and loads when
+the lock is tapped. Tests: Vitest, Testing Library, PGlite (SQL).
 Planned addition when its milestone lands: `qrcode.react` (QR handoff).
 
 ## 2. Route boundaries
@@ -60,11 +62,18 @@ Attract settings persist on-device in localStorage
 reset paused while admin is open). MVP admin stock toggles +
 requests will likewise persist on-device unless owner chooses sync
 (e.g. existing Supabase base) in a later phase — state the choice
-in DECISIONS when made. Admin currently opens on lock tap without a
-PIN (owner decision 2026-12-14, for testing convenience); PIN gate
-is Milestone 4, before customer-facing use. Client PIN is a
-convenience gate, not secure authentication. No secrets in client
-code. No accounts or checkout.
+in DECISIONS when made. No secrets in client code. No customer
+accounts or checkout.
+
+Admin sign-in (D-016): `AdminSignIn.tsx` (email, then code) uses
+`lib/admin-auth.ts` (send, verify, `is_kiosk_admin()` check, session in
+memory); `lib/use-admin-idle.ts` ends it after 5 idle minutes and
+`KioskExperience` ends it on any screen other than admin. The database is the
+real gate. The one table the admin screen writes is `admin_reviews`,
+where inserts need `is_kiosk_admin()`. Attract/explore settings and
+bulk prices are localStorage only. Catalog reads, the review queue's
+included, still use the anon key. SQL lives in `supabase/migrations`,
+undo scripts in `supabase/rollbacks`; setup steps are in the README.
 
 ## Admin display toggles
 Admin settings: showPrice, showStock, showShelfSlot (all default false). Customer views render those fields only when enabled. Data layer carries price/in_stock/shelf_slot regardless.

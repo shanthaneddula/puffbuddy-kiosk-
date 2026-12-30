@@ -28,10 +28,12 @@ is part of the product design.
   (chapter strip, filter pills, 3-card carousel); 2 floating action dock
   (Compare 2-4, Selected for Counter); 3 product detail split-accordion
   with animated image stage, comparison matrix, counter/QR handoff,
-  request-item; 4 admin (lock-tap attract settings shipped
-  2026-12-14; PIN + stock toggles + product requests in Milestone 4).
+  request-item; 4 admin (attract settings + review queue behind an
+  email-code sign-in, D-016; stock toggles + product requests in
+  Milestone 4).
   Attract images embedded/hardcoded; admin photo-choosing out of scope.
 - No customer accounts, login/profiles, or payment/checkout flows.
+  The only sign-in is admin, behind the lock icon.
 - Catalog data: brand, model, flavor, flavorType, strength/formula,
   puffCount modes, battery/coil specs, sweetness 0-3, coolness/ice 0-3,
   taste profile, product images, `is_active` stock flag; plus
@@ -54,8 +56,12 @@ is part of the product design.
   labels, visible focus states.
 - A web manifest requests landscape; it does not guarantee a
   device-level lock (managed-device/Single App Mode for enforcement).
-- Never put secrets in client code; a client-only PIN is a shopkeeper
-  convenience gate, not secure authentication — say so in admin docs.
+- Never put secrets in client code (no service-role key). Do not bring
+  back a client-only PIN: admin access is the email-code sign-in.
+- Every table the admin screen writes needs RLS with
+  `public.is_kiosk_admin()` and no anon writes. Database changes go in
+  `supabase/migrations` with a matching file in `supabase/rollbacks`;
+  the owner applies them.
 
 ## Change control and Git workflow
 
@@ -72,7 +78,7 @@ is part of the product design.
 
 1. Read all project documentation. 2. Inspect branch and source.
 3. State milestone and acceptance criteria. 4. Implement authorized scope.
-5. Run typecheck, lint, production build, audit when available.
+5. Run typecheck, lint, tests, production build, audit when available.
 6. Test responsive/interaction states; call out anything not tested on
    physical iPad. 7. Update docs in the same change.
 8. Summarize changed files, checks, limitations, branch, preview link.

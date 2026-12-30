@@ -347,6 +347,10 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 /* PIN, pager, compare/counter sheets, product specs (2026-12-17) */
 .pin-wrap{display:grid;place-items:center;min-height:100dvh}
 .pin-card{background:#fff;border-radius:var(--radius-card);padding:28px 36px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.14);display:grid;gap:12px;justify-items:center}
+.signin-card{width:min(92vw,440px)}
+.signin-card p{margin:0;overflow-wrap:anywhere}
+.signin-input{width:100%;height:52px;border-radius:14px;border:1px solid var(--border);padding:0 16px;font-size:18px;text-align:center;box-sizing:border-box}
+.signin-code{font-size:26px;letter-spacing:.3em;font-variant-numeric:tabular-nums}
 .pin-dots{display:flex;gap:12px}.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #c7c7cc}
 .pin-dots i.on{background:var(--ink);border-color:var(--ink)}
 .pin-error{color:#d70015;margin:0}

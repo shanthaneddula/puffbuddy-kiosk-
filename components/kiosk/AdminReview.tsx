@@ -6,12 +6,13 @@ import { ProductImage } from "@/components/kiosk/ProductImage";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
 import reviewCatalog from "@/data/review-catalog.json";
 import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
+import type { AdminSession } from "@/lib/admin-auth";
 
 /* Admin review mode (owner request 2026-12-17): same kiosk, admin sees
    every flavor tile with status badges and can Approve or Send for
-   correction (field + note required). Decisions persist locally in dev;
-   DB write-back lands with the Supabase publish step. Customer mode
-   never sees this screen. */
+   correction (field + note required). Decisions persist on this iPad and
+   are written to admin_reviews with the admin's own session. Customer
+   mode never sees this screen. */
 
 interface ReviewItem {
   id: number; brand: string; series: string; name: string;
@@ -43,7 +44,8 @@ const reviewSubjectOf = (i: ReviewItem) => ({
   media_assets: i.media_assets,
 });
 
-export function AdminReview({ onClose, closeLabel }: {
+export function AdminReview({ saveReview, onClose, closeLabel }: {
+  saveReview: AdminSession["saveReview"];
   onClose: () => void; closeLabel: string;
 }) {
   const [query, setQuery] = useState("");
@@ -55,6 +57,7 @@ export function AdminReview({ onClose, closeLabel }: {
   const [correcting, setCorrecting] = useState(false);
   const [field, setField] = useState("photo");
   const [note, setNote] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     // Live DB first (Supabase puffbuddy-kiosk); bundled seed is the fallback.
@@ -121,16 +124,14 @@ export function AdminReview({ onClose, closeLabel }: {
     setDecisions(next);
     try { window.localStorage.setItem(DECISIONS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
     setCorrecting(false); setNote("");
-    fetch(`${SUPABASE_URL}/rest/v1/admin_reviews`, {
-      method: "POST", headers: { ...supabaseHeaders, Prefer: "return=minimal" },
-      body: JSON.stringify({
-        flavor_id: item.id,
-        action: d.action === "approved" ? "approve" : "send_for_correction",
-        field_name: d.field ?? null, note: d.note ?? null,
-        old_value: { status: item.status },
-        new_value: { status: d.action },
-      }),
-    }).catch(() => { /* local decision already saved */ });
+    setSaveFailed(false);
+    void saveReview({
+      flavor_id: item.id,
+      action: d.action === "approved" ? "approve" : "send_for_correction",
+      field_name: d.field ?? null, note: d.note ?? null,
+      old_value: { status: item.status },
+      new_value: { status: d.action },
+    }).then((saved) => { if (!saved) setSaveFailed(true); });
   };
   const statusOf = (i: ReviewItem): string => decisions[i.id]?.action ?? i.status;
   const counts = useMemo(() => ({
@@ -174,6 +175,8 @@ export function AdminReview({ onClose, closeLabel }: {
         ))}
         <span className="rv-showing">Showing {visible.length} of {matched.length} · {source === "db" ? "live DB" : "bundled seed"}{matched.length > visible.length ? " · search to narrow" : ""}</span>
       </div>
+      {saveFailed && <p className="pin-error" role="alert">
+        Saved on this iPad only. The database did not accept it. Sign in again, then redo this decision.</p>}
       <div className="rv-body">
         <div className="rv-list" role="listbox" aria-label="Flavors to review">
           {visible.map(i => (
