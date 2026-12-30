@@ -36,7 +36,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 350px;gap:18px;p
 .tile span{color:var(--soft);font-size:14px}
 .panel{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:18px}
 .panel small{color:var(--soft);font-size:14px}
-#say{font-size:32px;line-height:1.1;font-weight:700;margin:4px 0 8px;min-height:70px}
+#say{font-size:32px;line-height:1.1;font-weight:700;margin:4px 0 8px;min-height:38px}
 #out{min-height:50px;font-size:16px}
 .ok{color:var(--ok)}.no{color:var(--no)}
 .nav{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:10px 0}
@@ -49,6 +49,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 350px;gap:18px;p
 #score{font-weight:600;margin-bottom:10px}
 #env{margin-top:auto;padding-top:8px}
 #copy{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.two button{padding:0 8px;font-size:15px;background:var(--bg);box-shadow:none}
+#log{display:block;min-height:38px;overflow-wrap:anywhere;font-size:13px!important;margin-bottom:6px}
+#status.no{font-weight:600}
 #dump{width:100%;height:80px;font-size:16px;margin-top:8px}
 @media(max-width:820px){body{height:auto;overflow:auto}header{flex-wrap:wrap}header b{flex:1}.search{order:3;flex:1 0 100%}main{grid-template-columns:minmax(0,1fr)}.panel{order:-1}#tiles{grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-rows:120px}}
 </style>
@@ -65,7 +68,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 350px;gap:18px;p
     <small id="step"></small><div id="say"></div><div id="out"></div>
     <div class="nav"><button id="clear" type="button"></button><button id="next" type="button"></button></div>
     <div id="dots"></div><div id="score"></div>
-    <button id="copy" type="button"></button><textarea id="dump" hidden readonly></textarea>
+    <div class="two"><button id="mode" type="button"></button><button id="check" type="button"></button></div><small id="log"></small><button id="copy" type="button"></button><textarea id="dump" hidden readonly></textarea>
     <small id="env"></small>
   </aside>
 </main>
@@ -86,10 +89,10 @@ const ITEMS=[
  {id:'peach',en:'Peach Mango',es:'Durazno mango',k:'flavor',c:'#ffa04d',a:['peach','mango','durazno','durazno con mango','melocoton mango']}
 ];
 const T={
- en:{title:'Voice test',ph:'Search flavors or brands',speak:'Speak',stop:'Listening',step:n=>`Phrase ${n} of 10. Tap Speak, then say:`,next:'Next phrase',clear:'Clear',copy:'Copy results',copied:'Copied',ready:'Tap Speak or type to search.',listen:'Listening…',heard:'Heard',found:'Found',mean:'Did you mean…',none:'No match. Try again or type it.',score:(a,b)=>`${a} of ${b} found so far`,brand:'Brand',flavor:'Flavor',home:'Opened from the home screen',saf:'Opened in the browser',try:'Try again.',
-  err:{'not-allowed':'Microphone is blocked. Allow it for this page in Settings.','service-not-allowed':'Speech is unavailable here. Check that Dictation is on: Settings > General > Keyboard.','no-speech':'I heard nothing. Try again.','network':'Speech needs internet. Check the Wi-Fi.','audio-capture':'No microphone found.','timeout':'No answer from the speech engine.','unsupported':'This browser has no built-in speech recognition.'}},
- es:{title:'Prueba de voz',ph:'Busca sabores o marcas',speak:'Hablar',stop:'Escuchando',step:n=>`Frase ${n} de 10. Toca Hablar y di:`,next:'Siguiente',clear:'Borrar',copy:'Copiar resultados',copied:'Copiado',ready:'Toca Hablar o escribe para buscar.',listen:'Escuchando…',heard:'Escuché',found:'Encontrado',mean:'Quizás quisiste decir…',none:'Sin resultados. Intenta otra vez o escríbelo.',score:(a,b)=>`${a} de ${b} encontrados`,brand:'Marca',flavor:'Sabor',home:'Abierto desde la pantalla de inicio',saf:'Abierto en el navegador',try:'Intenta otra vez.',
-  err:{'not-allowed':'El micrófono está bloqueado. Permítelo en Configuración.','service-not-allowed':'La voz no está disponible aquí. Activa Dictado: Configuración > General > Teclado.','no-speech':'No escuché nada. Intenta otra vez.','network':'La voz necesita internet. Revisa el Wi-Fi.','audio-capture':'No se encontró un micrófono.','timeout':'El motor de voz no respondió.','unsupported':'Este navegador no tiene reconocimiento de voz.'}}
+ en:{title:'Voice test',ph:'Search flavors or brands',speak:'Speak',stop:'Listening',step:n=>`Phrase ${n} of 10. Tap Speak, then say:`,next:'Next phrase',clear:'Clear',copy:'Copy results',copied:'Copied',ready:'Tap Speak or type to search.',listen:'Listening…',heard:'Heard',found:'Found',mean:'Did you mean…',none:'No match. Try again or type it.',score:(a,b)=>`${a} of ${b} found so far`,mode:n=>`Method ${n}`,check:'Check mic',checking:'Talk now…',good:'Mic works. It can hear you.',quiet:'Mic is on but heard almost nothing.',wait:'Get ready…',brand:'Brand',flavor:'Flavor',home:'Opened from the home screen',saf:'Opened in the browser',try:'Try again.',
+  err:{'not-allowed':'Microphone is blocked. Allow it for this page in Settings.','service-not-allowed':'Speech is unavailable here. Check that Dictation is on: Settings > General > Keyboard.','no-speech':'I heard nothing. Try again.','network':'Speech needs internet. Check the Wi-Fi.','audio-capture':'No microphone found.','timeout':'The mic was on, but no words came back. Tap Method to switch, then try again.','unsupported':'This browser has no built-in speech recognition.'}},
+ es:{title:'Prueba de voz',ph:'Busca sabores o marcas',speak:'Hablar',stop:'Escuchando',step:n=>`Frase ${n} de 10. Toca Hablar y di:`,next:'Siguiente',clear:'Borrar',copy:'Copiar resultados',copied:'Copiado',ready:'Toca Hablar o escribe para buscar.',listen:'Escuchando…',heard:'Escuché',found:'Encontrado',mean:'Quizás quisiste decir…',none:'Sin resultados. Intenta otra vez o escríbelo.',score:(a,b)=>`${a} de ${b} encontrados`,mode:n=>`Método ${n}`,check:'Probar micrófono',checking:'Habla ahora…',good:'El micrófono funciona.',quiet:'El micrófono casi no oyó nada.',wait:'Prepárate…',brand:'Marca',flavor:'Sabor',home:'Abierto desde la pantalla de inicio',saf:'Abierto en el navegador',try:'Intenta otra vez.',
+  err:{'not-allowed':'El micrófono está bloqueado. Permítelo en Configuración.','service-not-allowed':'La voz no está disponible aquí. Activa Dictado: Configuración > General > Teclado.','no-speech':'No escuché nada. Intenta otra vez.','network':'La voz necesita internet. Revisa el Wi-Fi.','audio-capture':'No se encontró un micrófono.','timeout':'El micrófono estaba activo, pero no llegaron palabras. Toca Método para cambiar e intenta otra vez.','unsupported':'Este navegador no tiene reconocimiento de voz.'}}
 };
 const FILL=new Set('show me find search for i want a an the do you have please looking some vape flavor busca buscar quiero tienes un una el la los de por favor muestrame sabor vapeador'.split(' '));
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -111,7 +114,7 @@ const SURE=.82,MAYBE=.55;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const KEY='kiosk-voice-test-1';
-let st={lang:'en',i:0,r:{en:{},es:{}}};
+let st={lang:'en',i:0,mode:1,mic:'',r:{en:{},es:{}}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.r&&s.r.en&&s.r.es)st=s}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let run=null;
@@ -120,6 +123,7 @@ function tiles(list){
   $('tiles').replaceChildren(...list.slice(0,12).map(x=>{const d=el('div',null,'tile'),i=el('i');i.style.background=x.c;d.append(i,el('strong',x[st.lang]),el('span',T[st.lang][x.k]));return d}));
 }
 function search(text){
+  $('status').className='';
   const t=T[st.lang];
   if(!norm(text)){$('status').textContent=t.ready;tiles(ITEMS);return null}
   const r=rank(text),sure=r.filter(o=>o.s>=SURE),maybe=r.filter(o=>o.s>=MAYBE);
@@ -135,7 +139,7 @@ function draw(){
   $('mic').textContent=run?t.stop:t.speak;$('mic').classList.toggle('on',!!run);
   for(const l of['en','es'])$(l).setAttribute('aria-pressed',l===st.lang);
   $('step').textContent=t.step(st.i+1);$('say').textContent=ITEMS[st.i][st.lang];
-  $('next').textContent=t.next;$('clear').textContent=t.clear;$('copy').textContent=t.copy;
+  $('next').textContent=t.next;$('clear').textContent=t.clear;$('copy').textContent=t.copy;$('mode').textContent=t.mode(st.mode||1);$('check').textContent=t.check;
   const o=$('out');o.replaceChildren();
   if(r){
     if(r.heard)o.append(el('div',`${t.heard}: “${r.heard}”`));
@@ -146,28 +150,34 @@ function draw(){
   const done=Object.values(R);$('score').textContent=t.score(done.filter(x=>x.ok).length,done.length);
   $('env').textContent=home?t.home:t.saf;
 }
-function go(i){halt();st.i=i;save();$('q').value='';search('');draw()}
+function go(i){halt();$('log').textContent='';st.i=i;save();$('q').value='';search('');draw()}
 function halt(){if(run){const r=run;run=null;clearTimeout(r.t1);clearTimeout(r.t2);try{r.rec.abort()}catch(e){}}}
 function record(o){
   const R=st.r[st.lang],tries=(R[st.i]?.tries||0)+1;
   R[st.i]={...o,tries};save();draw();
 }
+// Safari can hand the page a playback-only audio session, which hears silence
+const session=v=>{try{if(navigator.audioSession)navigator.audioSession.type=v}catch(e){}};
+const say=(txt,bad)=>{$('status').textContent=txt;$('status').className=bad?'no':''};
 function speak(){
-  if(run){try{run.rec.stop()}catch(e){}return}
-  if(!SR){record({err:'unsupported'});return}
-  const rec=new SR(),me={rec,alts:[],t0:Date.now()};run=me;
+  if(run){run.finish();return}
+  if(!SR){record({err:'unsupported'});say(T[st.lang].err.unsupported,1);return}
+  const rec=new SR(),me={rec,alts:[],t0:Date.now(),ev:[]},mode=st.mode||1;run=me;
+  const note=n=>{me.ev.push(`${n} ${((Date.now()-me.t0)/1000).toFixed(1)}s`);if(run===me||me.done)$('log').textContent=me.ev.join(' · ')};
   rec.lang=st.lang==='es'?'es-MX':'en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
-  const finish=err=>{
-    if(run!==me)return;run=null;clearTimeout(me.t1);clearTimeout(me.t2);
-    try{rec.abort()}catch(e){}
-    if(!me.alts.length){search('');record({err:err||'no-speech'});return}
+  const finish=me.finish=err=>{
+    if(run!==me)return;run=null;me.done=true;clearTimeout(me.t1);clearTimeout(me.t2);
+    try{rec.stop()}catch(e){}
+    const ev=me.ev.join(', ');
+    if(!me.alts.length){const c=err||'no-speech';search('');record({err:c,ev,mode});say(T[st.lang].err[c]||c,1);return}
     // Keep whichever guess matches the catalog best
     const heard=me.alts[0],best=me.alts.map(a=>({a,r:rank(a)[0]})).sort((a,b)=>b.r.s-a.r.s)[0].a;
     $('q').value=best;const top=search(best),got=top?top.x.id:null;
-    record({heard,got,ok:got===ITEMS[st.i].id,sure:!!top&&top.s>=SURE,ms:me.last-me.t0});
+    record({heard,got,ok:got===ITEMS[st.i].id,sure:!!top&&top.s>=SURE,ms:me.last-me.t0,ev,mode});
   };
+  for(const n of['start','audiostart','soundstart','speechstart','speechend','nomatch'])rec['on'+n]=()=>note(n);
   rec.onresult=e=>{
-    if(run!==me)return;me.last=Date.now();
+    if(run!==me)return;if(!me.last)note('result');me.last=Date.now();
     const n=Math.max(...[...e.results].map(r=>r.length)),alts=[];
     for(let k=0;k<n;k++)alts.push([...e.results].map(r=>(r[k]||r[0]).transcript).join(' ').trim());
     me.alts=alts.filter(Boolean);$('q').value=me.alts[0]||'';
@@ -175,19 +185,43 @@ function speak(){
     // Safari sometimes never marks a result final, so finish after a pause
     me.t2=setTimeout(finish,e.results[e.results.length-1].isFinal?150:1500);
   };
-  rec.onerror=e=>finish(e.error);
-  rec.onend=()=>finish();
-  me.t1=setTimeout(()=>finish('timeout'),10000);
-  $('q').value='';
-  try{rec.start();$('status').textContent=T[st.lang].listen;draw()}catch(e){finish(e.name)}
+  rec.onerror=e=>{note('error '+e.error+(e.message?' ('+e.message+')':''));finish(e.error)};
+  rec.onend=()=>{note('end');finish()};
+  const begin=()=>{
+    if(run!==me||me.begun)return;me.begun=true;session('play-and-record');
+    me.t1=setTimeout(()=>finish('timeout'),8000);
+    try{rec.start();say(T[st.lang].listen)}catch(e){note('error '+e.name);finish(e.name)}
+  };
+  $('q').value='';$('log').textContent='';draw();
+  if(mode===2&&window.speechSynthesis){
+    // Known workaround (WebKit bug 321436): a short spoken cue before each session
+    say(T[st.lang].wait);session('auto');
+    const u=me.u=new SpeechSynthesisUtterance(st.lang==='es'?'Dime':'Go ahead');u.lang=rec.lang;
+    u.onend=()=>{note('cue');begin()};u.onerror=begin;speechSynthesis.cancel();speechSynthesis.speak(u);me.t2=setTimeout(begin,3500);
+  }else begin();
+}
+async function check(){
+  if(run)return;const t=T[st.lang];let ms,ctx;$('check').disabled=true;
+  try{
+    session('play-and-record');
+    const C=window.AudioContext||window.webkitAudioContext;ctx=new C();
+    ms=await navigator.mediaDevices.getUserMedia({audio:true});await ctx.resume();
+    say(t.checking);const an=ctx.createAnalyser(),d=new Uint8Array(an.fftSize);ctx.createMediaStreamSource(ms).connect(an);
+    let peak=0;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,100));an.getByteTimeDomainData(d);for(const v of d)peak=Math.max(peak,Math.abs(v-128)/128);$('log').textContent='▮'.repeat(Math.ceil(peak*20))}
+    const ok=peak>.04;st.mic=`${ok?'works':'too quiet'} (peak ${peak.toFixed(2)}), recorder ${window.MediaRecorder?'yes':'no'}`;say(ok?t.good:t.quiet,!ok);
+  }catch(e){st.mic='ERROR '+e.name;say(e.name==='NotAllowedError'?t.err['not-allowed']:e.name,1)}
+  if(ms)ms.getTracks().forEach(x=>x.stop());if(ctx)ctx.close().catch(()=>{});
+  $('check').disabled=false;save();
 }
 function report(){
-  const L=['Kiosk voice test',home?'Home screen':'Browser',navigator.userAgent];
+  const L=['Kiosk voice test v2',home?'Home screen':'Browser',navigator.userAgent,`Touch points ${navigator.maxTouchPoints}, screen ${screen.width}x${screen.height}`,`Mic check: ${st.mic||'not run'}`];
   for(const l of['en','es']){L.push('',l.toUpperCase());ITEMS.forEach((x,i)=>{const r=st.r[l][i];
-    L.push(`${x[l]}: ${!r?'not tested':r.err?'ERROR '+r.err:`${r.ok?(r.sure?'found':'found (did you mean)'):'MISSED'} | heard "${r.heard}" | ${(r.ms/1000).toFixed(1)}s`}${r?` | tries ${r.tries}`:''}`)})}
+    L.push(`${x[l]}: ${!r?'not tested':r.err?'ERROR '+r.err:`${r.ok?(r.sure?'found':'found (did you mean)'):'MISSED'} | heard "${r.heard}" | ${(r.ms/1000).toFixed(1)}s`}${r?` | tries ${r.tries} | method ${r.mode||1}${r.ok?'':' | '+(r.ev||'no events')}`:''}`)})}
   return L.join('\n');
 }
 $('mic').onclick=speak;
+$('mode').onclick=()=>{halt();st.mode=(st.mode||1)===1?2:1;save();search('');say(T[st.lang].ready);draw()};
+$('check').onclick=check;
 $('next').onclick=()=>go((st.i+1)%ITEMS.length);
 $('clear').onclick=()=>{st.r[st.lang]={};$('dump').hidden=true;go(0)};
 for(const l of['en','es'])$(l).onclick=()=>{halt();st.lang=l;go(0)};
