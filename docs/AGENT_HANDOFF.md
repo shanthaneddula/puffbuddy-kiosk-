@@ -40,7 +40,8 @@ context heading. Paging Prev/Next. Kit/Pod variant chips.
   ~/workspace/custom-connectors/custom.supabase/bin/
   (supabase_mgmt.py, publish_kiosk.py). Never commit service key/token;
   anon key in config/supabase.ts is publishable. RLS public-read +
-  insert-only admin_reviews (dev convenience; real admin auth TBD).
+  admin_reviews inserts for signed-in admins only (D-016, once the
+  2026-12-30 migration is applied).
 - Hierarchy Brand -> Series -> Flavor tile -> Variant (strength x format).
   Tables: brands, series, flavors, variants, product_images,
   search_aliases, admin_reviews, admin_settings, unmet_requests,
@@ -70,11 +71,12 @@ context heading. Paging Prev/Next. Kit/Pod variant chips.
   none per-flavor); never write taste copy as fact.
 
 ## Admin / Settings
-Lock -> PIN (per-iPad localStorage puffbuddy.adminPin; fresh browser
-default in code; owner PIN only on shop iPad, never in repo/docs).
+Lock -> email + 6-digit code sign-in (D-016, 2026-12-30; setup in
+README). The PIN and its gate setting are gone; PIN notes in the dated
+sections below are history.
 Review queue + Settings: attract, Explore rows, show/hide price,
-idle reset, PIN change, bulk price by brand (localStorage
-puffbuddy.bulkPrices). Settings/PIN/bulk price are per-device, not synced.
+idle reset, bulk price by brand (localStorage
+puffbuddy.bulkPrices). Settings/bulk price are per-device, not synced.
 
 ## CSS + AI-readable catalog (2026-12-19, owner-approved, Preview)
 - Old dark theme deleted from globals.css (lime, .kiosk-shell etc,

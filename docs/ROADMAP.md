@@ -43,9 +43,9 @@ counter "Show to Staff" screen, QR wishlist URL, request-a-product
 modal + `unmet_requests`.
 
 ## Milestone 4 — Admin stock toggles (Layer 4)
-Status: **Planned** (attract settings admin already shipped in M1,
-without PIN by owner decision). Branch: `feat/admin-stock-toggle`.
-PIN gate (required before customer-facing admin), In/Out-of-stock
+Status: **Planned**. Branch: `feat/admin-stock-toggle`. Admin sign-in
+(email code, D-016) is built and **Needs verification**: owner setup,
+migration and iPad test. Still planned: In/Out-of-stock
 toggles by Brand -> Model, requests list, on-device persistence
 (sync phase later on owner's word).
 

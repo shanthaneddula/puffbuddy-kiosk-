@@ -8,8 +8,7 @@ import {
 } from "@/config/attract";
 
 /* Admin settings (attract 2026-12-14, Explore 2026-12-16). Reached via
-   the lock icon. PIN gating is deferred by owner decision (Reddy) and can
-   wrap this screen later — do not add a PIN without his go.
+   the lock icon after the email-code sign-in (AdminSignIn).
    Every control persists via the parent (localStorage). Photo choosing
    is out of scope. */
 
@@ -20,8 +19,6 @@ export interface ExploreSettings {
   showPrice: boolean;
   /** Show stock label on tiles/detail/compare/counter. Default Shown. */
   showStock: boolean;
-  /** Admin PIN gate on/off. Default Off = lock opens admin directly. */
-  pinGate: boolean;
   /** Compare tray cap: 3 or 4 flavors. Default 3 (Reddy 2026-12-20). */
   compareCap: 3 | 4;
   /** Idle reset seconds; 0 = off, null = brandConfig default. */
@@ -30,7 +27,7 @@ export interface ExploreSettings {
   settingsVersion: number;
 }
 export const EXPLORE_DEFAULTS: ExploreSettings = {
-  rows: 2, showPrice: true, showStock: true, pinGate: false, idleSec: null, compareCap: 3,
+  rows: 2, showPrice: true, showStock: true, idleSec: null, compareCap: 3,
   settingsVersion: 2,
 };
 export const EXPLORE_STORAGE_KEY = "puffbuddy.exploreSettings.v1";
@@ -47,7 +44,6 @@ export function sanitizeExploreSettings(raw: unknown): ExploreSettings {
     rows: r.rows === 1 || r.rows === 3 ? r.rows : 2,
     showPrice: migrated ? r.showPrice !== false : true,
     showStock: migrated ? r.showStock !== false : true,
-    pinGate: r.pinGate === true,
     compareCap: r.compareCap === 4 ? 4 : 3,
     idleSec: r.idleSec === 0 || r.idleSec === 45 || r.idleSec === 90
       ? r.idleSec : null,
@@ -79,24 +75,6 @@ function Slider({ label, value, display, min, max, step, onChange }: {
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
     </label>
-  );
-}
-
-function PinChange() {
-  const [pin, setPin] = useState("");
-  const [saved, setSaved] = useState(false);
-  return (
-    <div className="ex-admin-row">
-      <span className="ex-admin-label">Admin PIN</span>
-      <input className="pin-change-input" inputMode="numeric" maxLength={4}
-        placeholder="New 4-digit PIN" value={pin} aria-label="New admin PIN"
-        onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setSaved(false); }} />
-      <Pill variant="outline" size="sm" disabled={pin.length !== 4}
-        onClick={() => { window.localStorage.setItem("puffbuddy.adminPin", pin); setSaved(true); setPin(""); }}>
-        {saved ? "PIN saved ✓" : "Change PIN"}
-      </Pill>
-      <span className="ex-admin-label">PIN is stored on this iPad only.</span>
-    </div>
   );
 }
 
@@ -302,20 +280,6 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
             </Pill>
           </div>
           <div className="ex-admin-row">
-            <span className="ex-admin-label">PIN gate</span>
-            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Admin PIN gate">
-              <Pill variant="outline" size="sm" active={!explore.pinGate}
-                onClick={() => onExploreChange({ ...explore, pinGate: false })}>
-                Off
-              </Pill>
-              <Pill variant="outline" size="sm" active={explore.pinGate}
-                onClick={() => onExploreChange({ ...explore, pinGate: true })}>
-                On
-              </Pill>
-            </div>
-            <span className="ex-admin-label">Off = lock opens admin directly. On = PIN screen first.</span>
-          </div>
-          <div className="ex-admin-row">
             <span className="ex-admin-label">Compare cap</span>
             <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Compare cap">
               {([3, 4] as const).map((n) => (
@@ -328,7 +292,6 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
             </div>
             <span className="ex-admin-label">Max flavors in compare. Default 3.</span>
           </div>
-          {explore.pinGate && <PinChange/>}
           <BulkPrice/>
         </div>
       </div>

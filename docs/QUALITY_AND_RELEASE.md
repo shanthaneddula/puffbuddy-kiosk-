@@ -7,14 +7,14 @@ Layers 0-2, attract circular carousel, lock-tap admin attract
 settings) merged to `main` 2026-12-14 after owner preview approval;
 preview verification covered cold-load images, carousel glide,
 uniform heights, admin fit on one landscape screen. Prompt 2/3 and
-PIN admin (Milestone 4) pending owner go. Physical iPad 7 owner
+admin stock toggles (Milestone 4) pending owner go. Physical iPad 7 owner
 demo test is the acceptance step for each preview.
 
 ## Code gate (every milestone)
 TypeScript strict, no unexplained `any`; no secrets in source/bundle/
 logs; timers/listeners cleaned up; accessible names + focus states;
 reduced-motion respected; `npm ci`, audit reviewed, typecheck, lint,
-production build pass. No `npm audit fix --force`.
+`npm test`, production build pass. No `npm audit fix --force`.
 
 ## Device/layout gate (physical iPad 7, Safari)
 Landscape fits 100dvh, no vertical scroll or clipped controls;
@@ -23,6 +23,12 @@ safe-area/browser chrome; refresh, sleep/wake, 45s idle reset;
 manifest orientation behavior on target iPadOS. Manifest request is
 not a guaranteed hardware lock — managed-device/Single App Mode for
 enforcement.
+
+## Admin sign-in gate (physical iPad 7)
+After the README setup: an approved email gets a 6-digit code and gets
+in; an unapproved one sees only the neutral message; Approve saves with
+no warning; 5 idle minutes and "Back to attract" both sign out; the
+on-screen keyboard does not hide the code field.
 
 ## Data gate
 No fabricated specs, prices, stock, or ratings presented as fact;
