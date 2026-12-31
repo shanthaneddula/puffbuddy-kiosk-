@@ -54,6 +54,11 @@ Status: **Needs verification**. Branch: `feat/spanish-voice-search`.
 EN | ES switch and mic in the search bar are built; iPad test and Spanish
 review are open (see QUALITY_AND_RELEASE).
 
+## Milestone 6 — Local business ads
+Status: **Needs verification**. Branch: `feat/local-ads`. Welcome ad, browsing tile, offer window, three
+layouts, the admin Local ads page and counts are built. Open: owner applies
+`20261231050000_local_ads.sql`, iPad check of uploads, real businesses.
+
 ## Definition of done
 Acceptance criteria implemented; typecheck/lint/build/audit pass;
 responsive states tested; docs updated; committed on milestone branch;

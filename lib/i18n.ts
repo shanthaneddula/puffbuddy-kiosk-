@@ -12,14 +12,12 @@ const ES = {
   "Designed for landscape. Rotate to continue.": "Diseñado para usarse en horizontal. Gíralo para continuar.",
   "Find your next favorite.": "Encuentra tu próximo favorito.",
   "Tap anywhere to explore {name}, 21 and older": "Toca para explorar {name}, solo mayores de 21",
-  "21+ · Tap to Explore": "21+ · Toca para explorar",
-  "For adults 21 and older only. Please have valid ID ready.": "Solo para mayores de 21 años. Ten lista una identificación válida.",
   "WARNING: This product contains nicotine. Nicotine is an addictive chemical.": "ADVERTENCIA: Este producto contiene nicotina. La nicotina es una sustancia química adictiva.",
+  "Tap to start": "Toca para empezar",
+  "Please have your ID ready.": "Ten lista tu identificación.",
   "Have a pickup code?": "¿Tienes un código?",
-  "Before we begin": "Antes de empezar",
   "Are you 21": "¿Tienes 21 años",
   "or older?": "o más?",
-  "By continuing you confirm you meet the legal age to view age-restricted products here.": "Al continuar confirmas que tienes la edad legal para ver aquí productos con restricción de edad.",
   "Yes, I’m 21 or older": "Sí, tengo 21 o más",
   "No, take me back": "No, regresar",
   // Search + voice
@@ -68,6 +66,11 @@ const ES = {
   "{name} removed from your selection.": "{name} se quitó de tu selección.",
   "Selection cleared.": "Selección borrada.", "Clear": "Borrar",
   "Review selection": "Revisar selección", "Review selection ({n})": "Revisar selección ({n})",
+  // Local ads
+  "Local favorite": "Favorito local", "Sample": "Ejemplo", "See more": "Ver más",
+  "Scan to learn more": "Escanea para saber más", "Scan with your phone": "Escanea con tu teléfono",
+  "QR code for {name}": "Código QR de {name}", "Close offer": "Cerrar anuncio",
+  "Through {date}": "Hasta el {date}", "Sample ad. Not a real offer.": "Anuncio de ejemplo. No es una oferta real.",
   // Compare
   "Compare": "Comparar", "Compare ({n})": "Comparar ({n})",
   "Compare selected ({n})": "Comparar selección ({n})", "Compare — add 1 more": "Comparar — agrega 1 más",

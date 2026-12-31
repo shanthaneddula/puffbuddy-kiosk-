@@ -40,6 +40,17 @@ on-screen keyboard does not hide the code field.
 - [ ] Airplane mode: a clear message shows and typing still works.
 - [ ] A native Spanish speaker has reviewed the Spanish screens.
 
+## Local ads gate (physical iPad 7)
+- [ ] The idle video starts by itself, stays silent and loops through ads
+  for 30 minutes without stutter (also in Low Power Mode: picture shows).
+- [ ] QR codes scan from a customer's phone at arm's length.
+- [ ] `20261231050000_local_ads.sql` is applied, after the admin sign-in one.
+- [ ] On the iPad: add an ad with a photo and one with a video, edit, turn
+  off, delete.
+- [ ] After going live: scan a real ad code with a phone and see Scanned go up.
+- [ ] Production shows no ad marked Sample.
+- [ ] Each business gave written OK to appear beside vape products.
+
 ## Data gate
 No fabricated specs, prices, stock, or ratings presented as fact;
 draft taste ratings marked until owner-approved; out-of-stock state
