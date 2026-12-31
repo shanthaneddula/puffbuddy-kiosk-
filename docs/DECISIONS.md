@@ -131,6 +131,11 @@
   above the results. Spanish flavor chips find the same products as English.
   Settings are grouped: Browsing, Kiosk, Prices, then Welcome animation. The
   45-second idle choice now works (it was ignored); unset still means 90.
+- **D-024 Say things once (owner, 2026-12-31):** no "All {brand}" chip; tap a
+  chosen series again to leave it. "Clear all" needs two filters. With a brand
+  picked, tiles show the series only. A strength missing from the catalog reads
+  "Nicotine: ask staff". Tiles are checked from 680px high (Safari, two tabs)
+  in both languages; the photo shrinks before the Add button is ever cut.
 
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

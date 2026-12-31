@@ -68,7 +68,9 @@ describe("filter panel", () => {
     await explore(); type("miami"); press("Filters"); tab("Strength"); pick(/^5%/); press(/^Show/); type("cool mint"); await flush();
     expect(tiles()).toEqual([]); press("Clear filters"); await flush();
     expect(box().value).toBe("cool mint"); expect(tiles()).toEqual(["Cool Mint"]);
-    press("Filters"); tab("Brand"); pick(/^Foger/); press(/^Show/); press("Clear all"); expect(isHome()).toBe(true); expect(box().value).toBe("");
+    press("Filters"); tab("Brand"); pick(/^Foger/); press(/^Show/);
+    expect(screen.queryByRole("button", { name: "Clear all" })).toBeNull(); // one filter: its own X is enough
+    press("Filters, 1 active"); tab("Strength"); pick(/^0%/); press(/^Show/); press("Clear all"); expect(isHome()).toBe(true); expect(box().value).toBe("");
   });
 });
 
@@ -103,4 +105,18 @@ it("a sideways swipe changes page; a short or upward one does not", async () => 
   swipe(-40); swipe(-100, -200); swipe(200); expect(tiles()).toEqual(first);
   swipe(-200); expect(tiles()).not.toEqual(first);
   swipe(200); expect(tiles()).toEqual(first);
+});
+
+it("says when nicotine is unknown, and shows the series once a brand is picked", async () => {
+  const rows = [{ ...row(1, "Berry Bliss", "Geek Bar", 5), series: { name: "PULSE", brands: { name: "Geek Bar" } } },
+    { ...row(2, "Berry Bliss", "Geek Bar", 5), series: { name: "PULSE X", brands: { name: "Geek Bar" } } }];
+  (rows[1].variants[0] as { nicotine_percent: number | null }).nicotine_percent = null;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("/api/catalog") ? { count: 2, generated_at: "t", flavors: [] } : String(url).includes("flavors?") ? rows : []))));
+  await explore(); press("Filters"); tab("Brand"); pick(/^Geek Bar/); press(/^Show/); await flush();
+  const all = (q: string) => [...document.querySelectorAll(q)].map((e) => e.textContent).sort();
+  expect(all(".ex-eyebrow")).toEqual(["PULSE", "PULSE X"]);
+  expect(all(".ex-strengthpill")).toEqual(["5% nicotine · 15k", "Nicotine: ask staff · 15k"]);
+  expect(all(".ex-serieschip")).toEqual(["PULSE", "PULSE X"]);
+  press("PULSE X"); await flush(); expect(tiles()).toHaveLength(1);
+  press("PULSE X"); await flush(); expect(tiles()).toHaveLength(2);
 });

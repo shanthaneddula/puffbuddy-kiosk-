@@ -154,6 +154,7 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
 const variantLabel = (v: Sku): string =>
   v.format === "battery" ? "Battery"
   : v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod"
+  : v.formula !== "nixodine" && v.nicotine_pct < 0 ? "Ask staff"
   : strengthLabel(v);
 /** Prominent strength pill text: value + what it means. */
 const strengthPill = (v: Sku): string =>
@@ -167,17 +168,13 @@ const formatLabel = (v: Sku): string =>
   : v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
   : v.format === "hookah_head" ? "Hookah" : "Disposable";
 
-/** Card top badge: unpublished strength never repeats the price-row
-    "Ask staff" — show puffs/format, else "Check strength". */
+/** Card top badge. A strength the catalog does not have is said out loud
+    ("Nicotine: ask staff"), never left out (owner, 2026-12-31). */
 const cardBadge = (v: Sku): string => {
   if(v.format==="battery") return "Battery · Devices/Accessories";
-  const puffs=v.max_puffs?`${Math.round(v.max_puffs/1000)}k`:"";
-  if(v.formula!=="nixodine"&&v.nicotine_pct<0)
-    return [v.format!=="one_piece"?formatLabel(v):"",puffs].filter(Boolean).join(" · ")
-      || "Check strength";
-  const strength=v.formula==="nixodine"?"Nixodine":v.nicotine_pct===0?"0%":strengthPill(v);
-  return [strength,v.format!=="one_piece"?formatLabel(v):"",puffs]
-    .filter(Boolean).join(" · ");
+  const strength=v.formula==="nixodine"?"Nixodine":v.nicotine_pct<0?"Nicotine: ask staff":strengthPill(v);
+  const format=v.format==="pod_kit"?"Kit":v.format==="pod_refill"?"Pod":v.format==="one_piece"?"":formatLabel(v);
+  return [strength,format,v.max_puffs?`${Math.round(v.max_puffs/1000)}k`:""].filter(Boolean).join(" · ");
 };
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
@@ -684,7 +681,7 @@ export function KioskExperience(){
         <button key={k} type="button" className="ex-activechip"
           aria-label={t("Remove filter {name}",{name:label})}
           onClick={()=>settle(query,{...filters,...off})}>{label} <X size={15}/></button>)}
-      <button type="button" className="ex-clearall" onClick={goHomeDiscovery}>{t("Clear all")}</button>
+      {filterBadgeCount>1&&<button type="button" className="ex-clearall" onClick={goHomeDiscovery}>{t("Clear all")}</button>}
     </div>;
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
     const g=hit.group;
@@ -709,7 +706,8 @@ export function KioskExperience(){
       {selected&&<span className="ex-selected-badge" aria-label={t("Selected")}>
         <Check size={16} strokeWidth={3}/></span>}
       {compareBtn}
-      <p className="ex-eyebrow">{g.brand} · {g.series}</p>
+      {/* With a brand picked, the brand is already in the row above. */}
+      <p className="ex-eyebrow">{filters.brand?g.series:`${g.brand} · ${g.series}`}</p>
       <h2>{g.flavorName}</h2>
       {flavorLine(g.flavorName)&&<p className="ex-flavor-es" lang="es">{flavorLine(g.flavorName)}</p>}
       <p className="ex-strengthpill">{td(cardBadge(p))}</p>
@@ -916,16 +914,12 @@ export function KioskExperience(){
           {activeChips}
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={t("{brand} series",{brand:filters.brand})}>
-              <button type="button" className={!filters.series?"ex-serieschip on":"ex-serieschip"}
-                aria-pressed={!filters.series}
-                onClick={()=>setFilters(f=>({...f,series:null}))}>
-                {t("All {brand}",{brand:filters.brand??""})}</button>
               {brandSeries.filter(sn=>sn.count>0).map(sn=>
                 <button key={sn.name} type="button"
                   className={filters.series===sn.name?"ex-serieschip on":"ex-serieschip"}
                   aria-pressed={filters.series===sn.name}
                   onClick={()=>setFilters(f=>({...f,series:f.series===sn.name?null:sn.name}))}>
-                  {sn.name}</button>)}
+                  {sn.name}{filters.series===sn.name&&<X size={15} aria-hidden="true"/>}</button>)}
             </div>}
           </div>}
           {voiceNote&&voiceNote.shown===query

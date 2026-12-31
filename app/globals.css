@@ -798,7 +798,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 /* Series = segmented underline tabs, distinct from flavor pills */
 .ex-serieschips{background:#f3f4f6;border-radius:999px;padding:4px;
   border-right:0;gap:2px;}
-.ex-serieschip{background:transparent;border:0;border-radius:999px;
+.ex-serieschip{display:inline-flex;align-items:center;gap:7px;background:transparent;border:0;border-radius:999px;
   min-height:40px;box-shadow:none;color:#4b5563;}
 .ex-serieschip.on{background:#fff;color:#111827;
   box-shadow:0 2px 8px rgba(0,0,0,.10);border-bottom:2px solid #1f2937;}
@@ -863,12 +863,14 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-selected-badge{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;border-radius:50%;background:#334155;color:#fff;display:grid;place-items:center;}
 .ex-tile-filler{background:transparent;border:1.5px dashed #e5e7eb;box-shadow:none;pointer-events:none;}
 .ex-eyebrow,.ex-tile h2,.ex-strengthpill,.ex-chips,.ex-pricestock,.ex-minibars,.ex-tileactions{flex:0 0 auto;position:relative;z-index:2;}
-.ex-eyebrow{margin:0;padding-left:54px;padding-right:34px;font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ex-eyebrow{margin:0;padding-left:54px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ex-rows-3 .ex-eyebrow{font-size:9.5px;}
-.ex-tile h2{margin:2px 0 0;padding-left:54px;padding-right:30px;font-size:17.5px;letter-spacing:-.03em;line-height:1.08;min-height:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.ex-tile h2{margin:2px 0 0;padding-left:54px;font-size:17.5px;letter-spacing:-.03em;line-height:1.08;min-height:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .ex-rows-3 .ex-tile h2{font-size:16px;min-height:0;}
 .ex-strengthpill{align-self:flex-start;margin:3px 0 0;background:#f3f4f6;color:#1f2937;border:1px solid #e5e7eb;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:750;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
-.ex-tile .ex-strengthpill{margin-left:54px;}
+.ex-tile.selected .ex-eyebrow,.ex-tile.selected h2{padding-right:32px;}
+.ex-tile:not(:has(.ex-chips)) h2{min-height:2.16em;}
+.ex-rows-3 .ex-tile .ex-strengthpill{margin-left:54px;max-width:calc(100% - 54px);}
 .ex-strengthpill.detail{font-size:14px;padding:7px 14px;margin:8px 0 4px;}
 .ex-rows-3 .ex-strengthpill{font-size:11px;padding:3px 8px;}
 .ex-tile:has(.ex-chips) .ex-snippet{display:none;}
@@ -1138,3 +1140,14 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-tray{right:146px;}
 .m1-dock.show.ex-tray{padding:0;}
 .ex-results~.ex-tray{right:auto;left:0;justify-content:flex-start;}
+/* Safari with two tabs open is only about 700px high. */
+@media (max-height:725px){
+  .ex-tile{padding-top:8px;padding-bottom:7px;}
+  .ex-visual{min-height:42px;}
+  .ex-minibars{display:none;}
+}
+/* The Spanish line adds height next to Kit/Pod: the photo gives way, never Add. */
+@media (max-height:780px){
+  .ex-tile:has(.ex-chips):has(.ex-flavor-es) .ex-visual{min-height:24px;}
+  .ex-tile:has(.ex-chips):has(.ex-flavor-es) .ex-minibars{display:none;}
+}

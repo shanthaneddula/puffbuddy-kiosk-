@@ -48,7 +48,7 @@ const ES = {
   "{n} flavors": "{n} sabores", "{n} series": "{n} series",
   "{name} — Home, back to Mood and Brand": "{name} — Inicio, volver a Gusto y Marca",
   // Results
-  "Flavor results": "Resultados", "All {brand}": "Todo {brand}", "{brand} series": "Series de {brand}",
+  "Flavor results": "Resultados", "{brand} series": "Series de {brand}",
   "No flavors match": "Ningún sabor coincide",
   "Check the spelling, or clear the search and filters to browse everything.": "Revisa la ortografía, o borra la búsqueda y los filtros para ver todo.",
   "Clear filters": "Borrar filtros",
@@ -118,11 +118,11 @@ const ES = {
   "Your pickup code can restore your selection.": "Tu código puede recuperar tu selección.",
   "Keep browsing": "Seguir viendo", "Dismiss message": "Cerrar mensaje",
   // Values from shared label helpers (td)
-  "Ask staff": "Pregunta al personal", "ask staff": "pregunta al personal",
+  "Ask staff": "Consultar", "ask staff": "pregunta al personal",
   "Ask staff for price": "Pregunta el precio",
   "In stock": "Disponible", "Low stock": "Quedan pocos", "Out of stock": "Agotado",
-  "Check strength": "Verifica la nicotina", "no nicotine": "sin nicotina",
-  "Pod kit": "Kit con pod", "Replacement pod": "Pod de repuesto", "Disposable": "Desechable",
+  "no nicotine": "sin nicotina",
+  "Pod kit": "Kit con pod", "Nicotine: ask staff": "Nicotina: pregunta", "Replacement pod": "Pod de repuesto", "Disposable": "Desechable",
   "nicotine": "nicotina", "low nicotine": "baja nicotina", "hookah strength": "nivel hookah",
   "zero nicotine": "cero nicotina", "alternative formula": "fórmula alternativa", "DTL shisha style": "estilo shisha DTL",
   "Extra icy": "Muy helado", "Icy": "Helado", "Light": "Ligero", "No ice": "Sin hielo",
