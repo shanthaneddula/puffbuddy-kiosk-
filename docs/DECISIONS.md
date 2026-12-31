@@ -119,8 +119,10 @@
   replaced before saving. Pictures are original art; logos come from the
   business. No personal names, emails or phone numbers go in this file.
 - **D-023 Filter window, search and Settings (owner, 2026-12-31):** filters
-  open in a window on the right; X, a tap outside or Escape closes it and
-  keeps the choices. Options show no counts and never move; one with no
+  open in a small, slightly see-through panel by the filter button; the
+  kiosk stays visible around it and is never darkened. One group at a time,
+  always two rows, so every button fits. The filter icon, a tap outside or
+  Escape closes it and keeps the choices. Options show no counts and never move; one with no
   match is greyed out. Going back undoes only what was tapped: clearing the
   search keeps every filter, "Clear filters" keeps the search, "Clear all"
   clears both. Home returns when nothing is left. Filters in use stay visible

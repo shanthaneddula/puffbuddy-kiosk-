@@ -14,8 +14,9 @@ const box = () => document.querySelector<HTMLInputElement>(".ex-searchbar input"
 const tiles = () => [...document.querySelectorAll(".ex-tile h2")].map((h) => h.textContent).sort();
 const chips = () => [...document.querySelectorAll(".ex-activechip")].map((c) => c.textContent?.trim());
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const dialog = () => screen.queryByRole("dialog", { name: "Filters" });
-const pick = (name: RegExp) => fireEvent.click(within(dialog()!).getByRole("button", { name }));
+const panel = () => screen.queryByRole("region", { name: "Filters" });
+const tab = (name: string) => fireEvent.click(within(panel()!).getByRole("button", { name }));
+const pick = (name: RegExp) => fireEvent.click(within(panel()!).getByRole("button", { name }));
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const isHome = () => document.querySelector(".ex-results") === null;
 
@@ -36,33 +37,38 @@ async function explore() {
   fireEvent.click(document.querySelector(".m1-age-yes")!); await flush();
 }
 
-describe("filter window", () => {
-  it("closes by X, a tap outside and Escape, keeping the choice", async () => {
-    await explore(); press("Filters"); press("Close filters");
-    expect(dialog()).toBeNull(); expect(isHome()).toBe(true);
-    press("Filters"); fireEvent.click(document.querySelector(".fx-scrim")!); expect(dialog()).toBeNull();
-    press("Filters"); pick(/^Foger/); fireEvent.keyDown(window, { key: "Escape" }); await flush();
-    expect(dialog()).toBeNull(); expect(tiles()).toEqual(["Cool Mint", "Mango Peach"]); expect(chips()).toEqual(["Foger"]);
+describe("filter panel", () => {
+  it("leaves the page in place, and closes outside, by icon and Escape, keeping the choice", async () => {
+    await explore(); press("Filters");
+    expect(document.querySelector(".ex-cards")).toBeTruthy(); press("Close filters");
+    expect(panel()).toBeNull(); expect(isHome()).toBe(true);
+    press("Filters"); press("Filters"); expect(panel()).toBeNull();
+    press("Filters"); tab("Brand"); pick(/^Foger/); fireEvent.keyDown(window, { key: "Escape" }); await flush();
+    expect(panel()).toBeNull(); expect(tiles()).toEqual(["Cool Mint", "Mango Peach"]); expect(chips()).toEqual(["Foger"]);
   });
   it("shows no counts and keeps every option in place when one is picked", async () => {
     await explore(); press("Filters");
-    const names = () => [...document.querySelectorAll(".fx-body button")].map((b) => b.textContent);
+    const names = () => { tab("Brand"); return [...document.querySelectorAll(".fx-options button")].map((b) => b.textContent); };
     const before = names(); expect(before).toContain("Foger"); expect(before).toContain("Geek Bar");
-    pick(/^0%/); expect(names()).toEqual(before);
-    expect(within(dialog()!).getByRole<HTMLButtonElement>("button", { name: "Geek Bar" }).disabled).toBe(true);
+    tab("Strength"); pick(/^0%/); expect(names()).toEqual(before);
+    expect(within(panel()!).getByRole<HTMLButtonElement>("button", { name: "Geek Bar" }).disabled).toBe(true);
+  });
+  it("typing shows the results instead of the filters", async () => {
+    await explore(); press("Filters"); type("mango"); await flush();
+    expect(panel()).toBeNull(); expect(tiles()).toEqual(["Mango Peach"]);
   });
   it("clearing the search keeps the strength filter", async () => {
-    await explore(); type("mint"); press("Filters"); pick(/^5%/); press("Show 1 flavor"); await flush();
+    await explore(); type("mint"); press("Filters"); tab("Strength"); pick(/^5%/); press("Show 1 flavor"); await flush();
     expect(tiles()).toEqual(["Miami Mint"]); expect(screen.getByRole("button", { name: "Filters, 1 active" })).toBeTruthy();
     press("Clear search, back to browsing"); await flush();
     expect(tiles()).toEqual(["Mango Peach", "Miami Mint"]); expect(chips()).toEqual(["5% nicotine"]);
     press("Remove filter 5% nicotine"); expect(isHome()).toBe(true);
   });
   it("Clear filters keeps the search; Clear all goes home", async () => {
-    await explore(); type("miami"); press("Filters"); pick(/^5%/); press(/^Show/); type("cool mint"); await flush();
+    await explore(); type("miami"); press("Filters"); tab("Strength"); pick(/^5%/); press(/^Show/); type("cool mint"); await flush();
     expect(tiles()).toEqual([]); press("Clear filters"); await flush();
     expect(box().value).toBe("cool mint"); expect(tiles()).toEqual(["Cool Mint"]);
-    press("Filters"); pick(/^Foger/); press(/^Show/); press("Clear all"); expect(isHome()).toBe(true); expect(box().value).toBe("");
+    press("Filters"); tab("Brand"); pick(/^Foger/); press(/^Show/); press("Clear all"); expect(isHome()).toBe(true); expect(box().value).toBe("");
   });
 });
 

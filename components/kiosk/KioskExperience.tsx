@@ -196,7 +196,6 @@ export function KioskExperience(){
   },[]);
   const [query,setQuery]=useState("");
   const closeFiltersRef=useRef<()=>void>(()=>{});
-  const filterCloseRef=useRef<HTMLButtonElement|null>(null);
   /* Customer language (D-017): resets to English with the session. */
   const [lang,setLang]=useState<Lang>("en");
   const t=useCallback((m:Msg,vars?:Record<string,string|number>)=>translate(lang,m,vars),[lang]);
@@ -225,6 +224,7 @@ export function KioskExperience(){
   useEffect(()=>{document.documentElement.lang=lang;},[lang]);
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
   const [filtersOpen,setFiltersOpen]=useState(false);
+  const [filterTab,setFilterTab]=useState("flavor");
   const [selectedVariant,setSelectedVariant]=useState<Record<string,string>>({});
   const [compare,setCompare]=useState<string[]>([]);
   const [counter,setCounter]=useState<Record<string,number>>({});
@@ -561,14 +561,13 @@ export function KioskExperience(){
   const clearQuery=()=>{setVoiceNote(null);settle("",filters);};
   const exitSearch=()=>{clearQuery();searchRef.current?.blur();};
   const clearFilters=()=>settle(query,EMPTY_FILTERS);
-  /* Filter window: choices apply right away; closing shows the result. */
+  /* Filter panel: choices apply right away; closing shows the result. */
   const closeFilters=(showAll=false)=>{
     setFiltersOpen(false);
     if(!showAll&&!query.trim()&&activeCount===0){if(mode==="results")goHomeDiscovery();return;}
     if(mode==="idle"){captureSearchFlip();setMode("results");}
   };
   closeFiltersRef.current=()=>closeFilters();
-  useEffect(()=>{if(filtersOpen)filterCloseRef.current?.focus({preventScroll:true});},[filtersOpen]);
   const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setScreen("admin");};
   const setQty=(p:Sku,qty:number)=>{
     setCounter(prev=>{const next={...prev};
@@ -641,15 +640,37 @@ export function KioskExperience(){
     if(e.target===e.currentTarget)searchRef.current?.blur();
   };
 
-  const familyChips=()=><div className="ex-familychips ex-drawerchips"
-    role="group" aria-label={t("Flavor")}>
-    {allFamilies.map(f=>{const n=familyCounts[f]??0;
-      const label=td(f);const on=query.trim().toLowerCase()===label.toLowerCase();
-      return <button key={f} type="button"
-        className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on} disabled={n===0&&!on}
-        onClick={()=>{setVoiceNote(null);setQuery(on?"":label);}}>
-        {label}</button>;})}
-  </div>;
+  /* Small filter panel under the search box. One group at a time, always
+     two rows, so every button fits and nothing moves (D-023). */
+  const flavorOn=(f:string)=>query.trim().toLowerCase()===td(f).toLowerCase();
+  const filterGroups=filtersOpen&&counts?([
+    {id:"flavor",label:t("Flavor"),options:allFamilies.map(f=>({key:f,label:td(f),sub:"",on:flavorOn(f),
+      off:!familyCounts[f],pick:()=>{setVoiceNote(null);setQuery(flavorOn(f)?"":td(f));}}))},
+    {id:"strength",label:t("Strength"),options:STRENGTH_FILTERS.filter(x=>allCounts.strength[x]>0).map(x=>({key:x,label:x as string,
+      sub:td(STRENGTH_SUBLABELS[x]),on:filters.strength===x,off:!counts.strength[x],
+      pick:()=>setFilters(f=>({...f,strength:f.strength===x?null:x}))}))},
+    {id:"brand",label:t("Brand"),options:Object.keys(allCounts.brand).filter(b=>allCounts.brand[b]>0).map(b=>({key:b,label:b,sub:"",
+      on:filters.brand===b,off:!counts.brand[b],pick:()=>setFilters(f=>({...f,brand:f.brand===b?null:b,series:null}))}))},
+    {id:"mood",label:t("Mood"),options:MOODS.filter(m=>allCounts.mood[m.id]>0).map(m=>({key:m.id,label:td(m.label),sub:"",
+      on:filters.mood===m.id,off:!counts.mood[m.id],pick:()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}))},
+  ]):[];
+  const openGroup=filterGroups.find(g=>g.id===filterTab)??filterGroups[0];
+  const filterPanel=openGroup&&<section id="kiosk-filters" className="fx" aria-label={t("Filters")}>
+    <div className="fx-tabs" role="group" aria-label={t("Filters")}>
+      {filterGroups.map(g=><button key={g.id} type="button" aria-pressed={g===openGroup} onClick={()=>setFilterTab(g.id)}>
+        {g.label}{g.options.some(o=>o.on)&&<i aria-hidden="true"/>}</button>)}
+    </div>
+    <div className="fx-options" style={{gridTemplateColumns:`repeat(${Math.max(2,Math.ceil(openGroup.options.length/2))},minmax(0,1fr))`}}>
+      {openGroup.options.map(o=><button key={o.key} type="button" aria-pressed={o.on} disabled={o.off&&!o.on} onClick={o.pick}>
+        {o.label}{o.sub&&<small>{o.sub}</small>}</button>)}
+    </div>
+    <div className="fx-foot">
+      <button type="button" disabled={activeCount===0&&!query.trim()}
+        onClick={()=>{setVoiceNote(null);setQuery("");setFilters(EMPTY_FILTERS);}}>{t("Clear all")}</button>
+      <button type="button" className="fx-show" onClick={()=>closeFilters(true)}>
+        {t(hits.length===1?"Show {n} flavor":"Show {n} flavors",{n:hits.length})}</button>
+    </div>
+  </section>;
   /* Filters in use, always visible above the results. The search word
      stays in the search box, so it is not repeated here. */
   const activeChips=activeCount>0&&
@@ -798,6 +819,8 @@ export function KioskExperience(){
             onClick={()=>openAdmin("explore")}><LockKeyhole size={17}/></Pill></div>
         </header>
 
+        {/* Clear, never dark: a tap anywhere outside the small panel closes it. */}
+        {filtersOpen&&<button type="button" className="fx-away" aria-label={t("Close filters")} onClick={()=>closeFilters()}/>}
         {/* One search bar DOM node: glides from hero to header so the
             iPad keyboard/focus survives the move. */}
         <div ref={searchbarRef}
@@ -814,7 +837,7 @@ export function KioskExperience(){
             onChange={e=>{const v=e.target.value;setVoiceNote(null);
               if(mode==="idle"&&!searchDocked)captureSearchFlip();
               setQuery(v);
-              if(v.trim())setMode("results");
+              if(v.trim()){setFiltersOpen(false);setMode("results");}
               else if(activeCount>0)setMode("results");
               else if(mode==="results")goHomeDiscovery();}}/>
           {mode==="results"&&query.trim()&&<button type="button" className="ex-iconbtn"
@@ -828,13 +851,14 @@ export function KioskExperience(){
               onClick={()=>{searchRef.current?.blur();setNotice(null);toggleVoice();}}>
               <Mic size={18}/></button>}
             <button type="button"
-              className="ex-iconbtn ex-filterbtn" aria-haspopup="dialog"
+              className={filtersOpen?"ex-iconbtn ex-filterbtn open":"ex-iconbtn ex-filterbtn"} aria-controls="kiosk-filters"
               aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
               aria-expanded={filtersOpen} title={t("Filters")}
-              onClick={()=>{searchRef.current?.blur();cancelVoice();setFiltersOpen(true);}}>
+              onClick={()=>{searchRef.current?.blur();cancelVoice();if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
               <SlidersHorizontal size={18}/>
               {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
             </button>
+            {filterPanel}
         </div>
 
         {searchDocked&&mode==="idle"&&<div className="ex-search-spacer" aria-hidden="true"/>}
@@ -1024,39 +1048,6 @@ export function KioskExperience(){
         </div>
       </div></div>}
 
-      {screen==="explore"&&filtersOpen&&counts&&<div className="fx-scrim" onClick={()=>closeFilters()}>
-        <section className="fx" role="dialog" aria-modal="true" aria-label={t("Filters")} onClick={e=>e.stopPropagation()}>
-          <header className="fx-head"><h2>{t("Filters")}</h2>
-            <button ref={filterCloseRef} type="button" className="fx-close" aria-label={t("Close filters")}
-              title={t("Close")} onClick={()=>closeFilters()}><X size={22}/></button></header>
-          <div className="fx-body">
-            <h3>{t("Flavor")}</h3>
-            {familyChips()}
-            <h3>{t("Strength")}</h3>
-            <div className="fx-row">{STRENGTH_FILTERS.filter(s=>allCounts.strength[s]>0).map(s=>
-              <Pill key={s} variant="outline" size="sm" className="ex-strengthfilter" active={filters.strength===s} disabled={!counts.strength[s]&&filters.strength!==s}
-                onClick={()=>setFilters(f=>({...f,strength:f.strength===s?null:s}))}>
-                <span className="ex-sf-main">{s}</span>
-                <span className="ex-sf-sub">{td(STRENGTH_SUBLABELS[s])}</span></Pill>)}</div>
-            <h3>{t("Brand")}</h3>
-            <div className="fx-row">{Object.keys(allCounts.brand).filter(b=>allCounts.brand[b]>0).map(b=>
-              <Pill key={b} variant="outline" size="sm" active={filters.brand===b} disabled={!counts.brand[b]&&filters.brand!==b}
-                onClick={()=>setFilters(f=>({...f,brand:f.brand===b?null:b,series:null}))}>
-                {b}</Pill>)}</div>
-            <h3>{t("Mood")}</h3>
-            <div className="fx-row">{MOODS.filter(m=>allCounts.mood[m.id]>0).map(m=>
-              <Pill key={m.id} variant="outline" size="sm" active={filters.mood===m.id} disabled={!counts.mood[m.id]&&filters.mood!==m.id}
-                onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
-                {td(m.label)}</Pill>)}</div>
-          </div>
-          <footer className="fx-foot">
-            <Pill variant="outline" size="lg" disabled={activeCount===0&&!query.trim()}
-              onClick={()=>{setVoiceNote(null);setQuery("");setFilters(EMPTY_FILTERS);}}>{t("Clear all")}</Pill>
-            <Pill variant="dark" size="lg" active className="fx-show" onClick={()=>closeFilters(true)}>
-              {t(hits.length===1?"Show {n} flavor":"Show {n} flavors",{n:hits.length})}</Pill>
-          </footer>
-        </section>
-      </div>}
       {adOpen&&screen==="explore"&&<AdOffer ad={adOpen} lang={lang} onClose={()=>setAdOpen(null)}/>}
       {showCompare&&<div className="m1-overlay" onClick={()=>setShowCompare(false)}>
         <div className="sheet" role="dialog" aria-modal="true" aria-label={t("Compare flavors")} onClick={e=>e.stopPropagation()}>
