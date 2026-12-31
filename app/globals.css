@@ -829,6 +829,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 /* Image framing: contain, no top clip, standardized visual box */
 .compare-variantchips{justify-content:center;margin:8px 0;}
 .counter-list .ex-stepper{flex:0 0 auto;min-width:132px;}
+/* The 64px product-image rule above must not size the - / + icons. */
+.counter-list .ex-stepper svg{width:18px;height:18px;}
 /* Consolidated 2026-12-20 (Reddy exact deletion): single source
    for header/chipbar/resultcount; no Home button. */
 .ex-header{display:flex;justify-content:space-between;align-items:center;min-height:56px;position:relative;z-index:20;order:0;}
