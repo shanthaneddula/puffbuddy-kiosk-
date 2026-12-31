@@ -112,5 +112,12 @@
   callable with the public key. New dependency: `qrcode-generator` (MIT,
   no dependencies), because codes are made from each ad's link.
 
+- **D-022 Ad templates (owner, 2026-12-30):** New ad opens a picker with
+  four ready-made neighbor ads (from flyers and cards the owner
+  photographed) and eight reusable templates, `config/ad-templates.ts`.
+  Any saved ad can also be copied. Template offers are examples and must be
+  replaced before saving. Pictures are original art; logos come from the
+  business. No personal names, emails or phone numbers go in this file.
+
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

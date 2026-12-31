@@ -66,7 +66,7 @@ export function AdFrame({ ad, lang, onEnded }: { ad: LocalAd; lang: Lang; onEnde
       <p>{ad.business}</p>
     </div>
     <div className="ad-scan"><Qr ad={ad} lang={lang} />
-      <span>{translate(lang, "Scan for the offer")}</span></div>
+      <span>{translate(lang, "Scan to learn more")}</span></div>
   </div>;
 }
 
@@ -99,7 +99,7 @@ export function AdTile({ ad, lang, onOpen }: { ad: LocalAd; lang: Lang; onOpen: 
       <Label ad={ad} lang={lang} />
       <strong>{ad.offer[lang]}</strong>
       <span>{ad.business}</span>
-      <em>{translate(lang, "See offer")} <ArrowRight size={15} /></em>
+      <em>{translate(lang, "See more")} <ArrowRight size={15} /></em>
     </span>
   </button>;
 }

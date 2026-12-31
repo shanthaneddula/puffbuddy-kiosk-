@@ -67,9 +67,9 @@ const ES = {
   "Selection cleared.": "Selección borrada.", "Clear": "Borrar",
   "Review selection": "Revisar selección", "Review selection ({n})": "Revisar selección ({n})",
   // Local ads
-  "Local favorite": "Favorito local", "Sample": "Ejemplo", "See offer": "Ver oferta",
-  "Scan for the offer": "Escanea la oferta", "Scan with your phone": "Escanea con tu teléfono",
-  "QR code for {name}": "Código QR de {name}", "Close offer": "Cerrar oferta",
+  "Local favorite": "Favorito local", "Sample": "Ejemplo", "See more": "Ver más",
+  "Scan to learn more": "Escanea para saber más", "Scan with your phone": "Escanea con tu teléfono",
+  "QR code for {name}": "Código QR de {name}", "Close offer": "Cerrar anuncio",
   "Through {date}": "Hasta el {date}", "Sample ad. Not a real offer.": "Anuncio de ejemplo. No es una oferta real.",
   // Compare
   "Compare": "Comparar", "Compare ({n})": "Comparar ({n})",

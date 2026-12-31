@@ -13,6 +13,9 @@ export interface AdDraft {
   imagePath: string | null; videoPath: string | null;
   newImage: Blob | null; newVideo: File | null;
   active: boolean; sort: number;
+  /** Made-up template offer that must be replaced before saving. */
+  exampleOffer?: string;
+  note?: string;
 }
 export type AdsList = { ok: true; ads: AdminAd[] } | { ok: false; reason: "not_set_up" | "failed" };
 export interface AdsApi {
@@ -102,6 +105,16 @@ export function cleanLink(raw: string): string | null {
   try {
     const url = new URL(/^https?:\/\//i.test(text) ? text.replace(/^http:/i, "https:") : `https://${text}`);
     return url.hostname.includes(".") && !url.username && url.href.length <= 500 ? url.href : null;
+  } catch { return null; }
+}
+
+/** Copy a template's or another ad's file, so every ad owns its files. */
+export async function loadFile(url: string, name: string): Promise<File | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const body = await res.blob();
+    return new File([body], name, { type: body.type });
   } catch { return null; }
 }
 

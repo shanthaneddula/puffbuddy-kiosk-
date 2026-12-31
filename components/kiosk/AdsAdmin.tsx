@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, ImagePlus, Plus, Trash2, Video } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, ImagePlus, Plus, Trash2, Video } from "lucide-react";
 import { AdFrame } from "@/components/kiosk/LocalAds";
 import { Pill } from "@/components/kiosk/Pill";
+import { AD_TEMPLATES, BUSINESS_ADS, type AdTemplate } from "@/config/ad-templates";
 import { AD_COLORS, AD_LAYOUTS, localDay, type LocalAd } from "@/config/local-ads";
 import { adFileUrl } from "@/lib/local-ads-data";
-import { cleanLink, shrinkPicture, videoProblem, type AdDraft, type AdminAd, type AdsApi } from "@/lib/local-ads-admin";
+import { cleanLink, loadFile, shrinkPicture, videoProblem, type AdDraft, type AdminAd, type AdsApi } from "@/lib/local-ads-admin";
 import type { Lang } from "@/lib/i18n";
 
 /* Admin · Local ads (D-021). Local businesses only, never vape products. */
@@ -21,12 +22,27 @@ const toDraft = (a: AdminAd): AdDraft => ({
   starts: a.starts, ends: a.ends, imagePath: a.image_path, videoPath: a.video_path,
   newImage: null, newVideo: null, active: a.is_active, sort: a.sort,
 });
+const fromTemplate = async (tpl: AdTemplate, sort: number): Promise<AdDraft | null> => {
+  const [picture, video] = await Promise.all([loadFile(tpl.picture, "picture.jpg"),
+    tpl.video ? loadFile(tpl.video, "video.mp4") : null]);
+  return picture && { ...blank(sort), business: tpl.business, offerEn: tpl.offer.en, offerEs: tpl.offer.es,
+    detailEn: tpl.detail.en, detailEs: tpl.detail.es, link: tpl.link, layout: tpl.layout, textSide: tpl.textSide,
+    color: tpl.color, newImage: picture, newVideo: video, note: tpl.note,
+    exampleOffer: tpl.example ? tpl.offer.en : undefined };
+};
+const fromAd = async (a: AdminAd, sort: number): Promise<AdDraft | null> => {
+  const [picture, video] = await Promise.all([loadFile(adFileUrl(a.image_path), "picture.jpg"),
+    a.video_path ? loadFile(adFileUrl(a.video_path), "video") : null]);
+  return picture && (!a.video_path || video) ? { ...toDraft(a), id: null, sort, active: false, starts: day(), ends: day(30),
+    imagePath: null, videoPath: null, newImage: picture, newVideo: video } : null;
+};
 export const adStatus = (a: Pick<AdminAd, "is_active" | "starts" | "ends">, today: string): "Off" | "Ended" | "Scheduled" | "Live" =>
   a.ends < today ? "Ended" : !a.is_active ? "Off" : a.starts > today ? "Scheduled" : "Live";
 
 export function draftProblem(d: AdDraft): string | null {
   if (!d.business.trim()) return "Add the business name.";
   if (!d.offerEn.trim()) return "Add the offer in English.";
+  if (d.exampleOffer && d.offerEn.trim() === d.exampleOffer) return "Change the example offer to the real one.";
   if (!d.imagePath && !d.newImage) return "Add a picture. It also shows while a video loads.";
   if (!cleanLink(d.link)) return "Add a web address, like mysite.com.";
   if (!d.starts || !d.ends) return "Add a start and end date.";
@@ -89,6 +105,7 @@ function Editor({ start, api, onDone }: { start: AdDraft; api: AdsApi; onDone: (
       <input value={d[key]} maxLength={max} placeholder={hint} lang={key.endsWith("Es") ? "es" : undefined}
         onChange={(e) => set({ [key]: e.target.value })} /></label>;
   return <div className="aa-editor">
+    {(d.note || d.exampleOffer) && <p className="aa-tip">{d.note ?? "Type the business name and web address, and change the example offer to the real one. In Spanish too."}</p>}
     <div className="aa-previewbar"><b>Preview</b>
       <div className="m1-admin-seg" role="group" aria-label="Preview language">
         {(["en", "es"] as const).map((l) => <Pill key={l} variant="outline" size="sm" active={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</Pill>)}
@@ -133,10 +150,28 @@ function Editor({ start, api, onDone }: { start: AdDraft; api: AdsApi; onDone: (
   </div>;
 }
 
+function TemplatePicker({ onPick, onBlank, onCancel, busy }: {
+  onPick: (t: AdTemplate) => void; onBlank: () => void; onCancel?: () => void; busy: boolean }) {
+  const cards = (list: AdTemplate[]) => <div className="aa-templates">{list.map((tpl) =>
+    <button key={tpl.id} type="button" disabled={busy} onClick={() => onPick(tpl)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={tpl.picture} alt="" /><b>{tpl.name}</b><span>{tpl.offer.en}</span></button>)}</div>;
+  return <div className="aa-picker">
+    <div className="aa-previewbar"><b>Ready to use: your neighbors</b><div className="aa-actions">
+      <Pill variant="outline" size="sm" onClick={onBlank}>Start blank</Pill>
+      {onCancel && <Pill variant="outline" size="sm" onClick={onCancel}>Cancel</Pill>}</div></div>
+    {cards(BUSINESS_ADS)}
+    <b>Templates: change the words and save</b>
+    {cards(AD_TEMPLATES)}
+  </div>;
+}
+
 export function AdsAdmin({ api, closeLabel, onClose }: { api: AdsApi; closeLabel: string; onClose: () => void }) {
   const [ads, setAds] = useState<AdminAd[] | null>(null);
   const [problem, setProblem] = useState<"not_set_up" | "failed" | null>(null);
   const [editing, setEditing] = useState<AdDraft | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -153,10 +188,16 @@ export function AdsAdmin({ api, closeLabel, onClose }: { api: AdsApi; closeLabel
     const ids = ads!.map((a) => a.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]];
     void run(api.setOrder(ids));
   };
+  const open = async (work: Promise<AdDraft | null>) => {
+    setMessage(null); setOpening(true);
+    const d = await work;
+    setOpening(false);
+    if (d) { setPicking(false); setEditing(d); } else setMessage("The picture didn't load. Check the internet and try again.");
+  };
   const today = day();
   return <section className="m1-admin-screen" aria-label="Admin local ads"><div className="m1-admin-panel aa-panel">
     <div className="m1-admin-head"><h2>Admin · Local ads</h2><div className="m1-admin-headbtns">
-      {!editing && ads && <Pill variant="outline" size="sm" onClick={() => { setMessage(null); setEditing(blank(ads.length)); }}><Plus size={15} /> New ad</Pill>}
+      {!editing && !picking && ads && ads.length > 0 && <Pill variant="outline" size="sm" onClick={() => { setMessage(null); setPicking(true); }}><Plus size={15} /> New ad</Pill>}
       <Pill variant="dark" size="sm" active onClick={onClose}><ArrowLeft size={15} /> {closeLabel}</Pill></div></div>
     {editing ? <Editor key={editing.id ?? "new"} start={editing} api={api}
       onDone={(saved) => { setEditing(null); if (saved) void load(); }} />
@@ -165,7 +206,11 @@ export function AdsAdmin({ api, closeLabel, onClose }: { api: AdsApi; closeLabel
         : "The ads didn't load. Check the internet and try again."}</p>
         <Pill variant="outline" size="sm" onClick={() => void load()}>Try again</Pill></div>
       : !ads ? <p className="aa-empty" role="status">Loading ads…</p>
-      : !ads.length ? <p className="aa-empty">No ads yet. Tap New ad to add your first local business.</p>
+      : picking || !ads.length ? <>
+        {!ads.length && <p className="aa-note">No ads yet. Pick a starting point.</p>}
+        <TemplatePicker busy={opening} onPick={(tpl) => void open(fromTemplate(tpl, ads.length))}
+          onBlank={() => { setPicking(false); setEditing(blank(ads.length)); }}
+          onCancel={ads.length ? () => setPicking(false) : undefined} /></>
       : <ul className="aa-list">{ads.map((a, i) => { const status = adStatus(a, today); return <li key={a.id}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={adFileUrl(a.image_path)} alt="" />
@@ -177,11 +222,12 @@ export function AdsAdmin({ api, closeLabel, onClose }: { api: AdsApi; closeLabel
           <button type="button" aria-label={`Move ${a.business} down`} disabled={i === ads.length - 1} onClick={() => move(i, 1)}><ArrowDown size={17} /></button>
           <Pill variant="outline" size="sm" aria-label={`Edit ${a.business}`} onClick={() => { setMessage(null); setEditing(toDraft(a)); }}>Edit</Pill>
           <Pill variant="outline" size="sm" aria-label={`Turn ${a.is_active ? "off" : "on"} ${a.business}`} onClick={() => void run(api.setActive(a.id, !a.is_active))}>{a.is_active ? "Turn off" : "Turn on"}</Pill>
+          <button type="button" aria-label={`Copy ${a.business}`} title="Copy to a new ad" disabled={opening} onClick={() => void open(fromAd(a, ads.length))}><Copy size={17} /></button>
           {removing === a.id
             ? <Pill variant="dark" size="sm" active onClick={() => { setRemoving(null); void run(api.remove(a)); }}>Delete ad and counts?</Pill>
             : <button type="button" aria-label={`Delete ${a.business}`} onClick={() => setRemoving(a.id)}><Trash2 size={17} /></button>}
         </div></li>; })}</ul>}
-    {!editing && ads && ads.length > 0 && <p className="aa-note">Counts come from the live kiosk only. The welcome screen counts every time the ad comes up, even with nobody there, so opened and scanned are the numbers to share.</p>}
+    {!editing && !picking && ads && ads.length > 0 && <p className="aa-note">Counts come from the live kiosk only. The welcome screen counts every time the ad comes up, even with nobody there, so opened and scanned are the numbers to share.</p>}
     {message && <p className="aa-error" role="alert">{message}</p>}
   </div></section>;
 }

@@ -1039,7 +1039,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .aa-info>b{font-size:16px;}.aa-info p{margin:2px 0 0;color:var(--muted);}.aa-info p b{color:var(--ink);}
 .aa-status{margin-left:6px;padding:3px 9px;border-radius:999px;background:#ececf0;font-size:12.5px;font-weight:700;}
 .aa-status.live{background:#d9f2e2;color:#0f5c30;}.aa-status.scheduled{background:#fff1cc;color:#6b4a00;}
-.aa-rowbtns{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:300px;}
+.aa-rowbtns{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:350px;}
 .aa-rowbtns>button:not(.pill){display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#f1f2f5;color:var(--ink);}
 .aa-rowbtns>button:disabled{opacity:.35;}
 .aa-editor{display:flex;flex-direction:column;gap:10px;}
@@ -1064,3 +1064,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .aa-note{margin:0;font-size:13.5px;color:var(--muted);}
 .aa-error{margin:0;font-size:14.5px;font-weight:650;color:#a82a1a;}
 .aa-actions{display:flex;justify-content:flex-end;gap:10px;}
+.aa-tip{margin:0;padding:11px 15px;border-radius:12px;background:#fff1cc;color:#4d3600;font-size:14.5px;font-weight:600;}
+.aa-picker{display:flex;flex-direction:column;gap:12px;font-size:15px;}
+.aa-templates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:6px;}
+.aa-templates button{display:flex;flex-direction:column;gap:3px;padding:0 0 12px;border:1px solid #e3e5ea;border-radius:16px;background:#fff;overflow:hidden;font:inherit;color:var(--ink);text-align:left;cursor:pointer;}
+.aa-templates button:active{transform:scale(.98);}
+.aa-templates button:disabled{opacity:.5;}
+.aa-templates button:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+.aa-templates img{width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px;}
+.aa-templates b,.aa-templates span{padding:0 12px;}
+.aa-templates span{font-size:13px;line-height:1.3;color:var(--muted);}

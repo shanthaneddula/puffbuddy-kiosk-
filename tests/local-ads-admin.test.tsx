@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdsAdmin, adStatus, draftProblem } from "@/components/kiosk/AdsAdmin";
 import { GET } from "@/app/kiosk/go/[id]/route";
+import { AD_TEMPLATES, BUSINESS_ADS } from "@/config/ad-templates";
+import { AD_COLORS } from "@/config/local-ads";
+import { existsSync } from "node:fs";
 import { rowToAd } from "@/lib/local-ads-data";
 import { adminAds, cleanLink, type AdDraft, type AdminAd, type AdsApi } from "@/lib/local-ads-admin";
 
@@ -69,6 +72,35 @@ describe("admin list", () => {
     await show({ list: async () => ({ ok: true, ads: [ad()] }), remove });
     fireEvent.click(screen.getByRole("button", { name: "Delete River Barber" })); expect(remove).not.toHaveBeenCalled();
     await act(async () => { fireEvent.click(screen.getByText("Delete ad and counts?")); }); expect(remove).toHaveBeenCalledOnce();
+  });
+});
+
+describe("templates", () => {
+  const all = [...BUSINESS_ADS, ...AD_TEMPLATES];
+  it("fit the database limits and use real files", () => {
+    for (const t of all) {
+      expect(t.business.length).toBeLessThanOrEqual(40);
+      for (const l of ["en", "es"] as const) { expect(t.offer[l].length).toBeLessThanOrEqual(48); expect(t.detail[l].length).toBeLessThanOrEqual(120); }
+      expect(existsSync(`public${t.picture}`)).toBe(true); expect(AD_COLORS.map((c) => c.value)).toContain(t.color);
+    }
+    for (const t of BUSINESS_ADS) expect(cleanLink(t.link)).toBe(t.link);
+  });
+  it("fills the form, then saves a business ad as its own copy", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["x"], { type: "image/jpeg" }) })));
+    URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => {};
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+    const save = vi.fn(async (d: AdDraft) => { void d; return true; });
+    render(<AdsAdmin api={{ list: async () => ({ ok: true, ads: [] }), save } as unknown as AdsApi} closeLabel="Back" onClose={() => {}} />);
+    await act(async () => {});
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Mile High Mo's/ })); });
+    await vi.waitFor(() => screen.getByDisplayValue("$5 off your first online order"));
+    await act(async () => { fireEvent.click(screen.getByText("Save, keep off")); });
+    expect(save.mock.calls[0][0]).toMatchObject({ id: null, business: "Mile High Mo's", active: false, imagePath: null });
+    expect(save.mock.calls[0][0].newImage).toBeTruthy();
+  });
+  it("refuses a made-up template offer", () => {
+    expect(draftProblem(draft({ offerEn: "Free drink", exampleOffer: "Free drink" }))).toMatch(/example offer/);
+    expect(draftProblem(draft({ offerEn: "Free tea", exampleOffer: "Free drink" }))).toBeNull();
   });
 });
 

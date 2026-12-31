@@ -58,7 +58,8 @@ Planned addition when its milestone lands: `qrcode.react` (QR handoff).
   `app/kiosk/go/[id]` counted QR link. Real ads replace the samples. If the
   table is missing or offline, the kiosk keeps its last list or shows none.
 - `next.config.ts` sets `NEXT_PUBLIC_SAMPLE_ADS` on Vercel previews and
-  local dev only. Sample media lives in `public/ads/`. Uploads go to
+  local dev only. Sample and template media lives in `public/ads/`; saving an ad
+  copies its picture to storage, so later template edits never change it. Uploads go to
   Supabase Storage: pictures shrink to 1600 px, video up to 20 s and 15 MB.
 
 ## 4. Orientation and viewport
