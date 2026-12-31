@@ -1,10 +1,10 @@
 // Seed catalog (M1). Schema per docs/PRODUCT_SPEC.md product-details table.
 // Specs not verified are null and render gracefully. profile_source marks drafts.
 import type { ProductMediaCandidate } from "@/lib/product-media";
-export type FlavorFamily = "Fruit"|"Candy/Sour"|"Mint/Menthol"|"Slush/Beverage"|"Dessert/Cereal/Cream"|"Tobacco"|"Shisha/Herbal"|"Clear";
+export type FlavorFamily = "Fruit"|"Candy/Sour"|"Mint/Menthol"|"Slush/Beverage"|"Dessert/Cereal/Cream"|"Tobacco"|"Shisha/Herbal"|"Clear"|"Devices/Accessories";
 export interface Sku {
   id: string; brand: string; series: string; flavor_name: string;
-  format: "one_piece"|"pod_kit"|"pod_refill"|"hookah_head";
+  format: "one_piece"|"pod_kit"|"pod_refill"|"hookah_head"|"battery";
   draw_style: "MTL"|"DTL"|"MTL/DTL";
   nicotine_pct: number; liquid_ml: number|null; battery_mah: number|null;
   coil_ohm: number|null; max_puffs: number|null;

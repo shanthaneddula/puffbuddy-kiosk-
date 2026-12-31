@@ -129,6 +129,7 @@ const ES = {
   "Fruity": "Frutal", "Fruit": "Frutal", "Candy/Sour": "Dulce/Ácido", "Mint/Menthol": "Menta/Mentol",
   "Slush/Beverage": "Granizado/Bebida", "Dessert/Cereal/Cream": "Postre/Cereal/Crema", "Tobacco": "Tabaco",
   "Shisha/Herbal": "Shisha/Herbal", "Clear flavor": "Sin sabor",
+  "Devices/Accessories": "Dispositivos/Accesorios", "Batteries and devices": "Baterías y dispositivos", "Replacement batteries": "Baterías de repuesto",
   "Extra Icy": "Muy helado", "Maximum chill": "Máximo frío", "Freeze": "Congelado", "Cool hits": "Toque frío",
   "Bright & juicy": "Fresco y jugoso", "Berry": "Frutos rojos", "Mango": "Mango", "Peach": "Durazno",
   "Sweet & Dessert": "Dulce y postre", "Rich and cozy": "Rico y suave", "Cake": "Pastel", "Cream": "Crema", "Candy": "Caramelo",

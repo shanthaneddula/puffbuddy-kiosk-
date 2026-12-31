@@ -33,7 +33,7 @@ export type KioskSku = {
   brand: string;
   series: string;
   flavor_name: string;
-  format: "one_piece" | "pod_kit" | "pod_refill" | "hookah_head";
+  format: "one_piece" | "pod_kit" | "pod_refill" | "hookah_head" | "battery";
   draw_style: "MTL" | "DTL" | "MTL/DTL";
   nicotine_pct: number;
   liquid_ml: number | null;
@@ -89,8 +89,8 @@ export type OpsRow = {
   brand: string;
   series: string;
   flavor: string;
-  format: "disposable" | "kit" | "pod";
-  strength_type: "nicotine" | "nicotine_free" | "nixodine";
+  format: "disposable" | "kit" | "pod" | "battery";
+  strength_type: "nicotine" | "nicotine_free" | "nixodine" | null;
   strength_percent: number | string | null;
   retail_price_cents: number | null;
   photo_url: string | null;
@@ -246,10 +246,12 @@ const KIOSK_FORMAT: Record<string, OpsRow["format"] | undefined> = {
   disposable: "disposable",
   complete_kit: "kit",
   replacement_pod: "pod",
+  battery: "battery",
 };
 
 /** Ops brand + customer series + format -> kiosk series name. */
 export function kioskSeriesFor(brand: string, series: string, format: string): string | null {
+  if (brand === "Foger" && series === "Switch Pro Battery" && format === "battery") return "Switch Pro";
   if (brand === "Fifty Bar") return series;
   if (brand === "Foger") {
     if (series === "Bit 35K") return "Bit 35K";
@@ -286,6 +288,7 @@ export type MatchStats = {
 };
 
 function strengthCompatible(o: OpsRow, v: KioskVariantRef["variant"]): boolean {
+  if (o.format === "battery") return v.format === "battery";
   const pct = num(v.nicotine_percent);
   if (o.strength_type === "nixodine") return v.strength_kind === "nixodine";
   if (o.strength_type === "nicotine_free") return v.strength_kind === "nicotine_free" || pct === 0;
@@ -354,23 +357,24 @@ export function buildOpsSkus(
     if (!media.some((m) => m.public_url) && o.photo_url?.startsWith("https://")) {
       media.push({ role: "primary", variant_id: null, public_url: o.photo_url, card_url: null });
     }
-    const pct = o.strength_type === "nixodine" ? -1 : o.strength_type === "nicotine_free" ? 0 : num(o.strength_percent) ?? -1;
+    const battery = o.format === "battery";
+    const pct = battery ? -1 : o.strength_type === "nixodine" ? -1 : o.strength_type === "nicotine_free" ? 0 : num(o.strength_percent) ?? -1;
     const sku: KioskSku = {
       id: f && v ? `db-${f.id}-${v.id}` : `ops-${o.product_id}`,
       brand: o.brand,
       series: o.series,
       flavor_name: o.flavor,
-      format: o.format === "kit" ? "pod_kit" : o.format === "pod" ? "pod_refill" : "one_piece",
+      format: battery ? "battery" : o.format === "kit" ? "pod_kit" : o.format === "pod" ? "pod_refill" : "one_piece",
       draw_style: "MTL",
       nicotine_pct: pct,
       liquid_ml: null,
       battery_mah: null,
       coil_ohm: null,
       max_puffs: v?.puff_count ?? null,
-      flavor_family: familyOf({ family: f?.family ?? null, name: o.flavor, tags: f?.tags ?? null }),
-      secondary_note: (f?.short_description ?? "").slice(0, 90),
-      cooling_level: f?.cooling ?? -1,
-      cooling_type: /mint|menthol/i.test(o.flavor) ? "mint_menthol" : "ws23",
+      flavor_family: battery ? "Devices/Accessories" : familyOf({ family: f?.family ?? null, name: o.flavor, tags: f?.tags ?? null }),
+      secondary_note: (f?.short_description || (battery ? "Battery only. No pod included." : "")).slice(0, 90),
+      cooling_level: battery ? -1 : f?.cooling ?? -1,
+      cooling_type: battery ? "none" : /mint|menthol/i.test(o.flavor) ? "mint_menthol" : "ws23",
       sweetness_level: f?.sweetness ?? -1,
       sourness_level: f?.sourness ?? -1,
       profile_source: f && (f.sweetness != null || f.cooling != null) ? "official_brand" : "name_rule",
@@ -390,9 +394,9 @@ export function buildOpsSkus(
     skus.push(sku);
 
     const variant: CatalogVariant = {
-      format: o.format === "kit" ? "complete_kit" : o.format === "pod" ? "replacement_pod" : "disposable",
-      strength_kind: o.strength_type,
-      nicotine_percent: o.strength_type === "nixodine" ? null : pct,
+      format: battery ? "battery" : o.format === "kit" ? "complete_kit" : o.format === "pod" ? "replacement_pod" : "disposable",
+      strength_kind: battery ? null : o.strength_type,
+      nicotine_percent: battery || o.strength_type === "nixodine" ? null : pct,
     };
     flavors.push({
       id: f?.id ?? -1,

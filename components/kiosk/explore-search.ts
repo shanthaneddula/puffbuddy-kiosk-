@@ -47,13 +47,14 @@ export const STRENGTH_SUBLABELS: Record<StrengthFilter, string> = {
 export const familyLabel = (family: string): string =>
   family === "Fruit" ? "Fruity" : family;
 
-export type MoodId = "extra-icy" | "fruity" | "sweet-dessert" | "mint-menthol" | "hookah";
+export type MoodId = "extra-icy" | "fruity" | "sweet-dessert" | "mint-menthol" | "hookah" | "devices";
 export const MOODS: { id: MoodId; label: string; sub: string; examples: string }[] = [
   { id: "extra-icy", label: "Extra Icy", sub: "Maximum chill", examples: "Freeze · Ice · Cool hits" },
   { id: "fruity", label: "Fruity", sub: "Bright & juicy", examples: "Berry · Mango · Peach" },
   { id: "sweet-dessert", label: "Sweet & Dessert", sub: "Rich and cozy", examples: "Cake · Cream · Candy" },
   { id: "mint-menthol", label: "Mint / Menthol", sub: "Clean and cool", examples: "Mint · Menthol · Spearmint" },
   { id: "hookah", label: "Hookah DTL", sub: "Shisha style", examples: "Shisha · Herbal" },
+  { id: "devices", label: "Devices/Accessories", sub: "Batteries and devices", examples: "Replacement batteries" },
 ];
 
 export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit Hookalit", "TYN"];
@@ -91,6 +92,7 @@ const isNixodine = (p: ExploreSku): boolean => p.formula === "nixodine";
 
 /** Display label for one variant's strength. Nixodine never gets a fake %. */
 export function strengthLabel(p: ExploreSku): string {
+  if (p.format === "battery") return "Battery";
   if (isNixodine(p)) return "Nixodine";
   return `${p.nicotine_pct}%`;
 }
@@ -103,6 +105,7 @@ export function iceLabel(cooling: number): string {
 }
 
 export function matchesStrength(p: ExploreSku, s: StrengthFilter): boolean {
+  if (p.format === "battery") return false;
   switch (s) {
     case "5%": return !isNixodine(p) && p.nicotine_pct === 5;
     case "2%": return !isNixodine(p) && p.nicotine_pct === 2;
@@ -114,6 +117,7 @@ export function matchesStrength(p: ExploreSku, s: StrengthFilter): boolean {
 }
 
 export function matchesMood(p: ExploreSku, mood: MoodId): boolean {
+  if (p.format === "battery" || mood === "devices") return p.format === "battery" && mood === "devices";
   switch (mood) {
     case "extra-icy":
       // Mood grouping (not a score): manufacturer cooling when present,
