@@ -44,6 +44,7 @@ const ES = {
   "Pick a": "Elige una", "brand": "marca",
   "Browse by mood or brand": "Explorar por gusto o marca",
   "Loading flavors…": "Cargando sabores…", "Card type": "Tipo de tarjeta",
+  "Catalog unavailable": "Catálogo no disponible", "Please ask staff.": "Por favor pregunta al personal.",
   "{n} flavors": "{n} sabores", "{n} series": "{n} series",
   "{name} — Home, back to Mood and Brand": "{name} — Inicio, volver a Gusto y Marca",
   // Results

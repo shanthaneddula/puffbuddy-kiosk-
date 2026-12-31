@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
 import { LOCAL_ADS, SHOW_SAMPLES, activeAds, type LocalAd } from "@/config/local-ads";
-import { catalog, type FlavorFamily, type Sku } from "@/data/catalog";
+import { type FlavorFamily, type Sku } from "@/data/catalog";
 import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 import { Pill } from "@/components/kiosk/Pill";
 import { ProductImage } from "@/components/kiosk/ProductImage";
@@ -362,16 +362,46 @@ export function KioskExperience(){
   },[pickupCode,counter,counterCount]);
 
   const [dbCatalog,setDbCatalog]=useState<Sku[]|null>(null);
-  const [dbState,setDbState]=useState<"loading"|"db"|"seed">("loading");
+  const [dbState,setDbState]=useState<"loading"|"db"|"unavailable">("loading");
   useEffect(()=>{
     const url=`${SUPABASE_URL}/rest/v1/flavors?status=eq.published&select=id,name,family,tags,short_description,sweetness,cooling,sourness,series(name,brands(name)),product_images(role,variant_id,public_url,card_url,width,height),variants(id,format,strength_kind,nicotine_percent,puff_count,price_cents,in_stock,stock_qty)&order=id&limit=1000`;
-    fetch(url,{headers:supabaseHeaders})
-      .then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))))
-      .then((rows:DbPublished[])=>{ if(rows.length){setDbCatalog(toSkus(rows));setDbState("db");} else setDbState("seed"); })
-      .catch(()=>setDbState("seed")); /* seed fallback only after DB fails */
+    const LAST_GOOD_KEY="puffbuddy.lastGoodCatalog.v1";
+    // Ops products without a kiosk picture stay hidden, including ones saved earlier on this device.
+    const withImages=(skus:Sku[])=>skus.filter(s=>{
+      const opsId=(s as Sku & {ops_product_id?:string}).ops_product_id;
+      if(!opsId) return true;
+      return Boolean(getProductMedia({brand:s.brand,series:s.series,flavor_name:s.flavor_name,variant_id:s.variant_id??null,image_url:s.image_url,card_image_url:s.card_image_url,media_assets:s.media_assets},"kiosk-tile").src);
+    });
+    const showLastGood=()=>{
+      try{
+        const saved=JSON.parse(window.localStorage.getItem(LAST_GOOD_KEY)||"null");
+        if(Array.isArray(saved)&&saved.length){const shown=withImages(saved as Sku[]);if(shown.length){setDbCatalog(shown);setDbState("db");return;}}
+      }catch{ /* private mode */ }
+      setDbState("unavailable"); /* never the sample products */
+    };
+    const saveLastGood=(skus:Sku[])=>{
+      try{ window.localStorage.setItem(LAST_GOOD_KEY,JSON.stringify(skus)); }catch{ /* quota / private mode */ }
+    };
+    // With CATALOG_SOURCE=ops, /api/catalog serves the Ops master catalog.
+    fetch("/api/catalog",{cache:"no-store"}).then(async r=>{
+      const body=await r.json().catch(()=>null);
+      if(!r.ok&&body&&body.source==="ops"){ showLastGood(); return; }
+      if(body&&body.source==="ops"&&Array.isArray(body.skus)&&body.skus.length){
+        setDbCatalog(withImages(body.skus as Sku[]));setDbState("db");
+        if(!body.stale)saveLastGood(body.skus as Sku[]);
+        return;
+      }
+      if(body&&body.source==="ops"){ showLastGood(); return; }
+      // Flag off (or /api/catalog unreachable): the current kiosk database, as before.
+      const res=await fetch(url,{headers:supabaseHeaders});
+      if(!res.ok) throw new Error(String(res.status));
+      const rows:DbPublished[]=await res.json();
+      if(rows.length){const skus=toSkus(rows);setDbCatalog(skus);setDbState("db");saveLastGood(skus);}
+      else showLastGood();
+    }).catch(()=>showLastGood());
   },[]);
-  // No seed flash: counts/cards wait for DB; seed only on failure.
-  const baseGroups=useMemo(()=>groupFlavors(dbCatalog??(dbState==="seed"?catalog:[])),[dbCatalog,dbState]);
+  // No sample flash: counts/cards wait for the catalog; samples are never shown.
+  const baseGroups=useMemo(()=>groupFlavors(dbCatalog??[]),[dbCatalog]);
   /* Spanish search: each flavor also answers to its Spanish line, and
      the typed/spoken text is reduced to the same plain words. */
   const groups=useMemo(()=>lang==="es"?baseGroups.map(g=>{const es=flavorEs(g.flavorName);
@@ -383,8 +413,7 @@ export function KioskExperience(){
      a live DB session (stale pickup ids simply do not render). */
   const counterSkuById=useMemo(()=>{const m=new Map<string,Sku>();
     groups.forEach(g=>g.variants.forEach(v=>m.set(v.id,v)));
-    if(dbState==="seed")catalog.forEach(v=>{if(!m.has(v.id))m.set(v.id,v);});
-    return m;},[groups,dbState]);
+    return m;},[groups]);
   /* Flavor chips live in the filter drawer (Reddy 2026-12-20).
      Count = exact scoped grid count after tapping: same
      searchGroups matching with current filters applied. */
@@ -927,6 +956,8 @@ export function KioskExperience(){
               </div>
             : dbState==="loading"
               ? <div className="m1-empty ex-empty"><h2>{t("Loading flavors…")}</h2></div>
+            : dbState==="unavailable"
+              ? <div className="m1-empty ex-empty" role="status"><h2>{t("Catalog unavailable")}</h2><p>{t("Please ask staff.")}</p></div>
               : <div className="m1-empty ex-empty"><h2>{t("No flavors match")}</h2>
                 <p>{t("Check the spelling, or clear the search and filters to browse everything.")}</p>
                 <div className="detail-actions">

@@ -27,7 +27,18 @@ async function explore(es = false) {
 }
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline")))); // seed catalog
+  // Sample products are never shown, so the offline case cannot use them.
+  // Serve the same names from the kiosk database instead.
+  const rows = [
+    { id: 1, name: "Miami Mint", family: "Mint/Menthol", tags: [], short_description: "", sweetness: 1, cooling: 3, sourness: 0, series: { name: "PULSE", brands: { name: "Geek Bar" } }, product_images: [{ role: "primary", variant_id: null, public_url: "https://img/miami", card_url: null }], variants: [{ id: 11, format: "disposable", strength_kind: "nicotine", nicotine_percent: 5, puff_count: 15000, price_cents: 2000, in_stock: true, stock_qty: null }] },
+    { id: 2, name: "Watermelon Ice", family: "Fruit", tags: [], short_description: "", sweetness: 2, cooling: 2, sourness: 0, series: { name: "MT15000 TURBO", brands: { name: "Lost Mary" } }, product_images: [{ role: "primary", variant_id: null, public_url: "https://img/watermelon", card_url: null }], variants: [{ id: 22, format: "disposable", strength_kind: "nicotine", nicotine_percent: 5, puff_count: 15000, price_cents: 2000, in_stock: true, stock_qty: null }] },
+  ];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const u = String(url);
+    if (u.includes("/api/catalog")) return new Response(JSON.stringify({ count: rows.length, generated_at: "t", flavors: [] }));
+    if (u.includes("flavors?")) return new Response(JSON.stringify(rows));
+    return Promise.reject(new Error("offline"));
+  }));
   vi.stubGlobal("webkitSpeechRecognition", Speech);
   window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} });
 });

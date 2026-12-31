@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import {
-  fetchPublishedCatalog,
   variantLabel,
   type CatalogFlavor,
 } from "@/lib/catalog-snapshot";
+import {
+  buildKioskPayload,
+  catalogSource,
+  loadOpsWithFallback,
+} from "@/lib/master-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +21,13 @@ export default async function CatalogPage() {
   let flavors: CatalogFlavor[] = [];
   let error: string | null = null;
   try {
-    flavors = await fetchPublishedCatalog();
+    if (catalogSource() === "ops") {
+      const payload = await loadOpsWithFallback();
+      if (!payload) throw new Error("catalog unavailable");
+      flavors = payload.flavors;
+    } else {
+      flavors = (await buildKioskPayload()).flavors;
+    }
   } catch {
     error = "Catalog is temporarily unavailable. Please try again shortly.";
   }
