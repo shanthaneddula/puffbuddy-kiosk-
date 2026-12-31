@@ -27,6 +27,7 @@ import { flavorEs } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang, type Msg } from "@/lib/i18n";
 import { useAdminIdle } from "@/lib/use-admin-idle";
 import { useVoiceSearch, type VoiceError } from "@/lib/use-voice-search";
+import { FilterPanel } from "@/components/kiosk/FilterPanel";
 import { spanishGroups, spanishSearch } from "@/lib/spanish-groups";
 import { resolveSpoken } from "@/lib/voice-match";
 import { FAMILY_CHIPS, BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
@@ -576,11 +577,6 @@ export function KioskExperience(){
     setQty(p,(counter[p.id]??0)+1);
     setNotice(t("{name} added to your selection.",{name:p.flavor_name}));
   };
-  const toggleCounter=(p:Sku)=>{
-    if(counter[p.id]){setQty(p,0);
-      setNotice(t("{name} removed from your selection.",{name:p.flavor_name}));}
-    else addToCounter(p);
-  };
   /* Stepper / Add control: preview variant is decoupled from the
      committed SKU. If the other variant is selected, label says
      "+ Add Pod/Kit" so both can be added without overwriting. */
@@ -639,8 +635,7 @@ export function KioskExperience(){
     if(e.target===e.currentTarget)searchRef.current?.blur();
   };
 
-  /* Small filter panel under the search box. One group at a time, always
-     two rows, so every button fits and nothing moves (D-023). */
+  /* What each tab of the filter panel offers right now (D-023). */
   const flavorOn=(f:string)=>query.trim().toLowerCase()===td(f).toLowerCase();
   const filterGroups=filtersOpen&&counts?([
     {id:"flavor",label:t("Flavor"),options:allFamilies.map(f=>({key:f,label:td(f),sub:"",on:flavorOn(f),
@@ -653,23 +648,9 @@ export function KioskExperience(){
     {id:"mood",label:t("Mood"),options:MOODS.filter(m=>allCounts.mood[m.id]>0).map(m=>({key:m.id,label:td(m.label),sub:"",
       on:filters.mood===m.id,off:!counts.mood[m.id],pick:()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}))},
   ]):[];
-  const openGroup=filterGroups.find(g=>g.id===filterTab)??filterGroups[0];
-  const filterPanel=openGroup&&<section id="kiosk-filters" className="fx" aria-label={t("Filters")}>
-    <div className="fx-tabs" role="group" aria-label={t("Filters")}>
-      {filterGroups.map(g=><button key={g.id} type="button" aria-pressed={g===openGroup} onClick={()=>setFilterTab(g.id)}>
-        {g.label}{g.options.some(o=>o.on)&&<i aria-hidden="true"/>}</button>)}
-    </div>
-    <div className="fx-options" style={{gridTemplateColumns:`repeat(${Math.max(2,Math.ceil(openGroup.options.length/2))},minmax(0,1fr))`}}>
-      {openGroup.options.map(o=><button key={o.key} type="button" aria-pressed={o.on} disabled={o.off&&!o.on} onClick={o.pick}>
-        {o.label}{o.sub&&<small>{o.sub}</small>}</button>)}
-    </div>
-    <div className="fx-foot">
-      <button type="button" disabled={activeCount===0&&!query.trim()}
-        onClick={()=>{setVoiceNote(null);setQuery("");setFilters(EMPTY_FILTERS);}}>{t("Clear all")}</button>
-      <button type="button" className="fx-show" onClick={()=>closeFilters(true)}>
-        {t(hits.length===1?"Show {n} flavor":"Show {n} flavors",{n:hits.length})}</button>
-    </div>
-  </section>;
+  const filterPanel=filterGroups.length>0&&<FilterPanel t={t} groups={filterGroups} tab={filterTab} onTab={setFilterTab}
+    count={hits.length} canClear={activeCount>0||query.trim()!==""} onShow={()=>closeFilters(true)}
+    onClear={()=>{setVoiceNote(null);setQuery("");setFilters(EMPTY_FILTERS);}}/>;
   /* Filters in use, always visible above the results. The search word
      stays in the search box, so it is not repeated here. */
   const activeChips=activeCount>0&&

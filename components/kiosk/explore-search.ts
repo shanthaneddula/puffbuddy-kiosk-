@@ -332,27 +332,6 @@ export function searchGroups<T extends ExploreSku>(
   return hits;
 }
 
-/** Brand-diverse first screen: keep the top hit, then prefer brands not
-    yet shown within the visible capacity; the rest keep ranked order. */
-export function diversifyFirstScreen<T extends ExploreSku>(
-  hits: SearchHit<T>[], capacity: number,
-): SearchHit<T>[] {
-  if (hits.length <= capacity || capacity <= 0) return hits;
-  const picked: SearchHit<T>[] = [];
-  const seenBrands = new Set<string>();
-  const rest: SearchHit<T>[] = [];
-  for (const hit of hits) {
-    if (picked.length < capacity &&
-        (picked.length === 0 || !seenBrands.has(hit.group.brand))) {
-      picked.push(hit);
-      seenBrands.add(hit.group.brand);
-    } else {
-      rest.push(hit);
-    }
-  }
-  while (picked.length < capacity && rest.length > 0) picked.push(rest.shift()!);
-  return [...picked, ...rest];
-}
 
 /** Tile capacity per choosable row setting (board: 2 rows x 5 = 10). */
 export function capacityForRows(rows: number): number {
@@ -363,11 +342,6 @@ export function capacityForRows(rows: number): number {
 }
 export function columnsForRows(rows: number): number {
   return rows >= 3 ? 6 : 5;
-}
-
-/** Overflow pill text, only when results exceed visible capacity. */
-export function overflowLabel(visible: number, total: number): string | null {
-  return total > visible ? `${visible} of ${total}` : null;
 }
 
 export interface FilterCounts {

@@ -23,11 +23,3 @@ export function Pill({ variant = "outline", size = "md", active = false,
   return <button type={type} className={cls} aria-pressed={active || undefined} {...rest}>{children}</button>;
 }
 
-/* Non-button pill look (e.g. "View details" inside a tappable card). */
-export function PillLabel({ variant = "ghost", size = "sm", active = false,
-  className = "", children }: { variant?: PillVariant; size?: PillSize;
-  active?: boolean; className?: string; children: ReactNode }) {
-  const cls = ["pill", `pill-${variant}`, `pill-${size}`,
-    active ? "pill-active" : "", className].filter(Boolean).join(" ");
-  return <span className={cls}>{children}</span>;
-}

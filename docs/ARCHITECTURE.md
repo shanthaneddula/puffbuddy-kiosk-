@@ -25,6 +25,8 @@ Planned addition when its milestone lands: `qrcode.react` (QR handoff).
 - **State/logic:** client filtering, compare selection (2-4), counter
   list, 45s inactivity reset to Layer 0. State local to its feature.
 - **UI:** 100dvh no-scroll views (Layers 0-3), floating dock, overlays.
+- `components/kiosk/FilterPanel.tsx`: draws the filter panel; the filters
+  themselves stay in `KioskExperience.tsx`.
 - `config/brand.ts`: brand name/title, age minimum, idle timeout,
   kiosk path — single rename point.
 - `config/attract.ts` + `config/attract-images.ts`: attract carousel
