@@ -5,7 +5,8 @@ import type { AdLayout } from "@/config/local-ads";
 /* Admin side of local ads. The database checks is_kiosk_admin() on every
    write and every file, so nothing here is the real gate. */
 export interface AdTotals { idle: number; tile: number; opened: number; scanned: number }
-export interface AdminAd extends AdRow { totals: AdTotals }
+/** totals is null when the counts could not be read; the ads still can be managed. */
+export interface AdminAd extends AdRow { totals: AdTotals | null }
 export interface AdDraft {
   id: string | null; business: string;
   offerEn: string; offerEs: string; detailEn: string; detailEs: string; link: string;
@@ -44,9 +45,9 @@ export function adminAds(client: Pick<SupabaseClient, "from" | "storage">): AdsA
       try {
         const { data, error } = await client.from("local_ads").select("*").order("sort").order("created_at");
         if (error) return { ok: false, reason: error.code === "PGRST205" || error.code === "42P01" ? "not_set_up" : "failed" };
-        const { data: sums } = await client.from("local_ad_totals").select("*");
+        const { data: sums, error: sumsError } = await client.from("local_ad_totals").select("*");
         const totals = new Map((sums ?? []).map((t) => [t.ad_id as string, t as AdTotals]));
-        return { ok: true, ads: (data as AdRow[]).map((a) => ({ ...a, totals: totals.get(a.id) ?? NONE })) };
+        return { ok: true, ads: (data as AdRow[]).map((a) => ({ ...a, totals: sumsError ? null : totals.get(a.id) ?? NONE })) };
       } catch { return { ok: false, reason: "failed" }; }
     },
     save: (d) => safely(async () => {
@@ -72,7 +73,11 @@ export function adminAds(client: Pick<SupabaseClient, "from" | "storage">): AdsA
         starts: d.starts, ends: d.ends, is_active: d.active, sort: d.sort,
       };
       let old: { image_path: string; video_path: string | null } | null = null;
-      if (d.id) old = (await client.from("local_ads").select("image_path,video_path").eq("id", d.id).single()).data;
+      if (d.id) {
+        const found = await client.from("local_ads").select("image_path,video_path").eq("id", d.id).single();
+        if (found.error || !found.data) { await drop(added); return false; }
+        old = found.data;
+      }
       /* .select() so a write the database silently skipped counts as a failure */
       const { data, error } = d.id
         ? await client.from("local_ads").update(row).eq("id", d.id).select("id")
@@ -86,8 +91,8 @@ export function adminAds(client: Pick<SupabaseClient, "from" | "storage">): AdsA
       return !error && Boolean(data?.length);
     }),
     setOrder: (ids) => safely(async () => {
-      const done = await Promise.all(ids.map((id, sort) => client.from("local_ads").update({ sort }).eq("id", id)));
-      return done.every((d) => !d.error);
+      const done = await Promise.all(ids.map((id, sort) => client.from("local_ads").update({ sort }).eq("id", id).select("id")));
+      return done.every((d) => !d.error && Boolean(d.data?.length));
     }),
     remove: (ad) => safely(async () => {
       const { data, error } = await client.from("local_ads").delete().eq("id", ad.id).select("id");

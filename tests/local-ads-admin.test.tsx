@@ -61,8 +61,23 @@ describe("saving", () => {
   });
 });
 
+describe("counting", () => {
+  it("sends waiting views when the page is closed", async () => {
+    vi.resetModules(); vi.stubEnv("NEXT_PUBLIC_COUNT_ADS", "1");
+    const f = vi.fn(async (url: string, init: RequestInit) => { void url; void init; return new Response(null); }); vi.stubGlobal("fetch", f);
+    const { countAd } = await import("@/lib/local-ads-data");
+    const live = rowToAd(ad()); countAd(live, "idle"); countAd(live, "idle"); countAd({ ...live, sample: true }, "idle");
+    expect(f).not.toHaveBeenCalled(); window.dispatchEvent(new Event("pagehide"));
+    expect(f).toHaveBeenCalledOnce(); expect(JSON.parse(f.mock.calls[0][1].body as string)).toEqual({ p_ad: ID, p_kind: "idle", p_n: 2 });
+  });
+});
+
 describe("admin list", () => {
-  const show = async (api: Partial<AdsApi>) => { render(<AdsAdmin api={api as AdsApi} closeLabel="Back" onClose={() => {}} />); await act(async () => {}); };
+  it("still lists ads when only the counts fail", async () => {
+    await show({ list: async () => ({ ok: true, ads: [ad({ totals: null })] }) });
+    expect(screen.getByText("Counts didn't load.")).toBeTruthy(); expect(screen.getByText("River Barber")).toBeTruthy();
+  });
+  async function show(api: Partial<AdsApi>) { render(<AdsAdmin api={api as AdsApi} closeLabel="Back" onClose={() => {}} />); await act(async () => {}); }
   it("explains the missing database step", async () => {
     await show({ list: async () => ({ ok: false, reason: "not_set_up" }) });
     expect(screen.getByRole("status").textContent).toMatch(/isn't set up yet/);

@@ -710,7 +710,7 @@ export function KioskExperience(){
           className={`m1-attract m1-screen-enter m1-attract-tap${ads.length>0?" with-ad":""}`}
           role="button" tabIndex={0} aria-label={t("Tap anywhere to explore {name}, 21 and older",{name:brandConfig.name})}
           onClick={()=>setScreen("age")}
-          onKeyDown={e=>{if(e.key==="Enter"||e.key===" ")setScreen("age");}}>
+          onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==="Enter"||e.key===" "))setScreen("age");}}>
           {ads.length>0&&<IdleAd ads={ads} lang={lang}/>}
           <h1>{td(brandConfig.tagline)}</h1>
           <AttractCarousel settings={attractSettings}/>

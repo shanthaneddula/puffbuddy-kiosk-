@@ -192,7 +192,7 @@ export function AdsAdmin({ api, closeLabel, onClose }: { api: AdsApi; closeLabel
     setMessage(null); setOpening(true);
     const d = await work;
     setOpening(false);
-    if (d) { setPicking(false); setEditing(d); } else setMessage("The picture didn't load. Check the internet and try again.");
+    if (d) { setPicking(false); setEditing(d); } else setMessage("The picture or video didn't load. Check the internet and try again.");
   };
   const today = day();
   return <section className="m1-admin-screen" aria-label="Admin local ads"><div className="m1-admin-panel aa-panel">
@@ -216,7 +216,7 @@ export function AdsAdmin({ api, closeLabel, onClose }: { api: AdsApi; closeLabel
         <img src={adFileUrl(a.image_path)} alt="" />
         <div className="aa-info"><b>{a.business}</b> <span className={`aa-status ${status.toLowerCase()}`}>{status}</span>
           <p>{a.offer_en}</p><p>{a.starts} to {a.ends}</p>
-          <p>Welcome screen {a.totals.idle.toLocaleString()} · Browsing {a.totals.tile.toLocaleString()} · Opened <b>{a.totals.opened.toLocaleString()}</b> · Scanned <b>{a.totals.scanned.toLocaleString()}</b></p></div>
+          <p>{a.totals ? <>Welcome screen {a.totals.idle.toLocaleString()} · Browsing {a.totals.tile.toLocaleString()} · Opened <b>{a.totals.opened.toLocaleString()}</b> · Scanned <b>{a.totals.scanned.toLocaleString()}</b></> : "Counts didn't load."}</p></div>
         <div className="aa-rowbtns">
           <button type="button" aria-label={`Move ${a.business} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={17} /></button>
           <button type="button" aria-label={`Move ${a.business} down`} disabled={i === ads.length - 1} onClick={() => move(i, 1)}><ArrowDown size={17} /></button>

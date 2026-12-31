@@ -46,9 +46,14 @@ const flush = () => {
   }
   waiting.clear();
 };
+const flushIfHidden = () => { if (document.visibilityState === "hidden") flush(); };
 export function countAd(ad: LocalAd, kind: AdEvent): void {
   if (!COUNT_ADS || ad.sample) return;
   const key = `${ad.id}|${kind}`;
   waiting.set(key, (waiting.get(key) ?? 0) + 1);
-  timer ??= setTimeout(flush, 60_000);
+  if (timer) return;
+  timer = setTimeout(flush, 60_000);
+  /* Same function each time, so the browser keeps one listener. */
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", flushIfHidden);
 }
