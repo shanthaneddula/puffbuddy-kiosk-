@@ -27,7 +27,21 @@ describe("which ads run", () => {
 describe("ads in the kiosk", () => {
   beforeEach(() => {
     vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 0, 6, 12));
-    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
+    // Sample products are never shown, so an offline catalog leaves the grid empty.
+    // Serve Geek Bar flavors from the kiosk database instead.
+    const rows = Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1, name: "Geek Flavor " + (i + 1), family: "Fruit", tags: [], short_description: "",
+      sweetness: 2, cooling: 1, sourness: 0,
+      series: { name: "PULSE", brands: { name: "Geek Bar" } },
+      product_images: [{ role: "primary", variant_id: null, public_url: "https://img/" + (i + 1), card_url: null }],
+      variants: [{ id: 100 + i, format: "disposable", strength_kind: "nicotine", nicotine_percent: 5, puff_count: 15000, price_cents: 2000, in_stock: true, stock_qty: null }],
+    }));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const u = String(url);
+      if (u.includes("/api/catalog")) return new Response(JSON.stringify({ count: rows.length, generated_at: "t", flavors: [] }));
+      if (u.includes("flavors?")) return new Response(JSON.stringify(rows));
+      return Promise.reject(new Error("offline"));
+    }));
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} });
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
