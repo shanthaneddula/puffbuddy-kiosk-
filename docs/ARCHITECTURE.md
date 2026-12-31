@@ -50,6 +50,13 @@ Planned addition when its milestone lands: `qrcode.react` (QR handoff).
   finishes after a pause). `lib/voice-match.ts` turns heard text into a
   search; add new brand sound-alikes to `SOUNDS` there.
 
+### Local ads (D-019)
+- `config/local-ads.ts` ad list, date rules and the sample guard;
+  `components/kiosk/LocalAds.tsx` idle ad, tile and offer window.
+- `next.config.ts` sets `NEXT_PUBLIC_SAMPLE_ADS` on Vercel previews and
+  local dev only. Media lives in `public/ads/`: 16:9 JPG, and MP4 (H.264,
+  no sound, 10-15 s, about 5 MB or less).
+
 ## 4. Orientation and viewport
 
 Landscape only; portrait CSS hides kiosk, shows rotate-device screen.

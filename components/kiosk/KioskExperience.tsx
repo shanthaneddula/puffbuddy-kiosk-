@@ -6,11 +6,13 @@ import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
+import { LOCAL_ADS, SHOW_SAMPLES, activeAds, type LocalAd } from "@/config/local-ads";
 import { catalog, type FlavorFamily, type Sku } from "@/data/catalog";
 import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 import { Pill } from "@/components/kiosk/Pill";
 import { ProductImage } from "@/components/kiosk/ProductImage";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
+import { AdOffer, AdTile, IdleAd } from "@/components/kiosk/LocalAds";
 import { AdminReview } from "@/components/kiosk/AdminReview";
 import { AdminSignIn } from "@/components/kiosk/AdminSignIn";
 import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
@@ -193,6 +195,16 @@ export function KioskExperience(){
   const td=(v:string)=>translateValue(lang,v);
   const family=(f:string)=>td(f==="Clear"?"Clear flavor":familyLabel(f));
   const flavorLine=(name:string)=>lang==="es"?flavorEs(name):null;
+  /* Local business ads (D-019). Read after mount and again on every
+     return to the welcome screen, so dates apply without a reload. */
+  const [ads,setAds]=useState<LocalAd[]>([]);
+  const [adOpen,setAdOpen]=useState<LocalAd|null>(null);
+  useEffect(()=>{
+    if(screen!=="attract")return;
+    const load=()=>setAds(prev=>{const next=activeAds(LOCAL_ADS,new Date(),SHOW_SAMPLES);
+      return prev.length===next.length&&prev.every((a,i)=>a.id===next[i].id)?prev:next;});
+    load(); const timer=setInterval(load,60_000); return ()=>clearInterval(timer);
+  },[screen]);
   const [voiceNote,setVoiceNote]=useState<{heard:string;shown:string}|null>(null);
   useEffect(()=>{document.documentElement.lang=lang;},[lang]);
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
@@ -272,7 +284,7 @@ export function KioskExperience(){
     setPage(0);setShowCompare(false);
     setShowCounter(false);setCodeOpen(false);setIdleWarn(null);
     setSearchDocked(false);searchFlipRef.current=null;
-    setLang("en");setVoiceNote(null);cancelVoice();recheckVoice();},[cancelVoice,recheckVoice]);
+    setLang("en");setVoiceNote(null);setAdOpen(null);cancelVoice();recheckVoice();},[cancelVoice,recheckVoice]);
   /* Leaving admin for any other screen ends the session at once, so the
      lock always asks for email + code. 5 idle minutes in admin resets. */
   const endAdminSession=useCallback(()=>{
@@ -317,13 +329,14 @@ export function KioskExperience(){
   /* Escape closes the topmost overlay (keyboard/accessibility;
      kiosk touch flow unchanged). */
   useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;
-      if(codeOpen)setCodeOpen(false);
+      if(adOpen)setAdOpen(null);
+      else if(codeOpen)setCodeOpen(false);
       else if(showCounter)setShowCounter(false);
       else if(showCompare)setShowCompare(false);
       else if(detail)setDetail(null);};
     window.addEventListener("keydown",onKey);
     return ()=>window.removeEventListener("keydown",onKey);},
-    [codeOpen,showCounter,showCompare,detail]);
+    [adOpen,codeOpen,showCounter,showCompare,detail]);
   /* Persist selection+code once a code exists; clear when emptied. */
   useEffect(()=>{
     try{
@@ -372,9 +385,13 @@ export function KioskExperience(){
   /* A-Z within mood/brand/series (search score first when querying):
      flavor finding beats brand-diversifying the first screen. */
   const orderedHits=hits;
-  const pageCount=Math.max(1,Math.ceil(orderedHits.length/capacity));
+  /* The ad always holds the bottom-right cell, so flavors never move
+     under it. Three rows already leave a spare cell there. */
+  const cells=columnsForRows(exploreSettings.rows)*exploreSettings.rows;
+  const perPage=ads.length>0?Math.min(capacity,cells-1):capacity;
+  const pageCount=Math.max(1,Math.ceil(orderedHits.length/perPage));
   const safePage=Math.min(page,pageCount-1);
-  const visibleHits=orderedHits.slice(safePage*capacity,(safePage+1)*capacity);
+  const visibleHits=orderedHits.slice(safePage*perPage,(safePage+1)*perPage);
   useEffect(()=>{setPage(0);},[query,filters,mode]);
   /* Visible search glide (FLIP): animate the same search pill from
      its measured previous rect to its new rect. Previous keyframe
@@ -413,6 +430,7 @@ export function KioskExperience(){
     ? [...new Set(groups.filter(g=>g.brand===filters.brand).map(g=>g.series))].sort()
         .map(sn=>({name:sn,count:searchGroups(groups,searchText,{...filters,series:sn}).length}))
     : [],[groups,filters,searchText]);
+  const pageAd=ads.length>0?ads[safePage%ads.length]:null;
   const dockVisible=compare.length>0||counterCount>0;
   const detailGroup=detail
     ? groups.find(g=>g.variants.some(v=>v.id===detail.id)) : undefined;
@@ -676,24 +694,26 @@ export function KioskExperience(){
           <Pill variant="icon" className="ex-adminbtn" aria-label="Admin settings" title="Admin settings"
             onClick={()=>openAdmin("attract")}><LockKeyhole size={17}/></Pill></div>
         </header>
-        {screen==="attract"&&<section className="m1-attract m1-screen-enter m1-attract-tap"
+        {screen==="attract"&&<section
+          className={`m1-attract m1-screen-enter m1-attract-tap${ads.length>0?" with-ad":""}`}
           role="button" tabIndex={0} aria-label={t("Tap anywhere to explore {name}, 21 and older",{name:brandConfig.name})}
           onClick={()=>setScreen("age")}
           onKeyDown={e=>{if(e.key==="Enter"||e.key===" ")setScreen("age");}}>
-          <p className="m1-store-name">{brandConfig.name}</p>
+          {ads.length>0&&<IdleAd ads={ads} lang={lang}/>}
           <h1>{td(brandConfig.tagline)}</h1>
           <AttractCarousel settings={attractSettings}/>
-          <Pill variant="outline" size="lg" className="ex-ghost-cta" onClick={()=>setScreen("age")}>{t("21+ · Tap to Explore")} <ArrowRight size={19}/></Pill>
-          <p className="m1-fine">{t("For adults 21 and older only. Please have valid ID ready.")}</p>
+          <div className="m1-startrow">
+            <Pill variant="dark" size="lg" active className="m1-start" onClick={()=>setScreen("age")}>{t("Tap to start")} <ArrowRight size={19}/></Pill>
+            <button type="button" className="have-code"
+              onClick={e=>{e.stopPropagation();setCodeOpen(true);setCodeEntry("");setCodeError(null);}}>
+              {t("Have a pickup code?")}</button>
+          </div>
           {warning()}
-          <button type="button" className="have-code"
-            onClick={e=>{e.stopPropagation();setCodeOpen(true);setCodeEntry("");setCodeError(null);}}>
-            {t("Have a pickup code?")}</button>
         </section>}
         {screen==="age"&&<section className="m1-attract"><div className="m1-agecard">
-          <p className="m1-eyebrow">{t("Before we begin")}</p><div className="m1-age">21<span>+</span></div>
+          <div className="m1-age" aria-hidden="true">21<span>+</span></div>
           <h2>{t("Are you 21")} <span>{t("or older?")}</span></h2>
-          <p>{t("By continuing you confirm you meet the legal age to view age-restricted products here.")}</p>
+          <p>{t("Please have your ID ready.")}</p>
           {warning()}
           <Pill variant="outline" size="lg" className="m1-age-yes ex-ghost-cta" onClick={()=>setScreen("explore")}>{t("Yes, I’m 21 or older")} <ArrowRight size={19}/></Pill>
           <Pill variant="outline" size="md" className="m1-age-no" onClick={reset}>{t("No, take me back")}</Pill>
@@ -883,9 +903,10 @@ export function KioskExperience(){
                 style={{gridTemplateColumns:`repeat(${columnsForRows(exploreSettings.rows)},1fr)`,
                         gridTemplateRows:`repeat(${exploreSettings.rows},1fr)`}}>
                 {visibleHits.map(renderTile)}
-                {Array.from({length:Math.max(0,capacity-visibleHits.length)},
+                {Array.from({length:Math.max(0,perPage-visibleHits.length)},
                   (_,k)=><div key={`filler-${k}`} className="ex-tile ex-tile-filler"
                     aria-hidden="true"/>)}
+                {pageAd&&<AdTile ad={pageAd} lang={lang} onOpen={()=>setAdOpen(pageAd)}/>}
               </div>
             : dbState==="loading"
               ? <div className="m1-empty ex-empty"><h2>{t("Loading flavors…")}</h2></div>
@@ -901,7 +922,7 @@ export function KioskExperience(){
           {hits.length>0&&<div className="ex-pager">
             <Pill variant="outline" size="sm" disabled={safePage===0} className="ex-pagerbtn" aria-label={t("Previous page")} title={t("Previous page")}
               onClick={()=>setPage(safePage-1)}><ArrowLeft size={18}/></Pill>
-            <span role="status">{t("Showing {a}–{b} of {n}",{a:safePage*capacity+1,b:safePage*capacity+visibleHits.length,n:hits.length})}</span>
+            <span role="status">{t("Showing {a}–{b} of {n}",{a:safePage*perPage+1,b:safePage*perPage+visibleHits.length,n:hits.length})}</span>
             <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label={t("Next page")} title={t("Next page")}
               onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
           </div>}
@@ -982,6 +1003,7 @@ export function KioskExperience(){
         </div>
       </div></div>}
 
+      {adOpen&&screen==="explore"&&<AdOffer ad={adOpen} lang={lang} onClose={()=>setAdOpen(null)}/>}
       {showCompare&&<div className="m1-overlay" onClick={()=>setShowCompare(false)}>
         <div className="sheet" role="dialog" aria-modal="true" aria-label={t("Compare flavors")} onClick={e=>e.stopPropagation()}>
           <div className="sheet-head"><h2>{t("Compare")}</h2>

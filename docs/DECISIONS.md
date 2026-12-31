@@ -89,5 +89,18 @@
   blocked the mic hides until the next session and typing still works.
   Groq Whisper is the fallback if Safari speech stops working.
 
+- **D-019 Local business ads (owner, 2026-12-30):** ads are for local
+  businesses only, never vape products; free for a limited time at first.
+  A rotating picture or muted video sits on top of the welcome screen, and
+  one picture tile labeled "Local favorite" holds the bottom-right cell of
+  each results page. Tapping it opens the offer and QR in place. Every ad
+  has start and end dates and drops out by itself. Made-up sample ads show
+  on previews only, never in production. Planned next: admin Ads page
+  (upload, dates) and view/scan counts.
+- **D-020 Welcome and age pages have one job each (owner, 2026-12-30):**
+  welcome = local ad, products, "Tap to start"; age page = the 21+
+  question and ID reminder. Both keep the nicotine warning. With no active
+  ad the welcome screen uses the larger headline and carousel.
+
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

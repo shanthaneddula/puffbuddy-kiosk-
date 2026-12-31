@@ -953,3 +953,55 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ex-flavor-es.detail{font-size:16px;margin:2px 0 6px;white-space:normal;}
 .m1-warning-es{display:block;margin-top:2px;font-weight:600;}
+
+/* Local business ads + simpler welcome (2026-12-30, D-019/D-020) */
+.m1-startrow{display:flex;align-items:center;justify-content:center;gap:14px;flex:0 0 auto;}
+.m1-start{min-width:230px;justify-content:center;}
+.m1-attract.with-ad{justify-content:space-between;gap:8px;padding-top:6px;}
+.m1-attract.with-ad h1{font-size:30px;letter-spacing:-.025em;margin-top:8px;}
+.m1-attract.with-ad .m1-carousel{flex:0 0 auto;height:min(23vh,176px);margin:0 0 14px;}
+.m1-attract.with-ad .m1-car-stage{height:min(17vh,128px);}
+.m1-attract.with-ad .m1-car-item img,.m1-attract.with-ad .m1-car-fallback{height:min(15.5vh,116px);}
+.m1-attract.with-ad .m1-car-ground{height:8px;}
+.ad-idle{position:relative;flex:1 1 0;min-height:0;width:100%;border-radius:var(--radius-card);overflow:hidden;background:#14171c;color:#fff;text-align:left;}
+.ad-idle-in{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);height:100%;animation:adin .8s ease both;}
+@keyframes adin{from{opacity:0}}
+.ad-media{position:relative;min-height:0;overflow:hidden;background:#14171c;}
+.ad-media img,.ad-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.ad-media video{opacity:0;transition:opacity .4s ease;}
+.ad-media video.on{opacity:1;}
+.ad-idle-text{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;padding:18px 24px 26px;min-width:0;}
+.ad-idle-text h2{margin:0;font-size:clamp(24px,2.9vw,34px);line-height:1.08;letter-spacing:-.025em;font-weight:700;text-wrap:balance;}
+.ad-idle-text p{margin:0;font-size:16px;color:#d3d7de;}
+.ad-label{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:inherit;}
+.ad-label b{padding:2px 8px;border-radius:999px;background:#ffd84d;color:#1d1a08;font-size:11.5px;font-weight:700;}
+.ad-scan{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:14px;font-weight:600;color:#d3d7de;}
+.ad-scan img{width:min(13vh,92px);height:min(13vh,92px);border-radius:10px;flex:0 0 auto;}
+.ad-dots{position:absolute;right:22px;bottom:14px;display:flex;gap:6px;}
+.ad-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);}
+.ad-dots i.on{background:#fff;}
+.ex-tile.ad-tile{display:flex;flex-direction:column;padding:0;overflow:hidden;border:0;font:inherit;color:#fff;background:#14171c;text-align:left;cursor:pointer;}
+.ad-tile img{flex:1 1 0;min-height:0;width:100%;object-fit:cover;display:block;}
+.ad-tile-text{flex:0 0 auto;display:flex;flex-direction:column;gap:3px;padding:11px 14px 13px;}
+.ad-tile-text .ad-label{font-size:12px;}
+.ad-tile-text strong{font-size:16px;line-height:1.15;letter-spacing:-.01em;}
+.ad-tile-text>span:not(.ad-label){font-size:12.5px;color:#d3d7de;}
+.ad-tile-text em{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-style:normal;font-size:13.5px;font-weight:700;}
+.ad-tile:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+.ad-offer{position:relative;width:min(92vw,820px);max-height:92vh;background:#fff;border-radius:var(--radius-card);overflow:hidden;display:flex;flex-direction:column;}
+.ad-offer .ad-media{flex:0 1 auto;height:min(44vh,360px);}
+.ad-offer .detail-close-corner{position:absolute;top:16px;right:16px;z-index:3;background:#fff;}
+.ad-offer-body{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:24px 30px 28px;}
+.ad-offer-body h2{margin:6px 0 2px;font-size:32px;line-height:1.08;letter-spacing:-.03em;}
+.ad-offer-body p{margin:4px 0 0;font-size:15.5px;color:var(--muted);}
+.ad-offer-body .ad-biz{font-size:18px;font-weight:650;color:var(--ink);}
+.ad-offer-body .ad-until{font-size:13.5px;}
+.ad-qr{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13.5px;font-weight:650;}
+.ad-qr img{width:150px;height:150px;}
+@media (max-height:700px){
+  .m1-attract.with-ad .m1-carousel{height:138px;}
+  .m1-attract.with-ad .m1-car-stage{height:98px;}
+  .m1-attract.with-ad .m1-car-item img,.m1-attract.with-ad .m1-car-fallback{height:88px;}
+  .m1-attract.with-ad h1{font-size:25px;}
+}
+@media (prefers-reduced-motion:reduce){.ad-idle-in{animation:none;}.ad-media video{transition:none;}}
