@@ -35,7 +35,7 @@ const ES = {
   "Showing matches for “{to}” — you typed “{from}”.": "Mostrando resultados de “{to}” — escribiste “{from}”.",
   // Filters
   "Filters": "Filtros", "Filters, {n} active": "Filtros, {n} activos",
-  "Refine results": "Filtrar resultados",
+  "Close filters": "Cerrar filtros", "Remove filter {name}": "Quitar filtro {name}",
   "Flavor": "Sabor", "Strength": "Nicotina", "Brand": "Marca", "Mood": "Gusto",
   "Active filters": "Filtros activos", "Clear all": "Borrar todo",
   "Show {n} flavor": "Ver {n} sabor", "Show {n} flavors": "Ver {n} sabores",

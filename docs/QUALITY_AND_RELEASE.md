@@ -41,6 +41,8 @@ on-screen keyboard does not hide the code field.
 - [ ] A native Spanish speaker has reviewed the Spanish screens.
 
 ## Local ads gate (physical iPad 7)
+- [ ] Filters: open from home, pick two, tap outside; both show above the
+      results. Search, then clear the search; the filters stay.
 - [ ] The idle video starts by itself, stays silent and loops through ads
   for 30 minutes without stutter (also in Low Power Mode: picture shows).
 - [ ] QR codes scan from a customer's phone at arm's length.

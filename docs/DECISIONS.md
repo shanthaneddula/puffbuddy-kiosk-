@@ -118,6 +118,14 @@
   Any saved ad can also be copied. Template offers are examples and must be
   replaced before saving. Pictures are original art; logos come from the
   business. No personal names, emails or phone numbers go in this file.
+- **D-023 Filter window, search and Settings (owner, 2026-12-31):** filters
+  open in a window on the right; X, a tap outside or Escape closes it and
+  keeps the choices. Going back undoes only what was tapped: clearing the
+  search keeps every filter, "Clear filters" keeps the search, "Clear all"
+  clears both. Home returns when nothing is left. Filters in use stay visible
+  above the results. Spanish flavor chips find the same products as English.
+  Settings are grouped: Browsing, Kiosk, Prices, then Welcome animation. The
+  45-second idle choice now works (it was ignored); unset still means 90.
 
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

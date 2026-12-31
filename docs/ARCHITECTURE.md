@@ -36,7 +36,7 @@ Planned addition when its milestone lands: `qrcode.react` (QR handoff).
   scope). Image load failure falls back to a labelled illustration.
 - `components/kiosk/`: kiosk components, incl.
   `AttractCarousel.tsx` (cover-flow slots, wrap item fades in at the
-  far edge) and `AttractAdmin.tsx` (lock-tap settings panel with
+  far edge) and `AttractAdmin.tsx` (settings in four groups, D-023, with
   live preview). `app/globals.css`: viewport lock, safe-area,
   orientation presentation.
 

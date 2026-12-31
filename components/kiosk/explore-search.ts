@@ -57,6 +57,9 @@ export const MOODS: { id: MoodId; label: string; sub: string; examples: string }
   { id: "devices", label: "Devices/Accessories", sub: "Batteries and devices", examples: "Replacement batteries" },
 ];
 
+/** Quick flavor words in the filter window. */
+export const FAMILY_CHIPS = ["Berry", "Mango", "Mint", "Watermelon", "Blue Razz", "Peach", "Strawberry", "Ice"];
+
 export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit Hookalit", "TYN"];
 
 export interface ExploreFilters {
