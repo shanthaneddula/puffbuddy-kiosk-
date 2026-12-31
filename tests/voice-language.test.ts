@@ -3,7 +3,7 @@ import review from "@/data/review-catalog.json";
 import { EMPTY_FILTERS, groupFlavors, searchGroups, type ExploreSku } from "@/components/kiosk/explore-search";
 import { flavorEs, plain, spanishQuery } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang } from "@/lib/i18n";
-import { resolveSpoken } from "@/lib/voice-match";
+import { cleanSpoken, resolveSpoken } from "@/lib/voice-match";
 
 type Row = { id: number; brand: string; series: string; name: string; short: string | null; strengths: string[] };
 const sku = (r: Pick<Row, "brand" | "series" | "name"> & { id: string | number; short?: string | null; pct?: number }): ExploreSku => ({
@@ -103,5 +103,58 @@ describe("Spanish text", () => {
     expect(translateValue("es", "Geek Bar")).toBe("Geek Bar");
     expect(translate("en", "{n} selected", { n: 2 })).toBe("2 selected");
     expect(translate("es", "{n} selected", { n: 2 })).toBe("2 seleccionados");
+  });
+});
+
+describe("nicotine strength by voice", () => {
+  const cases = [
+    ["en", "nicotine free"], ["en", "nicotine-free"], ["en", "nic free"], ["en", "no nicotine"],
+    ["es", "libre de nicotina"], ["es", "sin nicotina"], ["en", "Nicotine-free."],
+  ] as [Lang, string][];
+
+  it.each(cases)("%s: %s shows only 0% products", (lang, said) => {
+    expect(cleanSpoken(said, lang)).toBe("0%");
+    const { hits } = show(lang, said);
+    expect(hits.map((g) => g.key)).toEqual(show("en", "no nicotine").hits.map((g) => g.key));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.flatMap((g) => g.variants).every((v) => v.nicotine_pct === 0)).toBe(true);
+  });
+
+  it("returns no 5% product for nicotine free", () => {
+    const freeze = sku({ id: "freeze", brand: "Foger", series: "Bit 35K", name: "Watermelon Freeze", pct: 5 });
+    const groups = groupFlavors([...skus, freeze]);
+    const found = resolveSpoken(["nicotine free"], groups, EMPTY_FILTERS, "en")!;
+    expect(found.query).toBe("0%");
+    const variants = searchGroups(groups, found.query, EMPTY_FILTERS).flatMap((h) => h.matchedVariants);
+    expect(variants.length).toBeGreaterThan(0);
+    expect(variants.some((v) => v.nicotine_pct === 5)).toBe(false);
+    expect(variants.every((v) => v.nicotine_pct === 0)).toBe(true);
+  });
+
+  it.each(cases)("%s: %s keeps the filter when falling back", (lang, said) => {
+    for (const extra of ["bluie", "blue razzz", "zzzzzzz"]) {
+      const text = said + " " + extra;
+      expect(cleanSpoken(text, lang)).toBe("0% " + extra);
+      const { query, hits } = show(lang, text);
+      const groups = groupsFor(lang);
+      const variants = searchGroups(groups, lang === "es" ? spanishQuery(query) : query, EMPTY_FILTERS)
+        .flatMap((h) => h.matchedVariants);
+      expect(variants.every((v) => v.nicotine_pct === 0)).toBe(true);
+      expect(hits.every((g) => g.variants.some((v) => v.nicotine_pct === 0))).toBe(true);
+    }
+    expect(resolveSpoken([said + " zzzzzzz"], groupsFor(lang), EMPTY_FILTERS, lang)?.query).toBe("0% zzzzzzz");
+  });
+
+  it("finds low nicotine for baja nicotina without matching Baja flavors", () => {
+    const groups = groupFlavors([
+      ...skus,
+      sku({ id: "low", brand: "Geek Bar", series: "Pulse", name: "Blue Razz Ice Low", pct: 2 }),
+      sku({ id: "baja", brand: "Foger", series: "Bit 35K", name: "Baja Mango", pct: 5 }),
+    ]);
+    const found = resolveSpoken(["baja nicotina"], groups, EMPTY_FILTERS, "es")!;
+    const hits = searchGroups(groups, spanishQuery(found.query), EMPTY_FILTERS);
+    expect(hits.map((h) => h.group.flavorName)).toEqual(["Blue Razz Ice Low"]);
+    expect(spanishQuery("baja nicotina")).toBe("2%");
+    expect(spanishQuery("baja")).toBe("baja");
   });
 });

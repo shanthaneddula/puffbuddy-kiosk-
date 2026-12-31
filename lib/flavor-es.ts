@@ -81,7 +81,7 @@ const SAME: Record<string, string> = {
 /** Spanish search text -> plain words that match flavorEs() and brands. */
 export function spanishQuery(raw: string): string {
   let q = ` ${plain(raw)} `
-    .replace(/ (sin|cero|zero) nicotina /g, " 0% ").replace(/ por ciento /g, "% ")
+    .replace(/ (sin|cero|zero) nicotina /g, " 0% ").replace(/ baja nicotina /g, " 2% ").replace(/ por ciento /g, "% ")
     .replace(/ (\w*) helado de /g, " $1 heladocrema ").replace(/^ helado de /, " heladocrema ")
     .replace(/ (\d+) ?% /g, " $1% ");
   const spoken: Record<string, string> = { cinco: "5", dos: "2", cero: "0" };

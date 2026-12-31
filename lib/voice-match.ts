@@ -17,7 +17,7 @@ const SOUNDS: [RegExp, string][] = [
   [/\b(nicks|nix|nico|nick|nic) ?(o ?)?(dine|dyne|dean|din)\b/g, "nixodine"],
   [/\b(five|cinco) percent\b/g, "5%"], [/\b(two|to) percent\b/g, "2%"],
   [/\bzero percent\b/g, "0%"], [/\b(\d+) percent\b/g, "$1%"],
-  [/\b(no|zero|without) nicotine\b/g, "0%"], [/\bnicotine\b/g, " "],
+  [/\b(?:(?:no|zero|without) nicotine|(?:nicotine|nic) ?free|(?:libre de|sin|cero) nicotina)\b/g, "0%"], [/\bnicotine\b/g, " "],
 ];
 const FILLER = new Set(("show me find search for i want a an the do you have please looking some any got can get " +
   "vape vapes flavor flavors flavour something with uh um").split(" "));
@@ -74,7 +74,9 @@ export function resolveSpoken<T extends ExploreSku>(
     return { ...hit, query: names.get(same ? plain(asSaid) : cleaned[i]) ?? (same ? asSaid : cleaned[i]),
       heard: i > 0 || !(same || plain(asSaid).includes(cleaned[i])) ? said[0] : null };
   }
-  // Nothing matched: swap the closest-sounding stretch for a real name
+  // Nothing matched: swap the closest-sounding stretch for a real name.
+  // Keep a nicotine-free request nicotine-free in every fallback.
+  const noNicotine = cleaned[0].split(" ").includes("0%");
   let best = { score: 0, query: "" };
   for (const text of cleaned) {
     const w = text.split(" ");
@@ -90,9 +92,10 @@ export function resolveSpoken<T extends ExploreSku>(
     }
   }
   if (best.score >= .68) {
-    const query = lang === "es" ? spanishQuery(best.query) : best.query;
+    const similar = noNicotine ? "0% " + best.query : best.query;
+    const query = lang === "es" ? spanishQuery(similar) : similar;
     const hit = find(query);
-    if (hit) return { ...hit, query: proper(best.query), heard: said[0] };
+    if (hit) return { ...hit, query: noNicotine ? "0% " + proper(best.query) : proper(best.query), heard: said[0] };
   }
-  return { query: said[0], heard: null, clearFilters: false };
+  return { query: noNicotine ? cleaned[0] : said[0], heard: null, clearFilters: false };
 }
