@@ -65,7 +65,8 @@ export function resolveSpoken<T extends ExploreSku>(
     searchGroups(groups, q, filters).length ? { clearFilters: false }
       : searchGroups(groups, q, EMPTY_FILTERS).length ? { clearFilters: true } : null;
   for (let i = 0; i < cleaned.length; i++) {
-    const hit = find(cleaned[i]);
+    // An empty search would match the whole catalog
+    const hit = cleaned[i] ? find(cleaned[i]) : null;
     if (!hit) continue;
     // Keep the customer's own words when they already work as typed text
     const asSaid = said[i].replace(/[.,!?¿¡]+/g, "").trim();

@@ -55,6 +55,7 @@ const ES = {
   "Clear filters": "Borrar filtros",
   "Previous page": "Página anterior", "Next page": "Página siguiente",
   "Showing {a}–{b} of {n}": "{a}–{b} de {n}",
+  "Price: ask staff": "Precio: pregunta",
   "Price & stock: ask staff": "Precio/stock: pregunta",
   // Tiles + selection
   "Add": "Agregar", "Selected": "Seleccionado", "selected": "seleccionado",

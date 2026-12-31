@@ -82,6 +82,13 @@ describe("voice choices", () => {
     expect(show("en", "pepperoni pizza")).toMatchObject({ query: "pepperoni pizza", heard: null, hits: [] });
     expect(show("es", "hamburguesa")).toMatchObject({ hits: [] });
   });
+  it("does not show the whole catalog when only filler was heard", () => {
+    expect(show("en", "nicotine").hits).toEqual([]);
+    expect(show("en", "constructor").hits).toEqual([]); expect(show("es", "constructor").query).toBe("constructor");
+  });
+  it("matches accented catalog names", () => {
+    expect(show("en", "chocolate creme").hits.map((g) => g.flavorName)).toContain("Chocolate Crème");
+  });
   it("ignores silence", () => expect(resolveSpoken(["  "], en, EMPTY_FILTERS, "en")).toBeNull());
 });
 

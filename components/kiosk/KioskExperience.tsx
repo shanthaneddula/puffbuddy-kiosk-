@@ -452,7 +452,7 @@ export function KioskExperience(){
   };
   const switchLang=(next:Lang)=>{
     if(next===lang)return;
-    cancelVoice();setNotice(null);setVoiceNote(null);setLang(next);
+    cancelVoice();recheckVoice();setNotice(null);setVoiceNote(null);setLang(next);
     /* A search typed in one language rarely works in the other. */
     if(query.trim()){
       const chip=FAMILY_CHIPS.find(f=>translateValue(lang,f).toLowerCase()===query.trim().toLowerCase());
@@ -651,9 +651,9 @@ export function KioskExperience(){
             ? <span className="ex-stock">{t("Price & stock: ask staff")}</span>
             : <>
                 {exploreSettings.showPrice&&price===null&&
-                  <span className="ex-stock">Price: ask staff</span>}
+                  <span className="ex-stock">{t("Price: ask staff")}</span>}
                 {exploreSettings.showStock&&
-                  <span className="ex-stock">{stockOf(p)}</span>}
+                  <span className="ex-stock">{td(stockOf(p))}</span>}
               </>}
         </div>}
       {(g.sweetness>=0||g.cooling>=0)&&<MiniBars lang={lang} sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}

@@ -238,7 +238,8 @@ export function withinOneEdit(a: string, b: string): boolean {
 }
 
 const words = (s: string): string[] =>
-  s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .split(/[^a-z0-9]+/).filter(Boolean);
 
 /* Score one term against a group; -1 = no match.
    exact flavor > starts-with > whole word > brand/series > tag/note. */

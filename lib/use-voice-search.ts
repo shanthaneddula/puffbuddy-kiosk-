@@ -89,7 +89,8 @@ export function useVoiceSearch({ lang, onHeard, onError }: {
     rec.onend = () => finish();
     setInterim(""); setListening(true);
     audioSession("play-and-record");
-    try { rec.start(); } catch { finish("service-not-allowed"); }
+    // A throw here is usually the previous session still closing: try again later
+    try { rec.start(); } catch { finish(); }
   }, [lang]);
 
   return { available, listening, interim, toggle, cancel, recheck };

@@ -86,7 +86,7 @@ export function spanishQuery(raw: string): string {
     .replace(/ (\d+) ?% /g, " $1% ");
   const spoken: Record<string, string> = { cinco: "5", dos: "2", cero: "0" };
   q = q.replace(/ (cinco|dos|cero)% /g, (_, n: string) => ` ${spoken[n]}% `);
-  const kept = q.trim().split(" ").map((t) => t === "heladocrema" ? "helado" : t in SAME ? SAME[t] : t)
+  const kept = q.trim().split(" ").map((t) => t === "heladocrema" ? "helado" : Object.hasOwn(SAME, t) ? SAME[t] : t)
     .filter(Boolean).join(" ");
   // "los" and friends are only filler when something else was said
   return kept || plain(raw);
