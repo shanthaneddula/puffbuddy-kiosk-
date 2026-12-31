@@ -91,3 +91,16 @@ it("a 45 second setting returns to the welcome screen after 45 seconds", async (
   await explore(); await flush(44_000); expect(document.querySelector(".ex-wrap")).toBeTruthy();
   await flush(2_000); expect(document.querySelector(".ex-wrap")).toBeNull();
 });
+
+it("a sideways swipe changes page; a short or upward one does not", async () => {
+  const rows = Array.from({ length: 14 }, (_, i) => row(i + 1, `Mango ${String.fromCharCode(65 + i)}`, "Foger", 5));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("/api/catalog") ? { count: 14, generated_at: "t", flavors: [] } : String(url).includes("flavors?") ? rows : []))));
+  await explore(); type("mango"); await flush();
+  const first = tiles();
+  const swipe = (dx: number, dy = 0) => { const grid = document.querySelector(".ex-grid")!;
+    fireEvent.touchStart(grid, { touches: [{ clientX: 500, clientY: 400 }] });
+    fireEvent.touchEnd(grid, { changedTouches: [{ clientX: 500 + dx, clientY: 400 + dy }] }); };
+  swipe(-40); swipe(-100, -200); swipe(200); expect(tiles()).toEqual(first);
+  swipe(-200); expect(tiles()).not.toEqual(first);
+  swipe(200); expect(tiles()).toEqual(first);
+});

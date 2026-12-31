@@ -195,6 +195,8 @@ export function KioskExperience(){
     if(r&&r.width>0)searchFlipRef.current=r;
   },[]);
   const [query,setQuery]=useState("");
+  /** Where a one-finger swipe across the results began. */
+  const swipeRef=useRef<{x:number;y:number}|null>(null);
   const closeFiltersRef=useRef<()=>void>(()=>{});
   /* Customer language (D-017): resets to English with the session. */
   const [lang,setLang]=useState<Lang>("en");
@@ -850,15 +852,6 @@ export function KioskExperience(){
               aria-pressed={listening}
               onClick={()=>{searchRef.current?.blur();setNotice(null);toggleVoice();}}>
               <Mic size={18}/></button>}
-            <button type="button"
-              className={filtersOpen?"ex-iconbtn ex-filterbtn open":"ex-iconbtn ex-filterbtn"} aria-controls="kiosk-filters"
-              aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
-              aria-expanded={filtersOpen} title={t("Filters")}
-              onClick={()=>{searchRef.current?.blur();cancelVoice();if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
-              <SlidersHorizontal size={18}/>
-              {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
-            </button>
-            {filterPanel}
         </div>
 
         {searchDocked&&mode==="idle"&&<div className="ex-search-spacer" aria-hidden="true"/>}
@@ -909,9 +902,9 @@ export function KioskExperience(){
                 </button>;})}
             </div>
             <div className="ex-idlefoot">
-              <button type="button" className="have-code"
+              {!dockVisible&&<button type="button" className="have-code"
                 onClick={()=>{setCodeOpen(true);setCodeEntry("");setCodeError(null);}}>
-                {t("Have a pickup code?")}</button>
+                {t("Have a pickup code?")}</button>}
             </div>
           </section>
         </>}
@@ -941,6 +934,10 @@ export function KioskExperience(){
               {t("Showing matches for “{to}” — you typed “{from}”.",correction)}</p>}
           {visibleHits.length>0
             ? <div className="ex-grid" onPointerDown={blurOnEmptyTap}
+                onTouchStart={e=>{const x=e.touches[0];swipeRef.current=e.touches.length===1?{x:x.clientX,y:x.clientY}:null;}}
+                onTouchEnd={e=>{const from=swipeRef.current;swipeRef.current=null;const to=e.changedTouches[0];if(!from||!to)return;
+                  const dx=to.clientX-from.x;if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(to.clientY-from.y))return;
+                  const next=safePage+(dx<0?1:-1);if(next>=0&&next<pageCount)setPage(next);}}
                 style={{gridTemplateColumns:`repeat(${columnsForRows(exploreSettings.rows)},1fr)`,
                         gridTemplateRows:`repeat(${exploreSettings.rows},1fr)`}}>
                 {visibleHits.map(renderTile)}
@@ -965,12 +962,24 @@ export function KioskExperience(){
           {hits.length>0&&<div className="ex-pager">
             <Pill variant="outline" size="sm" disabled={safePage===0} className="ex-pagerbtn" aria-label={t("Previous page")} title={t("Previous page")}
               onClick={()=>setPage(safePage-1)}><ArrowLeft size={18}/></Pill>
-            <span role="status">{t("Showing {a}–{b} of {n}",{a:safePage*perPage+1,b:safePage*perPage+visibleHits.length,n:hits.length})}</span>
+            <span role="status">{t("{a}–{b} of {n}",{a:safePage*perPage+1,b:safePage*perPage+visibleHits.length,n:hits.length})}</span>
             <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label={t("Next page")} title={t("Next page")}
               onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
           </div>}
         </section>}
 
+        {/* Thumb corner: filters and page arrows stay in the same
+            bottom-right place on every browse screen (one hand, D-023). */}
+        <div className="ex-thumb">
+          {filterPanel}
+          <button type="button" className={filtersOpen?"ex-filterbtn open":"ex-filterbtn"} aria-controls="kiosk-filters"
+            aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
+            aria-expanded={filtersOpen}
+            onClick={()=>{searchRef.current?.blur();cancelVoice();if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
+            <SlidersHorizontal size={19}/>{t("Filters")}
+            {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
+          </button>
+        </div>
         <footer className={dockVisible?"m1-dock show ex-tray":"m1-dock ex-tray"}
           aria-hidden={!dockVisible}>
           {counterCount>0&&<span className="ex-traycount" role="status">

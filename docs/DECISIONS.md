@@ -119,7 +119,9 @@
   replaced before saving. Pictures are original art; logos come from the
   business. No personal names, emails or phone numbers go in this file.
 - **D-023 Filter window, search and Settings (owner, 2026-12-31):** filters
-  open in a small, slightly see-through panel by the filter button; the
+  open in a small, slightly see-through panel; the Filters
+  button and page arrows share the bottom-right corner on every browse
+  screen, near the right thumb, and a sideways swipe changes page. The
   kiosk stays visible around it and is never darkened. One group at a time,
   always two rows, so every button fits. The filter icon, a tap outside or
   Escape closes it and keeps the choices. Options show no counts and never move; one with no

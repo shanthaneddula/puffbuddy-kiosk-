@@ -53,7 +53,7 @@ const ES = {
   "Check the spelling, or clear the search and filters to browse everything.": "Revisa la ortografía, o borra la búsqueda y los filtros para ver todo.",
   "Clear filters": "Borrar filtros",
   "Previous page": "Página anterior", "Next page": "Página siguiente",
-  "Showing {a}–{b} of {n}": "{a}–{b} de {n}",
+  "{a}–{b} of {n}": "{a}–{b} de {n}",
   "Price: ask staff": "Precio: pregunta",
   "Price & stock: ask staff": "Precio/stock: pregunta",
   // Tiles + selection
