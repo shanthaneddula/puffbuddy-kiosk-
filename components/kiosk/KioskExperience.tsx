@@ -465,6 +465,10 @@ export function KioskExperience(){
   },[searchDocked,mode,screen]);
   const counts=useMemo(
     ()=>filtersOpen?filterCounts(groups,searchText,filters):null,[filtersOpen,groups,searchText,filters]);
+  /* Every option the catalog has keeps its place in the filter window;
+     one with no match right now is greyed out, so nothing jumps. */
+  const allCounts=useMemo(()=>filterCounts(groups,"",EMPTY_FILTERS),[groups]);
+  const allFamilies=useMemo(()=>FAMILY_CHIPS.filter(f=>searchGroups(groups,f,EMPTY_FILTERS).length>0),[groups]);
   const activeCount=activeFilterCount(filters);
   const filterBadgeCount=activeCount-(filters.series?1:0);
   const correction=useMemo(
@@ -564,7 +568,7 @@ export function KioskExperience(){
     if(mode==="idle"){captureSearchFlip();setMode("results");}
   };
   closeFiltersRef.current=()=>closeFilters();
-  useEffect(()=>{if(filtersOpen)filterCloseRef.current?.focus();},[filtersOpen]);
+  useEffect(()=>{if(filtersOpen)filterCloseRef.current?.focus({preventScroll:true});},[filtersOpen]);
   const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setScreen("admin");};
   const setQty=(p:Sku,qty:number)=>{
     setCounter(prev=>{const next={...prev};
@@ -639,13 +643,12 @@ export function KioskExperience(){
 
   const familyChips=()=><div className="ex-familychips ex-drawerchips"
     role="group" aria-label={t("Flavor")}>
-    {FAMILY_CHIPS.map(f=>{const n=familyCounts[f]??0;
+    {allFamilies.map(f=>{const n=familyCounts[f]??0;
       const label=td(f);const on=query.trim().toLowerCase()===label.toLowerCase();
-      if(n===0&&!on)return null;
       return <button key={f} type="button"
-        className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
+        className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on} disabled={n===0&&!on}
         onClick={()=>{setVoiceNote(null);setQuery(on?"":label);}}>
-        {label} <span>{n}</span></button>;})}
+        {label}</button>;})}
   </div>;
   /* Filters in use, always visible above the results. The search word
      stays in the search box, so it is not repeated here. */
@@ -1030,21 +1033,21 @@ export function KioskExperience(){
             <h3>{t("Flavor")}</h3>
             {familyChips()}
             <h3>{t("Strength")}</h3>
-            <div className="fx-row">{STRENGTH_FILTERS.filter(s=>counts.strength[s]>0||filters.strength===s).map(s=>
-              <Pill key={s} variant="outline" size="sm" className="ex-strengthfilter" active={filters.strength===s}
+            <div className="fx-row">{STRENGTH_FILTERS.filter(s=>allCounts.strength[s]>0).map(s=>
+              <Pill key={s} variant="outline" size="sm" className="ex-strengthfilter" active={filters.strength===s} disabled={!counts.strength[s]&&filters.strength!==s}
                 onClick={()=>setFilters(f=>({...f,strength:f.strength===s?null:s}))}>
-                <span className="ex-sf-main">{s} <span className="ex-pillcount">{counts.strength[s]}</span></span>
+                <span className="ex-sf-main">{s}</span>
                 <span className="ex-sf-sub">{td(STRENGTH_SUBLABELS[s])}</span></Pill>)}</div>
             <h3>{t("Brand")}</h3>
-            <div className="fx-row">{Object.keys(counts.brand).filter(b=>counts.brand[b]>0||filters.brand===b).map(b=>
-              <Pill key={b} variant="outline" size="sm" active={filters.brand===b}
+            <div className="fx-row">{Object.keys(allCounts.brand).filter(b=>allCounts.brand[b]>0).map(b=>
+              <Pill key={b} variant="outline" size="sm" active={filters.brand===b} disabled={!counts.brand[b]&&filters.brand!==b}
                 onClick={()=>setFilters(f=>({...f,brand:f.brand===b?null:b,series:null}))}>
-                {b} <span className="ex-pillcount">{counts.brand[b]}</span></Pill>)}</div>
+                {b}</Pill>)}</div>
             <h3>{t("Mood")}</h3>
-            <div className="fx-row">{MOODS.filter(m=>counts.mood[m.id]>0||filters.mood===m.id).map(m=>
-              <Pill key={m.id} variant="outline" size="sm" active={filters.mood===m.id}
+            <div className="fx-row">{MOODS.filter(m=>allCounts.mood[m.id]>0).map(m=>
+              <Pill key={m.id} variant="outline" size="sm" active={filters.mood===m.id} disabled={!counts.mood[m.id]&&filters.mood!==m.id}
                 onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
-                {td(m.label)} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
+                {td(m.label)}</Pill>)}</div>
           </div>
           <footer className="fx-foot">
             <Pill variant="outline" size="lg" disabled={activeCount===0&&!query.trim()}

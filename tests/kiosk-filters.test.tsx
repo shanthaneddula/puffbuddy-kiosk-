@@ -44,6 +44,13 @@ describe("filter window", () => {
     press("Filters"); pick(/^Foger/); fireEvent.keyDown(window, { key: "Escape" }); await flush();
     expect(dialog()).toBeNull(); expect(tiles()).toEqual(["Cool Mint", "Mango Peach"]); expect(chips()).toEqual(["Foger"]);
   });
+  it("shows no counts and keeps every option in place when one is picked", async () => {
+    await explore(); press("Filters");
+    const names = () => [...document.querySelectorAll(".fx-body button")].map((b) => b.textContent);
+    const before = names(); expect(before).toContain("Foger"); expect(before).toContain("Geek Bar");
+    pick(/^0%/); expect(names()).toEqual(before);
+    expect(within(dialog()!).getByRole<HTMLButtonElement>("button", { name: "Geek Bar" }).disabled).toBe(true);
+  });
   it("clearing the search keeps the strength filter", async () => {
     await explore(); type("mint"); press("Filters"); pick(/^5%/); press("Show 1 flavor"); await flush();
     expect(tiles()).toEqual(["Miami Mint"]); expect(screen.getByRole("button", { name: "Filters, 1 active" })).toBeTruthy();

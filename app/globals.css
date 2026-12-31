@@ -267,8 +267,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-brandinitial{font-size:24px;font-weight:750;}
 .ex-biglabel{margin-top:auto;font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.12;}
 .ex-bigsub{font-size:13.5px;color:var(--muted);}
-.ex-pillcount{font-size:12px;color:#aeaeb2;font-weight:650;}
-.pill-active .ex-pillcount{color:rgba(255,255,255,.75);}
 .ex-results{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px;}
 .ex-grid{flex:1;min-height:0;display:grid;gap:16px;}
 .ex-compare{position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:#424245;cursor:pointer;}
@@ -1073,9 +1071,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 
 /* Filter window + visible filters (2026-12-31, D-023) */
 .fx-scrim{position:absolute;inset:0;z-index:70;display:flex;justify-content:flex-end;background:rgba(15,17,22,.38);animation:fxfade .18s ease both;}
-.fx{display:flex;flex-direction:column;width:min(600px,92%);height:100%;background:#fff;border-radius:28px 0 0 28px;overflow:hidden;animation:fxin .26s cubic-bezier(.2,.8,.2,1) both;}
+.fx{display:flex;flex-direction:column;width:min(600px,92%);height:100%;background:#fff;border-radius:28px 0 0 28px;overflow:hidden;}
 @keyframes fxfade{from{opacity:0}}
-@keyframes fxin{from{transform:translateX(60px);opacity:0}}
 .fx-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 4px 26px;flex:0 0 auto;}
 .fx-head h2{margin:0;font-size:26px;letter-spacing:-.02em;}
 .fx-close{display:grid;place-items:center;width:50px;height:50px;border:0;border-radius:50%;background:#f1f2f5;color:var(--ink);cursor:pointer;}
@@ -1085,8 +1082,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .fx-row,.fx .ex-familychips{display:flex;flex-wrap:wrap;gap:8px;padding:0;overflow:visible;}
 .fx .pill,.fx .ex-familychip{box-shadow:none;}
 .fx .pill-active:not(.fx-show),.fx .ex-familychip.on{box-shadow:inset 0 0 0 1px var(--ink);}
-.pill-outline.pill-active .ex-pillcount,.pill-outline.pill-active .ex-sf-sub{color:#4b5563;}
-.fx .ex-pillcount,.fx .ex-familychip span{color:#6b7280;}
+.pill-outline.pill-active .ex-sf-sub{color:#4b5563;}
+.fx .pill,.fx .ex-familychip{transition:none;transform:none;}
+.fx-row .pill:disabled,.fx .ex-familychip:disabled{opacity:.4;cursor:default;}
 .fx-foot{flex:0 0 auto;display:flex;gap:12px;padding:12px 26px 16px;border-top:1px solid #ececf0;}
 .fx-foot .fx-show{flex:1;justify-content:center;font-size:18px;}
 .ex-results .ex-activechips{padding:0;margin:0;}
@@ -1094,7 +1092,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .ex-clearall{min-height:44px;padding:0 10px;border:0;background:none;font:inherit;font-size:14px;font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap;}
 .ex-activechips+.ex-serieschips{padding-left:18px;border-left:1px solid #dcdee4;}
 @media (max-height:700px){.fx-head{padding-top:8px;}.fx-body h3{margin:8px 0 5px;}.fx-foot{padding:9px 26px 11px;}}
-@media (prefers-reduced-motion:reduce){.fx,.fx-scrim{animation:none;}}
+@media (prefers-reduced-motion:reduce){.fx-scrim{animation:none;}}
 
 /* Admin · Settings, grouped (2026-12-31, D-023) */
 .st-hint{margin:0 0 12px;font-size:14px;color:var(--muted);}

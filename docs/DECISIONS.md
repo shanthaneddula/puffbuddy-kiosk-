@@ -120,7 +120,8 @@
   business. No personal names, emails or phone numbers go in this file.
 - **D-023 Filter window, search and Settings (owner, 2026-12-31):** filters
   open in a window on the right; X, a tap outside or Escape closes it and
-  keeps the choices. Going back undoes only what was tapped: clearing the
+  keeps the choices. Options show no counts and never move; one with no
+  match is greyed out. Going back undoes only what was tapped: clearing the
   search keeps every filter, "Clear filters" keeps the search, "Clear all"
   clears both. Home returns when nothing is left. Filters in use stay visible
   above the results. Spanish flavor chips find the same products as English.
