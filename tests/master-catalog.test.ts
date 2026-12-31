@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Sku } from "@/data/catalog";
+import { variantLabel } from "@/lib/catalog-snapshot";
+import { matchesMood, matchesStrength, MOODS, STRENGTH_FILTERS } from "@/components/kiosk/explore-search";
 import {
   buildOpsSkus,
   catalogSource,
@@ -255,5 +258,52 @@ describe("images required", () => {
     const shown = hideOpsProductsWithoutImage(kept, []);
     expect(shown.hidden).toBe(0);
     expect(shown.skus).toHaveLength(1);
+  });
+});
+
+describe("battery products", () => {
+  const battery = (over: Partial<OpsRow> = {}) => ops({
+    product_id: "battery", brand: "Foger", series: "Switch Pro Battery", flavor: "Switch Pro Battery",
+    format: "battery", strength_type: null, strength_percent: null, retail_price_cents: 1499, ...over,
+  });
+  const archived = flavor({
+    id: 127, name: "Switch Pro Battery", status: "archived", short_description: "Charging device only. No pod included.",
+    sweetness: null, cooling: null,
+    variants: [variant(218, "battery", "none", null), variant(219, "complete_kit")],
+  }, "Foger", "Switch Pro");
+
+  it("maps a battery to Devices/Accessories and uses the matching kiosk battery photo", () => {
+    const built = buildOpsSkus([battery()], [archived]);
+    expect(built.stats.matched_by_name).toBe(1);
+    expect(built.skus[0]).toMatchObject({
+      id: "db-127-218", format: "battery", flavor_family: "Devices/Accessories",
+      series: "Switch Pro Battery", nicotine_pct: -1, price: 14.99, cooling_type: "none",
+      secondary_note: "Charging device only. No pod included.",
+    });
+    expect(built.skus[0].media_assets?.[0].public_url).toBe("https://img/127");
+    expect(built.flavors[0].variants[0]).toEqual({ format: "battery", strength_kind: null, nicotine_percent: null });
+    expect(hideOpsProductsWithoutImage(built.skus, built.flavors).skus).toHaveLength(1);
+  });
+
+  it("uses the Ops photo for an unmatched battery and hides a battery with no image", () => {
+    const built = buildOpsSkus([
+      battery({ photo_url: "https://ops.example/battery.png" }),
+      battery({ product_id: "no-image", flavor: "Other Battery" }),
+    ], []);
+    expect(built.skus[0]).toMatchObject({ id: "ops-battery", format: "battery", flavor_family: "Devices/Accessories" });
+    const shown = hideOpsProductsWithoutImage(built.skus, built.flavors);
+    expect(shown.skus.map((s) => s.ops_product_id)).toEqual(["battery"]);
+    expect(shown.hidden).toBe(1);
+  });
+
+  it("shows batteries only in the devices category, not in flavor or strength filters", () => {
+    const built = buildOpsSkus([battery(), ops({ product_id: "mint", flavor: "Mint" })], [archived]);
+    const [b, mint] = built.skus as unknown as Sku[];
+    expect(matchesMood(b, "devices")).toBe(true);
+    for (const mood of MOODS.filter((m) => m.id !== "devices")) expect(matchesMood(b, mood.id)).toBe(false);
+    for (const strength of STRENGTH_FILTERS) expect(matchesStrength(b, strength)).toBe(false);
+    expect(matchesMood(mint, "fruity")).toBe(false);
+    expect(matchesMood(mint, "devices")).toBe(false);
+    expect(variantLabel({ format: "battery", strength_kind: null, nicotine_percent: null })).toBe("Battery · no nicotine strength");
   });
 });

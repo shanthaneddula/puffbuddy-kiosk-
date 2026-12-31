@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowLeft, ArrowRight, CakeSlice, Check, Citrus,
+import { ArrowLeft, ArrowRight, BatteryMedium, CakeSlice, Check, Citrus,
   Leaf, LockKeyhole, Mic, Minus, Plus, RotateCw, Scale, Search, ShoppingBag,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
@@ -58,11 +58,11 @@ const loadPickup = (): SavedPickup | null => {
 };
 const MOOD_ICON: Record<MoodId, typeof Snowflake> = {
   "extra-icy": Snowflake, "fruity": Citrus, "sweet-dessert": CakeSlice,
-  "mint-menthol": Leaf, "hookah": Wind,
+  "mint-menthol": Leaf, "hookah": Wind, "devices": BatteryMedium,
 };
 const MOOD_TINT: Record<MoodId,string> = {
   "extra-icy":"#e3f2fd","fruity":"#ffeef5","sweet-dessert":"#fdf0e4",
-  "mint-menthol":"#e2f5ee","hookah":"#efeafd",
+  "mint-menthol":"#e2f5ee","hookah":"#efeafd","devices":"#eeeeee",
 };
 
 function Meter({label,value,lang}:{label:Msg;value:number;lang:Lang}){
@@ -151,21 +151,25 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
 });
 
 const variantLabel = (v: Sku): string =>
-  v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod"
+  v.format === "battery" ? "Battery"
+  : v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod"
   : strengthLabel(v);
 /** Prominent strength pill text: value + what it means. */
 const strengthPill = (v: Sku): string =>
-  v.formula === "nixodine" ? "Nixodine · no nicotine"
+  v.format === "battery" ? "Battery"
+  : v.formula === "nixodine" ? "Nixodine · no nicotine"
   : v.nicotine_pct < 0 ? "Ask staff"
   : v.nicotine_pct === 0 ? "0% nicotine"
   : `${v.nicotine_pct}% nicotine`;
 const formatLabel = (v: Sku): string =>
-  v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
+  v.format === "battery" ? "Battery"
+  : v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
   : v.format === "hookah_head" ? "Hookah" : "Disposable";
 
 /** Card top badge: unpublished strength never repeats the price-row
     "Ask staff" — show puffs/format, else "Check strength". */
 const cardBadge = (v: Sku): string => {
+  if(v.format==="battery") return "Battery · Devices/Accessories";
   const puffs=v.max_puffs?`${Math.round(v.max_puffs/1000)}k`:"";
   if(v.formula!=="nixodine"&&v.nicotine_pct<0)
     return [v.format!=="one_piece"?formatLabel(v):"",puffs].filter(Boolean).join(" · ")
@@ -1017,8 +1021,10 @@ export function KioskExperience(){
                   aria-label={t("selected")}>✓</span>}{variantLabel(v)}</button>)}
             </div>}
           <div className="detail-specs">
+            {detail.format!=="battery"&&<>
             <span><b>{td(strengthPill(detail))}</b><small>{t("Strength")}</small></span>
             <span><b>{detail.max_puffs?detail.max_puffs.toLocaleString():t("Ask staff")}</b><small>{t("Puffs")}</small></span>
+            </>}
             <span><b>{td(formatLabel(detail))}</b><small>{t("Format")}</small></span>
             <span><b>{detail.series}</b><small>{t("Series")}</small></span>
             {exploreSettings.showPrice&&<span><b>{priceOf(detail)!==null?`$${priceOf(detail)!.toFixed(2)}`:t("Ask staff")}</b><small>{t("Price")}</small></span>}

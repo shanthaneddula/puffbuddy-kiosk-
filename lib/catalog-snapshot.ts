@@ -49,6 +49,7 @@ export async function fetchPublishedCatalog(): Promise<CatalogFlavor[]> {
 }
 
 export function variantLabel(v: CatalogVariant): string {
+  if (v.format === "battery") return "Battery · no nicotine strength";
   const format =
     v.format === "complete_kit"
       ? "Kit"
