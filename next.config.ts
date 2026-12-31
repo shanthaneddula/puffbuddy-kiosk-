@@ -9,7 +9,10 @@ if (process.env.VERCEL) console.log(`Sample ads: ${sampleAds ? "on" : "off"} (${
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_SAMPLE_ADS: sampleAds ? "1" : "" },
+  env: {
+    NEXT_PUBLIC_SAMPLE_ADS: sampleAds ? "1" : "",
+    NEXT_PUBLIC_COUNT_ADS: process.env.VERCEL_ENV === "production" ? "1" : "",
+  },
 };
 
 export default nextConfig;

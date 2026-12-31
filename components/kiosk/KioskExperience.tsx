@@ -12,7 +12,9 @@ import { SUPABASE_URL, supabaseHeaders } from "@/config/supabase";
 import { Pill } from "@/components/kiosk/Pill";
 import { ProductImage } from "@/components/kiosk/ProductImage";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
+import { AdsAdmin } from "@/components/kiosk/AdsAdmin";
 import { AdOffer, AdTile, IdleAd } from "@/components/kiosk/LocalAds";
+import { countAd, fetchAds } from "@/lib/local-ads-data";
 import { AdminReview } from "@/components/kiosk/AdminReview";
 import { AdminSignIn } from "@/components/kiosk/AdminSignIn";
 import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
@@ -176,7 +178,7 @@ const FAMILY_CHIPS=["Berry","Mango","Mint","Watermelon","Blue Razz","Peach","Str
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
   const [adminReturn,setAdminReturn]=useState<"attract"|"explore">("attract");
-  const [adminTab,setAdminTab]=useState<"settings"|"review">("review");
+  const [adminTab,setAdminTab]=useState<"settings"|"review"|"ads">("review");
   const [mode,setMode]=useState<"idle"|"results">("idle");
   const [cardTab,setCardTab]=useState<"mood"|"brand">("mood");
   /* Search FLIP glide: docked = search pill physically in header
@@ -199,11 +201,19 @@ export function KioskExperience(){
      return to the welcome screen, so dates apply without a reload. */
   const [ads,setAds]=useState<LocalAd[]>([]);
   const [adOpen,setAdOpen]=useState<LocalAd|null>(null);
+  const savedAds=useRef<LocalAd[]>([]);
   useEffect(()=>{
     if(screen!=="attract")return;
-    const load=()=>setAds(prev=>{const next=activeAds(LOCAL_ADS,new Date(),SHOW_SAMPLES);
-      return prev.length===next.length&&prev.every((a,i)=>a.id===next[i].id)?prev:next;});
-    load(); const timer=setInterval(load,60_000); return ()=>clearInterval(timer);
+    let live=true;
+    /* Real ads replace the samples as soon as one is running. */
+    const show=()=>{if(!live)return;
+      const now=new Date();const real=activeAds(savedAds.current,now,false);
+      const next=real.length?real:activeAds(LOCAL_ADS,now,SHOW_SAMPLES);
+      setAds(prev=>JSON.stringify(prev)===JSON.stringify(next)?prev:next);};
+    const load=async()=>{const got=await fetchAds();if(got)savedAds.current=got;show();};
+    show(); void load();
+    const minute=setInterval(show,60_000);const refresh=setInterval(()=>void load(),10*60_000);
+    return ()=>{live=false;clearInterval(minute);clearInterval(refresh);};
   },[screen]);
   const [voiceNote,setVoiceNote]=useState<{heard:string;shown:string}|null>(null);
   useEffect(()=>{document.documentElement.lang=lang;},[lang]);
@@ -431,6 +441,8 @@ export function KioskExperience(){
         .map(sn=>({name:sn,count:searchGroups(groups,searchText,{...filters,series:sn}).length}))
     : [],[groups,filters,searchText]);
   const pageAd=ads.length>0?ads[safePage%ads.length]:null;
+  const tileAd=screen==="explore"&&mode==="results"&&orderedHits.length>0?pageAd:null;
+  useEffect(()=>{if(tileAd)countAd(tileAd,"tile");},[tileAd,safePage]);
   const dockVisible=compare.length>0||counterCount>0;
   const detailGroup=detail
     ? groups.find(g=>g.variants.some(v=>v.id===detail.id)) : undefined;
@@ -726,11 +738,16 @@ export function KioskExperience(){
         <div className="rv-tabs" role="group" aria-label="Admin section">
           <button type="button" className={adminTab==="review"?"on":""} aria-pressed={adminTab==="review"}
             onClick={()=>setAdminTab("review")}>Review queue</button>
+          <button type="button" className={adminTab==="ads"?"on":""} aria-pressed={adminTab==="ads"}
+            onClick={()=>setAdminTab("ads")}>Local ads</button>
           <button type="button" className={adminTab==="settings"?"on":""} aria-pressed={adminTab==="settings"}
             onClick={()=>setAdminTab("settings")}>Settings</button>
         </div>
         {adminTab==="review"
           ? <AdminReview saveReview={adminSession.saveReview} closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
+              onClose={()=>setScreen(adminReturn)}/>
+          : adminTab==="ads"
+          ? <AdsAdmin api={adminSession.ads} closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
               onClose={()=>setScreen(adminReturn)}/>
           : <AttractAdmin settings={attractSettings} onChange={updateAttractSettings}
               explore={exploreSettings} onExploreChange={updateExploreSettings}
@@ -906,7 +923,7 @@ export function KioskExperience(){
                 {Array.from({length:Math.max(0,perPage-visibleHits.length)},
                   (_,k)=><div key={`filler-${k}`} className="ex-tile ex-tile-filler"
                     aria-hidden="true"/>)}
-                {pageAd&&<AdTile ad={pageAd} lang={lang} onOpen={()=>setAdOpen(pageAd)}/>}
+                {pageAd&&<AdTile ad={pageAd} lang={lang} onOpen={()=>{countAd(pageAd,"opened");setAdOpen(pageAd);}}/>}
               </div>
             : dbState==="loading"
               ? <div className="m1-empty ex-empty"><h2>{t("Loading flavors…")}</h2></div>

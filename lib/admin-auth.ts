@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminAds, type AdsApi } from "@/lib/local-ads-admin";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/config/supabase";
 
 /* Admin email-code sign-in (D-016). The database is the real gate:
    is_kiosk_admin() decides every write. This module only gets a session. */
 
-export type AdminClient = Pick<SupabaseClient, "auth" | "rpc" | "from">;
+export type AdminClient = Pick<SupabaseClient, "auth" | "rpc" | "from" | "storage">;
 export interface AdminReviewRow {
   flavor_id: number;
   action: "approve" | "send_for_correction";
@@ -16,6 +17,7 @@ export interface AdminReviewRow {
 export interface AdminSession {
   /** False when the database did not take the row. */
   saveReview: (row: AdminReviewRow) => Promise<boolean>;
+  ads: AdsApi;
   signOut: () => Promise<void>;
 }
 export type SendResult =
@@ -77,6 +79,7 @@ export async function verifyAdminCode(rawEmail: string, token: string, load = lo
       ok: true,
       session: {
         signOut,
+        ads: adminAds(client),
         saveReview: async (row) => {
           try {
             const { error: insertError } = await client.from("admin_reviews").insert(row);

@@ -51,11 +51,15 @@ Planned addition when its milestone lands: `qrcode.react` (QR handoff).
   search; add new brand sound-alikes to `SOUNDS` there.
 
 ### Local ads (D-019)
-- `config/local-ads.ts` ad list, date rules and the sample guard;
-  `components/kiosk/LocalAds.tsx` idle ad, tile and offer window.
+- `config/local-ads.ts` ad shape, layouts, date rules, samples;
+  `components/kiosk/LocalAds.tsx` welcome ad, tile and offer window.
+- `lib/local-ads-data.ts` reads running ads and adds up views;
+  `lib/local-ads-admin.ts` + `components/kiosk/AdsAdmin.tsx` admin page;
+  `app/kiosk/go/[id]` counted QR link. Real ads replace the samples. If the
+  table is missing or offline, the kiosk keeps its last list or shows none.
 - `next.config.ts` sets `NEXT_PUBLIC_SAMPLE_ADS` on Vercel previews and
-  local dev only. Media lives in `public/ads/`: 16:9 JPG, and MP4 (H.264,
-  no sound, 10-15 s, about 5 MB or less).
+  local dev only. Sample media lives in `public/ads/`. Uploads go to
+  Supabase Storage: pictures shrink to 1600 px, video up to 20 s and 15 MB.
 
 ## 4. Orientation and viewport
 

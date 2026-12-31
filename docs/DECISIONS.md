@@ -95,12 +95,22 @@
   one picture tile labeled "Local favorite" holds the bottom-right cell of
   each results page. Tapping it opens the offer and QR in place. Every ad
   has start and end dates and drops out by itself. Made-up sample ads show
-  on previews only, never in production. Planned next: admin Ads page
-  (upload, dates) and view/scan counts.
+  on previews only, never in production. Managed in admin,
+  see D-021.
 - **D-020 Welcome and age pages have one job each (owner, 2026-12-30):**
   welcome = local ad, products, "Tap to start"; age page = the 21+
   question and ID reminder. Both keep the nicotine warning. With no active
   ad the welcome screen uses the larger headline and carousel.
+
+- **D-021 Admin Local ads page (owner, 2026-12-30):** ads live in Supabase
+  (`local_ads`, `local_ad_daily`, `local-ads` bucket); only allowlisted
+  admins write. Each ad picks one of three layouts (side panel, full
+  picture, framed), the side for its words and one of seven dark colors.
+  Live QR codes open `/kiosk/go/<id>`, which counts the scan and forwards
+  to the business. Counts hold no customer data, run on the live kiosk
+  only, and are a guide, not a billing record: the counting function is
+  callable with the public key. New dependency: `qrcode-generator` (MIT,
+  no dependencies), because codes are made from each ad's link.
 
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.
