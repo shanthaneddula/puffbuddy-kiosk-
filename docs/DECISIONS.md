@@ -118,6 +118,24 @@
   Any saved ad can also be copied. Template offers are examples and must be
   replaced before saving. Pictures are original art; logos come from the
   business. No personal names, emails or phone numbers go in this file.
+- **D-023 Filter window, search and Settings (owner, 2026-12-31):** filters
+  open in a small, slightly see-through panel; the Filters
+  button and page arrows share the bottom-right corner on every browse
+  screen, near the right thumb, and a sideways swipe changes page. The
+  kiosk stays visible around it and is never darkened. One group at a time,
+  always two rows, so every button fits. The filter icon, a tap outside or
+  Escape closes it and keeps the choices. Options show no counts and never move; one with no
+  match is greyed out. Going back undoes only what was tapped: clearing the
+  search keeps every filter, "Clear filters" keeps the search, "Clear all"
+  clears both. Home returns when nothing is left. Filters in use stay visible
+  above the results. Spanish flavor chips find the same products as English.
+  Settings are grouped: Browsing, Kiosk, Prices, then Welcome animation. The
+  45-second idle choice now works (it was ignored); unset still means 90.
+- **D-024 Say things once (owner, 2026-12-31):** no "All {brand}" chip; tap a
+  chosen series again to leave it. "Clear all" needs two filters. With a brand
+  picked, tiles show the series only. A strength missing from the catalog reads
+  "Nicotine: ask staff". Tiles are checked from 680px high (Safari, two tabs)
+  in both languages; the photo shrinks before the Add button is ever cut.
 
 ## D-009 Product details schema (2026-12-13)
 Adopt Google AI Mode session schema (see PRODUCT_SPEC). Meters 0-3 + sourness, superseding 1-5. Price/stock fields exist with admin show/hide toggles, default hidden (future display). Apple website remains UI benchmark. TYN chapter pending Reddy confirmation.

@@ -23,12 +23,14 @@ import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
 import type { AdminSession } from "@/lib/admin-auth";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
-import { flavorEs, spanishQuery } from "@/lib/flavor-es";
+import { flavorEs } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang, type Msg } from "@/lib/i18n";
 import { useAdminIdle } from "@/lib/use-admin-idle";
 import { useVoiceSearch, type VoiceError } from "@/lib/use-voice-search";
+import { FilterPanel } from "@/components/kiosk/FilterPanel";
+import { spanishGroups, spanishSearch } from "@/lib/spanish-groups";
 import { resolveSpoken, voiceMessage } from "@/lib/voice-match";
-import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
+import { FAMILY_CHIPS, BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
   activeFilterCount, capacityForRows, columnsForRows,
   familyLabel, filterCounts, groupFlavors, iceLabel, matchesMood, searchCorrection,
   searchGroups, strengthLabel, type ExploreFilters, type FlavorGroup, type MoodId,
@@ -153,6 +155,7 @@ const toSkus = (rows: DbPublished[]): Sku[] => rows.flatMap((r) => {
 const variantLabel = (v: Sku): string =>
   v.format === "battery" ? "Battery"
   : v.format === "pod_kit" ? "Kit" : v.format === "pod_refill" ? "Pod"
+  : v.formula !== "nixodine" && v.nicotine_pct < 0 ? "Ask staff"
   : strengthLabel(v);
 /** Prominent strength pill text: value + what it means. */
 const strengthPill = (v: Sku): string =>
@@ -166,19 +169,14 @@ const formatLabel = (v: Sku): string =>
   : v.format === "pod_kit" ? "Pod kit" : v.format === "pod_refill" ? "Replacement pod"
   : v.format === "hookah_head" ? "Hookah" : "Disposable";
 
-/** Card top badge: unpublished strength never repeats the price-row
-    "Ask staff" — show puffs/format, else "Check strength". */
+/** Card top badge. A strength the catalog does not have is said out loud
+    ("Nicotine: ask staff"), never left out (owner, 2026-12-31). */
 const cardBadge = (v: Sku): string => {
   if(v.format==="battery") return "Battery · Devices/Accessories";
-  const puffs=v.max_puffs?`${Math.round(v.max_puffs/1000)}k`:"";
-  if(v.formula!=="nixodine"&&v.nicotine_pct<0)
-    return [v.format!=="one_piece"?formatLabel(v):"",puffs].filter(Boolean).join(" · ")
-      || "Check strength";
-  const strength=v.formula==="nixodine"?"Nixodine":v.nicotine_pct===0?"0%":strengthPill(v);
-  return [strength,v.format!=="one_piece"?formatLabel(v):"",puffs]
-    .filter(Boolean).join(" · ");
+  const strength=v.formula==="nixodine"?"Nixodine":v.nicotine_pct<0?"Nicotine: ask staff":strengthPill(v);
+  const format=v.format==="pod_kit"?"Kit":v.format==="pod_refill"?"Pod":v.format==="one_piece"?"":formatLabel(v);
+  return [strength,format,v.max_puffs?`${Math.round(v.max_puffs/1000)}k`:""].filter(Boolean).join(" · ");
 };
-const FAMILY_CHIPS=["Berry","Mango","Mint","Watermelon","Blue Razz","Peach","Strawberry","Ice"];
 export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
   const [adminReturn,setAdminReturn]=useState<"attract"|"explore">("attract");
@@ -195,6 +193,9 @@ export function KioskExperience(){
     if(r&&r.width>0)searchFlipRef.current=r;
   },[]);
   const [query,setQuery]=useState("");
+  /** Where a one-finger swipe across the results began. */
+  const swipeRef=useRef<{x:number;y:number}|null>(null);
+  const closeFiltersRef=useRef<()=>void>(()=>{});
   /* Customer language (D-017): resets to English with the session. */
   const [lang,setLang]=useState<Lang>("en");
   const t=useCallback((m:Msg,vars?:Record<string,string|number>)=>translate(lang,m,vars),[lang]);
@@ -223,6 +224,7 @@ export function KioskExperience(){
   useEffect(()=>{document.documentElement.lang=lang;},[lang]);
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
   const [filtersOpen,setFiltersOpen]=useState(false);
+  const [filterTab,setFilterTab]=useState("flavor");
   const [selectedVariant,setSelectedVariant]=useState<Record<string,string>>({});
   const [compare,setCompare]=useState<string[]>([]);
   const [counter,setCounter]=useState<Record<string,number>>({});
@@ -310,8 +312,8 @@ export function KioskExperience(){
   /* State-aware idle (spec 2026-12-20): browse/no-selection resets
      directly at 90s with no modal; selection/compare warns at 60s
      with a 15s "Still browsing?" countdown; Review/pickup gets
-     2.5 minutes. Settings idleSec 0 = off; otherwise spec timings
-     govern (45/90 setting kept for compatibility, browse uses 90s).
+     2.5 minutes. Settings idleSec 0 = off; 45 shortens
+     plain browsing to 45s (it did nothing before D-023).
      Activity = pointer/touch/key/input/scroll only. */
   const counterIds=Object.keys(counter);
   const counterCount=Object.values(counter).reduce((a,b)=>a+b,0);
@@ -320,7 +322,7 @@ export function KioskExperience(){
   const idlePlan=showCounter||codeOpen
     ? {totalMs:150_000,warnMs:15_000}
     : hasSelection ? {totalMs:75_000,warnMs:15_000}
-    : {totalMs:90_000,warnMs:0};
+    : {totalMs:exploreSettings.idleSec===45?45_000:90_000,warnMs:0};
   useEffect(()=>{
     if(screen==="attract"||screen==="admin"||idleOff){setIdleWarn(null);return;}
     let warnTimer:ReturnType<typeof setTimeout>|null=null;
@@ -344,13 +346,14 @@ export function KioskExperience(){
      kiosk touch flow unchanged). */
   useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;
       if(adOpen)setAdOpen(null);
+      else if(filtersOpen)closeFiltersRef.current();
       else if(codeOpen)setCodeOpen(false);
       else if(showCounter)setShowCounter(false);
       else if(showCompare)setShowCompare(false);
       else if(detail)setDetail(null);};
     window.addEventListener("keydown",onKey);
     return ()=>window.removeEventListener("keydown",onKey);},
-    [adOpen,codeOpen,showCounter,showCompare,detail]);
+    [adOpen,filtersOpen,codeOpen,showCounter,showCompare,detail]);
   /* Persist selection+code once a code exists; clear when emptied. */
   useEffect(()=>{
     try{
@@ -408,9 +411,8 @@ export function KioskExperience(){
   const baseGroups=useMemo(()=>groupFlavors(dbCatalog??[]),[dbCatalog]);
   /* Spanish search: each flavor also answers to its Spanish line, and
      the typed/spoken text is reduced to the same plain words. */
-  const groups=useMemo(()=>lang==="es"?baseGroups.map(g=>{const es=flavorEs(g.flavorName);
-    return es?{...g,searchPhrases:[es]}:g;}):baseGroups,[baseGroups,lang]);
-  const searchText=lang==="es"?spanishQuery(query):query;
+  const groups=useMemo(()=>lang==="es"?spanishGroups(baseGroups):baseGroups,[baseGroups,lang]);
+  const searchText=lang==="es"?spanishSearch(query):query;
   const hits=useMemo(()=>searchGroups(groups,searchText,filters),[groups,searchText,filters]);
   /* Counter lookups use the same grouped catalog as tiles. Seed
      fallback SKUs are only consulted in seed mode, never mixed into
@@ -422,8 +424,8 @@ export function KioskExperience(){
      Count = exact scoped grid count after tapping: same
      searchGroups matching with current filters applied. */
   const familyCounts=useMemo(()=>Object.fromEntries(FAMILY_CHIPS.map(f=>
-    [f,searchGroups(groups,lang==="es"?spanishQuery(translateValue("es",f)):f,filters).length])),
-    [groups,filters,lang]);
+    [f,searchGroups(groups,f,filters).length])),
+    [groups,filters]);
   const capacity=capacityForRows(exploreSettings.rows);
   /* A-Z within mood/brand/series (search score first when querying):
      flavor finding beats brand-diversifying the first screen. */
@@ -463,9 +465,12 @@ export function KioskExperience(){
   },[searchDocked,mode,screen]);
   const counts=useMemo(
     ()=>filtersOpen?filterCounts(groups,searchText,filters):null,[filtersOpen,groups,searchText,filters]);
+  /* Every option the catalog has keeps its place in the filter window;
+     one with no match right now is greyed out, so nothing jumps. */
+  const allCounts=useMemo(()=>filterCounts(groups,"",EMPTY_FILTERS),[groups]);
+  const allFamilies=useMemo(()=>FAMILY_CHIPS.filter(f=>searchGroups(groups,f,EMPTY_FILTERS).length>0),[groups]);
   const activeCount=activeFilterCount(filters);
-  const flavorActive=FAMILY_CHIPS.some(f=>query.trim().toLowerCase()===td(f).toLowerCase());
-  const filterBadgeCount=activeCount+(flavorActive?1:0);
+  const filterBadgeCount=activeCount-(filters.series?1:0);
   const correction=useMemo(
     ()=>searchText.trim()&&hits.length>0?searchCorrection(groups,searchText):null,
     [groups,searchText,hits.length]);
@@ -521,8 +526,8 @@ export function KioskExperience(){
     if(query.trim()){
       const chip=FAMILY_CHIPS.find(f=>translateValue(lang,f).toLowerCase()===query.trim().toLowerCase());
       if(chip)setQuery(translateValue(next,chip));
-      else if(searchGroups(next==="es"?groups.map(g=>({...g,searchPhrases:[flavorEs(g.flavorName)??""]})):baseGroups,
-        next==="es"?spanishQuery(query):query,filters).length===0)clearQuery();
+      else if(searchGroups(next==="es"?spanishGroups(baseGroups):baseGroups,
+        next==="es"?spanishSearch(query):query,filters).length===0)clearQuery();
     }
   };
   const langToggle=<div className="ex-lang" role="group" aria-label="Language / Idioma"
@@ -548,26 +553,22 @@ export function KioskExperience(){
     setSearchDocked(false);
     searchRef.current?.blur();
   },[captureSearchFlip]);
-  const exitSearch=useCallback(()=>{
-    if(filters.brand||filters.mood){
-      setQuery("");setFiltersOpen(false);setMode("results");
-      searchRef.current?.blur();
-    } else goHomeDiscovery();
-  },[filters.brand,filters.mood,goHomeDiscovery]);
-  const clearQuery=useCallback(()=>{
-    if(filters.brand||filters.mood){setQuery("");setMode("results");}
-    else goHomeDiscovery();
-  },[filters.brand,filters.mood,goHomeDiscovery]);
-  const removeContextChip=(next:ExploreFilters)=>{
-    /* Removing the last brand/mood context returns Home, even if a
-       query/strength remains — no contextless grid. */
-    if(!next.brand&&!next.mood) goHomeDiscovery();
-    else setFilters(next);
+  /* One rule for every way back (2026-12-31, D-023): undo only what was
+     tapped. Home comes back when nothing is left to show. */
+  const settle=(q:string,next:ExploreFilters)=>{
+    if(!q.trim()&&activeFilterCount(next)===0)goHomeDiscovery();
+    else{setQuery(q);setFilters(next);setMode("results");}
   };
-  const removeFilterChip=(next:ExploreFilters)=>{
-    if(activeFilterCount(next)===0&&!query.trim()) goHomeDiscovery();
-    else setFilters(next);
+  const clearQuery=()=>{setVoiceNote(null);settle("",filters);};
+  const exitSearch=()=>{clearQuery();searchRef.current?.blur();};
+  const clearFilters=()=>settle(query,EMPTY_FILTERS);
+  /* Filter panel: choices apply right away; closing shows the result. */
+  const closeFilters=(showAll=false)=>{
+    setFiltersOpen(false);
+    if(!showAll&&!query.trim()&&activeCount===0){if(mode==="results")goHomeDiscovery();return;}
+    if(mode==="idle"){captureSearchFlip();setMode("results");}
   };
+  closeFiltersRef.current=()=>closeFilters();
   const openAdmin=(from:"attract"|"explore")=>{setAdminReturn(from);setScreen("admin");};
   const setQty=(p:Sku,qty:number)=>{
     setCounter(prev=>{const next={...prev};
@@ -576,11 +577,6 @@ export function KioskExperience(){
   const addToCounter=(p:Sku)=>{
     setQty(p,(counter[p.id]??0)+1);
     setNotice(t("{name} added to your selection.",{name:p.flavor_name}));
-  };
-  const toggleCounter=(p:Sku)=>{
-    if(counter[p.id]){setQty(p,0);
-      setNotice(t("{name} removed from your selection.",{name:p.flavor_name}));}
-    else addToCounter(p);
   };
   /* Stepper / Add control: preview variant is decoupled from the
      committed SKU. If the other variant is selected, label says
@@ -640,34 +636,34 @@ export function KioskExperience(){
     if(e.target===e.currentTarget)searchRef.current?.blur();
   };
 
-  const familyChips=()=><div className="ex-familychips ex-drawerchips"
-    role="group" aria-label={t("Flavor")}>
-    {FAMILY_CHIPS.map(f=>{const n=familyCounts[f]??0;
-      const label=td(f);const on=query.trim().toLowerCase()===label.toLowerCase();
-      if(n===0&&!on)return null;
-      return <button key={f} type="button"
-        className={on?"ex-familychip on":"ex-familychip"} aria-pressed={on}
-        onClick={()=>{setVoiceNote(null);if(on)clearQuery();else{setQuery(label);setMode("results");}}}>
-        {label} <span>{n}</span></button>;})}
-  </div>;
-  const activeChips=(activeCount>0||query.trim())&&
-    <div className="ex-activechips ex-draweractive" aria-label={t("Active filters")}>
-      {filters.mood&&<button type="button" className="ex-activechip"
-        onClick={()=>removeContextChip({...filters,mood:null})}>
-        {td(MOODS.find(m=>m.id===filters.mood)?.label??"")} <X size={14}/></button>}
-      {filters.brand&&<button type="button" className="ex-activechip"
-        onClick={()=>removeContextChip({...filters,brand:null,series:null})}>
-        {filters.brand} <X size={14}/></button>}
-      {filters.series&&<button type="button" className="ex-activechip"
-        onClick={()=>setFilters(f=>({...f,series:null}))}>
-        {filters.series} <X size={14}/></button>}
-      {filters.strength&&<button type="button" className="ex-activechip"
-        onClick={()=>removeFilterChip({...filters,strength:null})}>
-        {filters.strength} {td(STRENGTH_SUBLABELS[filters.strength])} <X size={14}/></button>}
-      {query.trim()&&<button type="button" className="ex-activechip"
-        onClick={clearQuery}>“{query.trim()}” <X size={14}/></button>}
-      <button type="button" className="ex-clearall"
-        onClick={goHomeDiscovery}>{t("Clear all")}</button>
+  /* What each tab of the filter panel offers right now (D-023). */
+  const flavorOn=(f:string)=>query.trim().toLowerCase()===td(f).toLowerCase();
+  const filterGroups=filtersOpen&&counts?([
+    {id:"flavor",label:t("Flavor"),options:allFamilies.map(f=>({key:f,label:td(f),sub:"",on:flavorOn(f),
+      off:!familyCounts[f],pick:()=>{setVoiceNote(null);setQuery(flavorOn(f)?"":td(f));}}))},
+    {id:"strength",label:t("Strength"),options:STRENGTH_FILTERS.filter(x=>allCounts.strength[x]>0).map(x=>({key:x,label:x as string,
+      sub:td(STRENGTH_SUBLABELS[x]),on:filters.strength===x,off:!counts.strength[x],
+      pick:()=>setFilters(f=>({...f,strength:f.strength===x?null:x}))}))},
+    {id:"brand",label:t("Brand"),options:Object.keys(allCounts.brand).filter(b=>allCounts.brand[b]>0).map(b=>({key:b,label:b,sub:"",
+      on:filters.brand===b,off:!counts.brand[b],pick:()=>setFilters(f=>({...f,brand:f.brand===b?null:b,series:null}))}))},
+    {id:"mood",label:t("Mood"),options:MOODS.filter(m=>allCounts.mood[m.id]>0).map(m=>({key:m.id,label:td(m.label),sub:"",
+      on:filters.mood===m.id,off:!counts.mood[m.id],pick:()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}))},
+  ]):[];
+  const filterPanel=filterGroups.length>0&&<FilterPanel t={t} groups={filterGroups} tab={filterTab} onTab={setFilterTab}
+    count={hits.length} canClear={activeCount>0||query.trim()!==""} onShow={()=>closeFilters(true)}
+    onClear={()=>{setVoiceNote(null);setQuery("");setFilters(EMPTY_FILTERS);}}/>;
+  /* Filters in use, always visible above the results. The search word
+     stays in the search box, so it is not repeated here. */
+  const activeChips=activeCount>0&&
+    <div className="ex-activechips" role="group" aria-label={t("Active filters")}>
+      {([["mood",td(MOODS.find(m=>m.id===filters.mood)?.label??""),{mood:null}],
+        ["brand",filters.brand??"",{brand:null,series:null}],
+        ["strength",td(filters.strength?.endsWith("%")?`${filters.strength} nicotine`:filters.strength??""),{strength:null}],
+      ] as const).filter(([k])=>filters[k]).map(([k,label,off])=>
+        <button key={k} type="button" className="ex-activechip"
+          aria-label={t("Remove filter {name}",{name:label})}
+          onClick={()=>settle(query,{...filters,...off})}>{label} <X size={15}/></button>)}
+      {filterBadgeCount>1&&<button type="button" className="ex-clearall" onClick={goHomeDiscovery}>{t("Clear all")}</button>}
     </div>;
   const renderTile=(hit:(typeof visibleHits)[number],i:number)=>{
     const g=hit.group;
@@ -692,7 +688,8 @@ export function KioskExperience(){
       {selected&&<span className="ex-selected-badge" aria-label={t("Selected")}>
         <Check size={16} strokeWidth={3}/></span>}
       {compareBtn}
-      <p className="ex-eyebrow">{g.brand} · {g.series}</p>
+      {/* With a brand picked, the brand is already in the row above. */}
+      <p className="ex-eyebrow">{filters.brand?g.series:`${g.brand} · ${g.series}`}</p>
       <h2>{g.flavorName}</h2>
       {flavorLine(g.flavorName)&&<p className="ex-flavor-es" lang="es">{flavorLine(g.flavorName)}</p>}
       <p className="ex-strengthpill">{td(cardBadge(p))}</p>
@@ -804,6 +801,8 @@ export function KioskExperience(){
             onClick={()=>openAdmin("explore")}><LockKeyhole size={17}/></Pill></div>
         </header>
 
+        {/* Clear, never dark: a tap anywhere outside the small panel closes it. */}
+        {filtersOpen&&<button type="button" className="fx-away" aria-label={t("Close filters")} onClick={()=>closeFilters()}/>}
         {/* One search bar DOM node: glides from hero to header so the
             iPad keyboard/focus survives the move. */}
         <div ref={searchbarRef}
@@ -820,8 +819,8 @@ export function KioskExperience(){
             onChange={e=>{const v=e.target.value;setVoiceNote(null);
               if(mode==="idle"&&!searchDocked)captureSearchFlip();
               setQuery(v);
-              if(v.trim())setMode("results");
-              else if(filters.brand||filters.mood)setMode("results");
+              if(v.trim()){setFiltersOpen(false);setMode("results");}
+              else if(activeCount>0)setMode("results");
               else if(mode==="results")goHomeDiscovery();}}/>
           {mode==="results"&&query.trim()&&<button type="button" className="ex-iconbtn"
               aria-label={t("Clear search, back to browsing")} title={t("Clear search")}
@@ -833,46 +832,9 @@ export function KioskExperience(){
               aria-pressed={listening}
               onClick={()=>{searchRef.current?.blur();setNotice(null);toggleVoice();}}>
               <Mic size={18}/></button>}
-            <button type="button"
-              className={filtersOpen?"ex-iconbtn ex-filterbtn open":"ex-iconbtn ex-filterbtn"}
-              aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
-              aria-expanded={filtersOpen} title={t("Filters")}
-              onClick={()=>setFiltersOpen(!filtersOpen)}>
-              <SlidersHorizontal size={18}/>
-              {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
-            </button>
         </div>
 
         {searchDocked&&mode==="idle"&&<div className="ex-search-spacer" aria-hidden="true"/>}
-        {filtersOpen&&counts&&
-          <div className="ex-popover" role="dialog" aria-label={t("Refine results")}>
-            <p className="m1-pophead">{t("Flavor")}</p>
-            {familyChips()}
-            <p className="m1-pophead">{t("Strength")}</p>
-            <div className="m1-pillrow">{STRENGTH_FILTERS.filter(s=>counts.strength[s]>0||filters.strength===s).map(s=>
-              <Pill key={s} variant="outline" size="sm" className="ex-strengthfilter"
-                disabled={counts.strength[s]===0&&filters.strength!==s} active={filters.strength===s}
-                onClick={()=>setFilters(f=>({...f,strength:f.strength===s?null:s}))}>
-                <span className="ex-sf-main">{s} <span className="ex-pillcount">{counts.strength[s]}</span></span>
-                <span className="ex-sf-sub">{td(STRENGTH_SUBLABELS[s])}</span></Pill>)}</div>
-            <p className="m1-pophead">{t("Brand")}</p>
-            <div className="m1-pillrow">{Object.keys(counts.brand).filter(b=>counts.brand[b]>0||filters.brand===b).map(b=>
-              <Pill key={b} variant="outline" size="sm"
-                disabled={counts.brand[b]===0&&filters.brand!==b} active={filters.brand===b}
-                onClick={()=>setFilters(f=>({...f,brand:f.brand===b?null:b}))}>
-                {b} <span className="ex-pillcount">{counts.brand[b]}</span></Pill>)}</div>
-            <p className="m1-pophead">{t("Mood")}</p>
-            <div className="m1-pillrow">{MOODS.filter(m=>counts.mood[m.id]>0||filters.mood===m.id).map(m=>
-              <Pill key={m.id} variant="outline" size="sm" disabled={counts.mood[m.id]===0&&filters.mood!==m.id} active={filters.mood===m.id}
-                onClick={()=>setFilters(f=>({...f,mood:f.mood===m.id?null:m.id}))}>
-                {td(m.label)} <span className="ex-pillcount">{counts.mood[m.id]}</span></Pill>)}</div>
-            {activeChips&&<><p className="m1-pophead">{t("Active filters")}</p>{activeChips}</>}
-            <div className="ex-popfoot">
-              <Pill variant="outline" size="sm" onClick={()=>{setFiltersOpen(false);if(mode==="idle"){captureSearchFlip();setMode("results");}}}>
-                {t(hits.length===1?"Show {n} flavor":"Show {n} flavors",{n:hits.length})}</Pill>
-            </div>
-          </div>}
-
         {mode==="idle"&&<>
           <section className="ex-hero">
             {cardTab==="mood"
@@ -920,9 +882,9 @@ export function KioskExperience(){
                 </button>;})}
             </div>
             <div className="ex-idlefoot">
-              <button type="button" className="have-code"
+              {!dockVisible&&<button type="button" className="have-code"
                 onClick={()=>{setCodeOpen(true);setCodeEntry("");setCodeError(null);}}>
-                {t("Have a pickup code?")}</button>
+                {t("Have a pickup code?")}</button>}
             </div>
           </section>
         </>}
@@ -930,27 +892,28 @@ export function KioskExperience(){
         {mode==="results"&&<section
           className={`ex-results ex-rows-${exploreSettings.rows}${filters.brand?" ex-results-brand":""}`}
           aria-label={t("Flavor results")} onPointerDown={blurOnEmptyTap}>
-          <div className="ex-chipbar">
+          {(activeChips||(filters.brand&&brandSeries.length>1))&&<div className="ex-chipbar">
+          {activeChips}
           {filters.brand&&brandSeries.length>1&&
             <div className="ex-serieschips" role="group" aria-label={t("{brand} series",{brand:filters.brand})}>
-              <button type="button" className={!filters.series?"ex-serieschip on":"ex-serieschip"}
-                aria-pressed={!filters.series}
-                onClick={()=>setFilters(f=>({...f,series:null}))}>
-                {t("All {brand}",{brand:filters.brand??""})}</button>
               {brandSeries.filter(sn=>sn.count>0).map(sn=>
                 <button key={sn.name} type="button"
                   className={filters.series===sn.name?"ex-serieschip on":"ex-serieschip"}
                   aria-pressed={filters.series===sn.name}
                   onClick={()=>setFilters(f=>({...f,series:f.series===sn.name?null:sn.name}))}>
-                  {sn.name}</button>)}
+                  {sn.name}{filters.series===sn.name&&<X size={15} aria-hidden="true"/>}</button>)}
             </div>}
-          </div>
+          </div>}
           {voiceNote&&voiceNote.shown===query
             ? <p className="ex-correction" role="status">{voiceNote.message}</p>
             : correction&&<p className="ex-correction" role="status">
               {t("Showing matches for “{to}” — you typed “{from}”.",correction)}</p>}
           {visibleHits.length>0
             ? <div className="ex-grid" onPointerDown={blurOnEmptyTap}
+                onTouchStart={e=>{const x=e.touches[0];swipeRef.current=e.touches.length===1?{x:x.clientX,y:x.clientY}:null;}}
+                onTouchEnd={e=>{const from=swipeRef.current;swipeRef.current=null;const to=e.changedTouches[0];if(!from||!to)return;
+                  const dx=to.clientX-from.x;if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(to.clientY-from.y))return;
+                  const next=safePage+(dx<0?1:-1);if(next>=0&&next<pageCount)setPage(next);}}
                 style={{gridTemplateColumns:`repeat(${columnsForRows(exploreSettings.rows)},1fr)`,
                         gridTemplateRows:`repeat(${exploreSettings.rows},1fr)`}}>
                 {visibleHits.map(renderTile)}
@@ -968,19 +931,31 @@ export function KioskExperience(){
                 <div className="detail-actions">
                   {query.trim()&&<Pill variant="outline" size="md" onClick={clearQuery}>{t("Clear search")}</Pill>}
                   {activeCount>0&&<Pill variant="outline" size="md"
-                    onClick={goHomeDiscovery}>{t("Clear filters")}</Pill>}
+                    onClick={clearFilters}>{t("Clear filters")}</Pill>}
                   <Pill variant="outline" size="md" onClick={goHomeDiscovery}>{t("Browse by mood or brand")}</Pill>
                 </div>
               </div>}
           {hits.length>0&&<div className="ex-pager">
             <Pill variant="outline" size="sm" disabled={safePage===0} className="ex-pagerbtn" aria-label={t("Previous page")} title={t("Previous page")}
               onClick={()=>setPage(safePage-1)}><ArrowLeft size={18}/></Pill>
-            <span role="status">{t("Showing {a}–{b} of {n}",{a:safePage*perPage+1,b:safePage*perPage+visibleHits.length,n:hits.length})}</span>
+            <span role="status">{t("{a}–{b} of {n}",{a:safePage*perPage+1,b:safePage*perPage+visibleHits.length,n:hits.length})}</span>
             <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label={t("Next page")} title={t("Next page")}
               onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
           </div>}
         </section>}
 
+        {/* Thumb corner: filters and page arrows stay in the same
+            bottom-right place on every browse screen (one hand, D-023). */}
+        <div className="ex-thumb">
+          {filterPanel}
+          <button type="button" className={filtersOpen?"ex-filterbtn open":"ex-filterbtn"} aria-controls="kiosk-filters"
+            aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
+            aria-expanded={filtersOpen}
+            onClick={()=>{searchRef.current?.blur();cancelVoice();if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
+            <SlidersHorizontal size={19}/>{t("Filters")}
+            {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
+          </button>
+        </div>
         <footer className={dockVisible?"m1-dock show ex-tray":"m1-dock ex-tray"}
           aria-hidden={!dockVisible}>
           {counterCount>0&&<span className="ex-traycount" role="status">

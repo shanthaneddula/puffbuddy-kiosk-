@@ -36,7 +36,7 @@ const ES = {
   "Showing matches for “{to}” — you typed “{from}”.": "Mostrando resultados de “{to}” — escribiste “{from}”.",
   // Filters
   "Filters": "Filtros", "Filters, {n} active": "Filtros, {n} activos",
-  "Refine results": "Filtrar resultados",
+  "Close filters": "Cerrar filtros", "Remove filter {name}": "Quitar filtro {name}",
   "Flavor": "Sabor", "Strength": "Nicotina", "Brand": "Marca", "Mood": "Gusto",
   "Active filters": "Filtros activos", "Clear all": "Borrar todo",
   "Show {n} flavor": "Ver {n} sabor", "Show {n} flavors": "Ver {n} sabores",
@@ -49,12 +49,12 @@ const ES = {
   "{n} flavors": "{n} sabores", "{n} series": "{n} series",
   "{name} — Home, back to Mood and Brand": "{name} — Inicio, volver a Gusto y Marca",
   // Results
-  "Flavor results": "Resultados", "All {brand}": "Todo {brand}", "{brand} series": "Series de {brand}",
+  "Flavor results": "Resultados", "{brand} series": "Series de {brand}",
   "No flavors match": "Ningún sabor coincide",
   "Check the spelling, or clear the search and filters to browse everything.": "Revisa la ortografía, o borra la búsqueda y los filtros para ver todo.",
   "Clear filters": "Borrar filtros",
   "Previous page": "Página anterior", "Next page": "Página siguiente",
-  "Showing {a}–{b} of {n}": "{a}–{b} de {n}",
+  "{a}–{b} of {n}": "{a}–{b} de {n}",
   "Price: ask staff": "Precio: pregunta",
   "Price & stock: ask staff": "Precio/stock: pregunta",
   // Tiles + selection
@@ -119,11 +119,11 @@ const ES = {
   "Your pickup code can restore your selection.": "Tu código puede recuperar tu selección.",
   "Keep browsing": "Seguir viendo", "Dismiss message": "Cerrar mensaje",
   // Values from shared label helpers (td)
-  "Ask staff": "Pregunta al personal", "ask staff": "pregunta al personal",
+  "Ask staff": "Consultar", "ask staff": "pregunta al personal",
   "Ask staff for price": "Pregunta el precio",
   "In stock": "Disponible", "Low stock": "Quedan pocos", "Out of stock": "Agotado",
-  "Check strength": "Verifica la nicotina", "no nicotine": "sin nicotina",
-  "Pod kit": "Kit con pod", "Replacement pod": "Pod de repuesto", "Disposable": "Desechable",
+  "no nicotine": "sin nicotina",
+  "Pod kit": "Kit con pod", "Nicotine: ask staff": "Nicotina: pregunta", "Replacement pod": "Pod de repuesto", "Disposable": "Desechable",
   "nicotine": "nicotina", "low nicotine": "baja nicotina", "hookah strength": "nivel hookah",
   "zero nicotine": "cero nicotina", "alternative formula": "fórmula alternativa", "DTL shisha style": "estilo shisha DTL",
   "Extra icy": "Muy helado", "Icy": "Helado", "Light": "Ligero", "No ice": "Sin hielo",

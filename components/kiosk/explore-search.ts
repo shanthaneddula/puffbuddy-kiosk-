@@ -57,6 +57,9 @@ export const MOODS: { id: MoodId; label: string; sub: string; examples: string }
   { id: "devices", label: "Devices/Accessories", sub: "Batteries and devices", examples: "Replacement batteries" },
 ];
 
+/** Quick flavor words in the filter window. */
+export const FAMILY_CHIPS = ["Berry", "Mango", "Mint", "Watermelon", "Blue Razz", "Peach", "Strawberry", "Ice"];
+
 export const BRAND_CARDS = ["Geek Bar", "Lost Mary", "Foger", "Fifty Bar", "Olit Hookalit", "TYN"];
 
 export interface ExploreFilters {
@@ -332,6 +335,7 @@ export function searchGroups<T extends ExploreSku>(
   return hits;
 }
 
+
 /** Tile capacity per choosable row setting (board: 2 rows x 5 = 10). */
 export function capacityForRows(rows: number): number {
   /* 5 columns: 1 row = 5 tiles, 2 rows = 10, full grid. */
@@ -341,11 +345,6 @@ export function capacityForRows(rows: number): number {
 }
 export function columnsForRows(rows: number): number {
   return rows >= 3 ? 6 : 5;
-}
-
-/** Overflow pill text, only when results exceed visible capacity. */
-export function overflowLabel(visible: number, total: number): string | null {
-  return total > visible ? `${visible} of ${total}` : null;
 }
 
 export interface FilterCounts {

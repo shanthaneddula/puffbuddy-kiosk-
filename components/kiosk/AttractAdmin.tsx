@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft, LockKeyhole, RotateCcw, X } from "lucide-react";
 import { Pill } from "@/components/kiosk/Pill";
 import { AttractCarousel } from "@/components/kiosk/AttractCarousel";
 import {
@@ -89,7 +89,7 @@ function BulkPrice() {
   const [series, setSeries] = useState("");
   const [seriesByBrand, setSeriesByBrand] = useState<Record<string, string[]>>({});
   const [overrides, setOverrides] = useState<Record<string, number>>({});
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   const loadOverrides = () => {
     try { setOverrides(JSON.parse(window.localStorage.getItem("puffbuddy.bulkPrices") || "{}")); }
     catch { setOverrides({}); }
@@ -113,44 +113,53 @@ function BulkPrice() {
   };
   const key = series ? bulkSeriesKey(brand, series) : brand;
   const save = () => {
-    const map = { ...overrides };
     const v = parseFloat(price);
-    if (price && Number.isFinite(v) && v > 0) map[key] = v; else delete map[key];
-    persist(map); setSaved(true);
+    if (!Number.isFinite(v) || v <= 0) { setSaved("Type a price first."); return; }
+    persist({ ...overrides, [key]: v });
+    setSaved(`Saved: ${label(key)} is $${v.toFixed(2)}.`); setPrice("");
   };
   const label = (k: string) => k.startsWith("series:")
     ? k.slice(7).replace("|", " · ") : k;
   return (
-    <div className="ex-admin-row">
-      <span className="ex-admin-label">Bulk price</span>
-      <select className="pin-change-input" value={brand} aria-label="Brand for bulk price"
-        onChange={(e) => { setBrand(e.target.value); setSeries(""); setSaved(false); }}>
-        {BULK_BRANDS.map((b) => <option key={b}>{b}</option>)}
-      </select>
-      <select className="pin-change-input" value={series} aria-label="Series for bulk price (optional)"
-        disabled={brand === "All brands"}
-        onChange={(e) => { setSeries(e.target.value); setSaved(false); }}>
-        <option value="">All series</option>
-        {(seriesByBrand[brand] ?? []).map((s) => <option key={s}>{s}</option>)}
-      </select>
-      <input className="pin-change-input" inputMode="decimal" placeholder="$ e.g. 19.99"
-        value={price} aria-label="Bulk price in dollars"
-        onChange={(e) => { setPrice(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
-      <Pill variant="outline" size="sm" onClick={save}>
-        {saved ? "Saved ✓" : price ? "Set price" : "Clear this scope"}
-      </Pill>
-      <span className="ex-admin-label">Series beats brand beats All brands beats catalog price. Use Show price above to show/hide.</span>
-      {Object.keys(overrides).length > 0 && (
-        <span className="ex-admin-label bulk-overrides">
-          Current overrides: {Object.entries(overrides).sort().map(([k, v]) => (
-            <span key={k} className="bulk-override">
-              {label(k)} ${Number(v).toFixed(2)}
-              <button type="button" aria-label={`Clear bulk price for ${label(k)}`}
-                onClick={() => { const m = { ...overrides }; delete m[k]; persist(m); }}>×</button>
-            </span>))}
-        </span>)}
-    </div>
+    <Group title="Prices" wide>
+      <p className="st-hint">Set one price for a brand or series. A series price wins over a brand price, and a brand price wins over All brands.</p>
+      <div className="st-price">
+        <label>Brand<select value={brand} aria-label="Brand for bulk price"
+          onChange={(e) => { setBrand(e.target.value); setSeries(""); setSaved(null); }}>
+          {BULK_BRANDS.map((b) => <option key={b}>{b}</option>)}
+        </select></label>
+        <label>Series<select value={series} aria-label="Series for bulk price (optional)"
+          disabled={brand === "All brands"}
+          onChange={(e) => { setSeries(e.target.value); setSaved(null); }}>
+          <option value="">All series</option>
+          {(seriesByBrand[brand] ?? []).map((s) => <option key={s}>{s}</option>)}
+        </select></label>
+        <label>Price<input inputMode="decimal" placeholder="$19.99"
+          value={price} aria-label="Bulk price in dollars"
+          onChange={(e) => { setPrice(e.target.value.replace(/[^0-9.]/g, "")); setSaved(null); }} /></label>
+        <Pill variant="dark" size="sm" active onClick={save}>Set price</Pill>
+      </div>
+      {saved && <p className="st-hint" role="status">{saved}</p>}
+      {Object.keys(overrides).length > 0 && <div className="st-overrides" aria-label="Prices in use">
+        {Object.entries(overrides).sort().map(([k, v]) => (
+          <span key={k}>{label(k)} <b>${Number(v).toFixed(2)}</b>
+            <button type="button" aria-label={`Clear bulk price for ${label(k)}`}
+              onClick={() => { const m = { ...overrides }; delete m[k]; persist(m); setSaved(null); }}><X size={16} /></button>
+          </span>))}
+      </div>}
+    </Group>
   );
+}
+
+function Group({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
+  return <section className={wide ? "st-group wide" : "st-group"} aria-label={title}><h3>{title}</h3>{children}</section>;
+}
+function Row<T extends string | number | boolean>({ label, hint, value, options, onPick }: {
+  label: string; hint?: string; value: T; options: [T, string][]; onPick: (v: T) => void;
+}) {
+  return <div className="st-row"><div><b>{label}</b>{hint && <span>{hint}</span>}</div>
+    <div className="st-seg" role="group" aria-label={label}>{options.map(([v, text]) =>
+      <button key={String(v)} type="button" aria-pressed={value === v} onClick={() => onPick(v)}>{text}</button>)}</div></div>;
 }
 
 export function AttractAdmin({ settings, onChange, onClose, closeLabel,
@@ -167,132 +176,66 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
   const circleSec = settings.restSec * SHOWCASE.length;
   const modeLabel = MODES.find((m) => m.value === settings.mode)?.label ?? settings.mode;
 
-  return (
-    <section className="m1-admin-screen" aria-label="Admin attract screen settings">
-      <div className="m1-admin-preview">
-        <AttractCarousel settings={settings} compact />
-      </div>
-      <div className="m1-admin-panel">
-        <div className="m1-admin-head">
-          <h2>Admin · Attract screen</h2>
-          <div className="m1-admin-headbtns">
-            <Pill variant="outline" size="sm" onClick={() => onChange({ ...ATTRACT_DEFAULTS })}>
-              <RotateCcw size={15} /> Reset to defaults
-            </Pill>
-            <Pill variant="dark" size="sm" active onClick={onClose}>
-              <ArrowLeft size={15} /> {closeLabel}
-            </Pill>
-          </div>
-        </div>
+  const show = (patch: Partial<ExploreSettings>) => onExploreChange({ ...explore, ...patch });
+  const shown: [boolean, string][] = [[true, "Show"], [false, "Hide"]];
 
-        <div className="m1-admin-seg" role="group" aria-label="Attract mode">
-          {MODES.map((m) => (
-            <Pill key={m.value} variant="outline" size="sm"
-              active={settings.mode === m.value}
-              onClick={() => set({ mode: m.value })}>
-              {m.label}
-            </Pill>
-          ))}
-          <Pill variant="outline" size="sm"
-            aria-label="Toggle rotation direction"
-            onClick={() => set({ direction: settings.direction === 1 ? -1 : 1 })}>
-            Direction {settings.direction === 1 ? "→" : "←"}
+  return (
+    <section className="m1-admin-screen" aria-label="Admin settings">
+      <div className="m1-admin-panel st">
+        <div className="m1-admin-head">
+          <h2>Admin · Settings</h2>
+          <Pill variant="dark" size="sm" active onClick={onClose}>
+            <ArrowLeft size={15} /> {closeLabel}
           </Pill>
         </div>
-
-        <div className="m1-admin-grid">
-          <Slider label="Center rest time (pace)" value={settings.restSec}
-            display={`${settings.restSec.toFixed(1)}s`} min={2} max={9} step={0.2}
-            onChange={(v) => set({ restSec: v })} />
-          <Slider label="Glide to next" value={settings.glideSec}
-            display={`${settings.glideSec.toFixed(1)}s`} min={0.6} max={3.6} step={0.2}
-            onChange={(v) => set({ glideSec: v })} />
-          <Slider label="Up-down float height" value={settings.floatPx}
-            display={`${Math.round(settings.floatPx)}px`} min={0} max={14} step={1}
-            onChange={(v) => set({ floatPx: v })} />
-          <Slider label="Float speed (one bob)" value={settings.floatSec}
-            display={`${settings.floatSec.toFixed(1)}s`} min={2} max={10} step={0.5}
-            onChange={(v) => set({ floatSec: v })} />
-          <Slider label="Highlight strength (dim others)" value={settings.highlightStrength}
-            display={`${Math.round(settings.highlightStrength)}%`} min={0} max={100} step={5}
-            onChange={(v) => set({ highlightStrength: v })} />
-          <Slider label="Full circle time" value={Math.round(circleSec)}
-            display={`${Math.round(circleSec)}s`} min={10} max={45} step={1}
-            onChange={(v) => set({ restSec: v / SHOWCASE.length })} />
-        </div>
-
-        <p className="m1-admin-readout">
-          Now: <b>{modeLabel}</b> · center rests <b>{settings.restSec.toFixed(1)}s</b> ·
-          glides <b>{settings.glideSec.toFixed(1)}s</b> · full circle{" "}
-          <b>{Math.round(circleSec)}s</b> · float{" "}
-          <b>{Math.round(settings.floatPx)}px / {settings.floatSec.toFixed(1)}s</b>
-        </p>
-
-        <div className="ex-admin">
-          <div className="ex-admin-row">
-            <span className="ex-admin-label">Explore rows</span>
-            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Explore tile rows">
-              {([1, 2, 3] as const).map((r) => (
-                <Pill key={r} variant="outline" size="sm"
-                  active={explore.rows === r}
-                  onClick={() => onExploreChange({ ...explore, rows: r })}>
-                  {r} {r === 1 ? "row" : "rows"}
-                </Pill>
+        <p className="st-hint">Changes save right away, on this iPad only.</p>
+        <div className="st-groups">
+          <Group title="Browsing">
+            <Row label="Rows of flavors" hint="More rows, smaller tiles" value={explore.rows}
+              options={[[1, "1"], [2, "2"], [3, "3"]]} onPick={(rows) => show({ rows })} />
+            <Row label="Prices" value={explore.showPrice} options={shown} onPick={(showPrice) => show({ showPrice })} />
+            <Row label="Stock" value={explore.showStock} options={shown} onPick={(showStock) => show({ showStock })} />
+            <Row label="Compare" hint="Flavors side by side" value={explore.compareCap}
+              options={[[3, "Up to 3"], [4, "Up to 4"]]} onPick={(compareCap) => show({ compareCap })} />
+          </Group>
+          <Group title="Kiosk">
+            <Row label="Go back to welcome" hint="When no one is touching it" value={explore.idleSec ?? 90}
+              options={[[45, "45 sec"], [90, "90 sec"], [0, "Never"]]} onPick={(idleSec) => show({ idleSec: idleSec as 0 | 45 | 90 })} />
+            <div className="st-row"><div><b>Lock kiosk</b><span>Signs you out and clears the current selection</span></div>
+              <Pill variant="outline" size="sm" aria-label="Lock kiosk now" onClick={onLockSession}><LockKeyhole size={15} /> Lock now</Pill></div>
+          </Group>
+          <BulkPrice />
+          <details className="st-group wide st-more">
+            <summary><b>Welcome animation</b><span>{modeLabel}</span></summary>
+            <div className="m1-admin-preview"><AttractCarousel settings={settings} compact /></div>
+            <div className="m1-admin-seg" role="group" aria-label="Attract mode">
+              {MODES.map((m) => (
+                <Pill key={m.value} variant="outline" size="sm" active={settings.mode === m.value}
+                  onClick={() => set({ mode: m.value })}>{m.label}</Pill>
               ))}
-            </div>
-            <span className="ex-admin-label">Show price</span>
-            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Show price">
-              <Pill variant="outline" size="sm" active={!explore.showPrice}
-                onClick={() => onExploreChange({ ...explore, showPrice: false })}>
-                Hidden
+              <Pill variant="outline" size="sm" aria-label="Toggle rotation direction"
+                onClick={() => set({ direction: settings.direction === 1 ? -1 : 1 })}>
+                Direction {settings.direction === 1 ? "→" : "←"}
               </Pill>
-              <Pill variant="outline" size="sm" active={explore.showPrice}
-                onClick={() => onExploreChange({ ...explore, showPrice: true })}>
-                Shown
+              <Pill variant="outline" size="sm" onClick={() => onChange({ ...ATTRACT_DEFAULTS })}>
+                <RotateCcw size={15} /> Reset animation
               </Pill>
             </div>
-            <span className="ex-admin-label">Show stock</span>
-            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Show stock">
-              <Pill variant="outline" size="sm" active={!explore.showStock}
-                onClick={() => onExploreChange({ ...explore, showStock: false })}>
-                Hidden
-              </Pill>
-              <Pill variant="outline" size="sm" active={explore.showStock}
-                onClick={() => onExploreChange({ ...explore, showStock: true })}>
-                Shown
-              </Pill>
+            <div className="m1-admin-grid">
+              <Slider label="Pause on each product" value={settings.restSec}
+                display={`${settings.restSec.toFixed(1)}s`} min={2} max={9} step={0.2} onChange={(v) => set({ restSec: v })} />
+              <Slider label="Move to next" value={settings.glideSec}
+                display={`${settings.glideSec.toFixed(1)}s`} min={0.6} max={3.6} step={0.2} onChange={(v) => set({ glideSec: v })} />
+              <Slider label="Float height" value={settings.floatPx}
+                display={`${Math.round(settings.floatPx)}px`} min={0} max={14} step={1} onChange={(v) => set({ floatPx: v })} />
+              <Slider label="Float speed" value={settings.floatSec}
+                display={`${settings.floatSec.toFixed(1)}s`} min={2} max={10} step={0.5} onChange={(v) => set({ floatSec: v })} />
+              <Slider label="Fade the others" value={settings.highlightStrength}
+                display={`${Math.round(settings.highlightStrength)}%`} min={0} max={100} step={5} onChange={(v) => set({ highlightStrength: v })} />
+              <Slider label="Full circle time" value={Math.round(circleSec)}
+                display={`${Math.round(circleSec)}s`} min={10} max={45} step={1} onChange={(v) => set({ restSec: v / SHOWCASE.length })} />
             </div>
-          </div>
-          <div className="ex-admin-row">
-            <span className="ex-admin-label">Idle reset</span>
-            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Idle reset">
-              {([0, 45, 90] as const).map((s) => (
-                <Pill key={s} variant="outline" size="sm"
-                  active={explore.idleSec === s ||
-                    (explore.idleSec === null && s === 45)}
-                  onClick={() => onExploreChange({ ...explore, idleSec: s })}>
-                  {s === 0 ? "Off" : `${s}s`}
-                </Pill>
-              ))}
-            </div>
-            <Pill variant="dark" size="sm" active onClick={onLockSession}>
-              Lock kiosk &amp; end session
-            </Pill>
-          </div>
-          <div className="ex-admin-row">
-            <span className="ex-admin-label">Compare cap</span>
-            <div className="m1-admin-seg ex-admin-seg" role="group" aria-label="Compare cap">
-              {([3, 4] as const).map((n) => (
-                <Pill key={n} variant="outline" size="sm"
-                  active={explore.compareCap === n}
-                  onClick={() => onExploreChange({ ...explore, compareCap: n })}>
-                  {n} flavors
-                </Pill>
-              ))}
-            </div>
-            <span className="ex-admin-label">Max flavors in compare. Default 3.</span>
-          </div>
-          <BulkPrice/>
+          </details>
         </div>
       </div>
     </section>
