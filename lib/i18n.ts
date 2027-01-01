@@ -31,6 +31,7 @@ const ES = {
   "I didn’t hear anything. Tap the mic and try again.": "No escuché nada. Toca el micrófono e intenta otra vez.",
   "Voice search isn’t available right now. Please type instead.": "La búsqueda por voz no está disponible. Escribe tu búsqueda.",
   "Voice search needs internet. Please type instead.": "La búsqueda por voz necesita internet. Escribe tu búsqueda.",
+  "Cleared filters to show results.": "Se quitaron los filtros para mostrar resultados.",
   "Heard “{heard}” — showing {shown}.": "Escuché “{heard}” — mostrando {shown}.",
   "Showing matches for “{to}” — you typed “{from}”.": "Mostrando resultados de “{to}” — escribiste “{from}”.",
   // Filters

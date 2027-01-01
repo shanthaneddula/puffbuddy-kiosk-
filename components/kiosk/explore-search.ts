@@ -184,10 +184,7 @@ export interface ParsedQuery {
   tasteWords: string[];
 }
 
-const TERM_ALIASES: Record<string, string> = {
-  razz: "raspberry",
-  raz: "raspberry",
-};
+const raspberryTerms = new Set(["razz", "raz", "raspberry", "raspberries"]);
 
 export function parseQuery(raw: string): ParsedQuery {
   let q = ` ${raw.toLowerCase().trim().replace(/\s+/g, " ")} `;
@@ -223,12 +220,12 @@ export function parseQuery(raw: string): ParsedQuery {
       parsed.minSweetness = Math.max(parsed.minSweetness, 2);
       parsed.tasteWords.push(token); continue;
     }
-    parsed.terms.push(TERM_ALIASES[token] ?? token);
+    parsed.terms.push(token);
   }
   return parsed;
 }
 
-/* One-edit tolerance (insert/delete/substitute/transpose-lite via sub). */
+/* One-edit tolerance (insert/delete/substitute, no transpositions). */
 export function withinOneEdit(a: string, b: string): boolean {
   if (a === b) return true;
   const la = a.length, lb = b.length;
@@ -258,6 +255,8 @@ function termScore<T extends ExploreSku>(g: FlavorGroup<T>, term: string): numbe
   if (flavorWords.includes(term)) return 80;
   if (flavorWords.some((w) => w.startsWith(term))) return 70;
   if (flavor.includes(term)) return 60;
+  // Keep literal words above equivalent spellings, even without a description.
+  if (raspberryTerms.has(term) && flavorWords.some(w => raspberryTerms.has(w))) return 79;
   const extra = (g.searchPhrases ?? []).flatMap(words);
   if (extra.includes(term)) return 78;
   if (extra.some((w) => w.startsWith(term))) return 65;
@@ -265,6 +264,7 @@ function termScore<T extends ExploreSku>(g: FlavorGroup<T>, term: string): numbe
   if (brandSeries.includes(term)) return 50;
   if (brandSeries.some((w) => w.startsWith(term))) return 45;
   const tags = [...words(g.family), ...words(g.secondaryNote)];
+  if (raspberryTerms.has(term) && tags.some(w => raspberryTerms.has(w))) return 40;
   if (tags.includes(term)) return 40;
   if (tags.some((w) => w.startsWith(term) || w.includes(term))) return 35;
   /* Forgiving spelling on flavor/brand words, longer terms only so a
@@ -293,7 +293,8 @@ function variantPasses<T extends ExploreSku>(
   if (filters.mood && !matchesMood(p, filters.mood)) return false;
   if (parsed.strength && !matchesStrength(p, parsed.strength)) return false;
   if (parsed.hookahOnly && !isHookahSku(p)) return false;
-  if (parsed.minCooling > 0 && p.cooling_level < parsed.minCooling) return false;
+  if (parsed.minCooling > 0 && (parsed.tasteWords.includes("icy")
+    ? !matchesMood(p, "extra-icy") : p.cooling_level < parsed.minCooling)) return false;
   if (parsed.minSweetness > 0 && p.sweetness_level < parsed.minSweetness) return false;
   return true;
 }
@@ -302,11 +303,14 @@ function variantPasses<T extends ExploreSku>(
 export function searchGroups<T extends ExploreSku>(
   groups: FlavorGroup<T>[], rawQuery: string, filters: ExploreFilters,
 ): SearchHit<T>[] {
-  const parsed = parseQuery(rawQuery);
+  // Match the bilingual chip against the same names and English catalog notes.
+  // Keep the displayed query and speech alternatives in the user's language.
+  const q = rawQuery.trim().toLowerCase().replace(/\bframbuesa\s+azul\b/g, "blue razz");
+  const parsed = parseQuery(q);
   const named: ParsedQuery = { ...parsed, minCooling: 0, minSweetness: 0 };
   const hits: SearchHit<T>[] = [];
   for (const g of groups) {
-    const inName = parsed.tasteWords.length > 0 &&
+    const inName = !parsed.tasteWords.includes("icy") && parsed.tasteWords.length > 0 &&
       parsed.tasteWords.every((w) => words(g.flavorName).includes(w));
     const matchedVariants = g.variants.filter((p) =>
       variantPasses(p, filters, inName ? named : parsed));
@@ -320,7 +324,6 @@ export function searchGroups<T extends ExploreSku>(
     }
     if (!ok) continue;
     /* Whole-query exact/starts-with on the flavor name wins ties. */
-    const q = rawQuery.trim().toLowerCase();
     if (q && g.flavorName.toLowerCase() === q) score += 50;
     else if (q && g.flavorName.toLowerCase().startsWith(q)) score += 25;
     hits.push({ group: g, score, matchedVariants });
@@ -376,11 +379,11 @@ export function searchCorrection<T extends ExploreSku>(
   const { terms } = parseQuery(rawQuery);
   const vocab = new Set<string>();
   for (const g of groups) {
-    for (const w of [...words(g.flavorName), ...words(g.brand), ...words(g.series)])
+    for (const w of [...words(g.flavorName), ...words(g.brand), ...words(g.series), ...(g.searchPhrases ?? []).flatMap(words)])
       if (w.length >= 4) vocab.add(w);
   }
   for (const term of terms) {
-    if (term.length < 4) continue;
+    if (term.length < 4 || raspberryTerms.has(term)) continue;
     let exactOrPrefix = false;
     let corrected: string | null = null;
     for (const w of vocab) {

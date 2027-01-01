@@ -62,3 +62,12 @@ honest in UI; similar-picks only from in-stock items.
 Milestone branch -> preview deployment -> owner iPad review ->
 owner-approved merge -> production promotion. Rollback = redeploy
 previous production deployment in Vercel.
+
+### Search and voice regression checks
+- With Fruity active, compare Blue Razz and Frambuesa azul by voice, chip and typing.
+  Check identical products and order, including matches from English descriptions.
+- Search Blue Razz and Blue Raspberry with missing descriptions. Verify literal names rank first.
+- Compare “icy” with Extra Icy, including unscored products. Leave unknown ratings blank.
+- In English and Spanish, speak a query excluded by active filters. Verify the reset notice,
+  the winning speech alternative, and that editing the query clears the notice.
+- Check combined notices in landscape on the target iPad with Safari speech recognition.

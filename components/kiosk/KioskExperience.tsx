@@ -29,7 +29,7 @@ import { useAdminIdle } from "@/lib/use-admin-idle";
 import { useVoiceSearch, type VoiceError } from "@/lib/use-voice-search";
 import { FilterPanel } from "@/components/kiosk/FilterPanel";
 import { spanishGroups, spanishSearch } from "@/lib/spanish-groups";
-import { resolveSpoken } from "@/lib/voice-match";
+import { resolveSpoken, voiceMessage } from "@/lib/voice-match";
 import { FAMILY_CHIPS, BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
   activeFilterCount, capacityForRows, columnsForRows,
   familyLabel, filterCounts, groupFlavors, iceLabel, matchesMood, searchCorrection,
@@ -220,7 +220,7 @@ export function KioskExperience(){
     const minute=setInterval(show,60_000);const refresh=setInterval(()=>void load(),10*60_000);
     return ()=>{live=false;clearInterval(minute);clearInterval(refresh);};
   },[screen]);
-  const [voiceNote,setVoiceNote]=useState<{heard:string;shown:string}|null>(null);
+  const [voiceNote,setVoiceNote]=useState<{message:string;shown:string}|null>(null);
   useEffect(()=>{document.documentElement.lang=lang;},[lang]);
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -472,8 +472,8 @@ export function KioskExperience(){
   const activeCount=activeFilterCount(filters);
   const filterBadgeCount=activeCount-(filters.series?1:0);
   const correction=useMemo(
-    ()=>lang==="en"&&query.trim()&&hits.length>0?searchCorrection(groups,query):null,
-    [groups,query,hits.length,lang]);
+    ()=>searchText.trim()&&hits.length>0?searchCorrection(groups,searchText):null,
+    [groups,searchText,hits.length]);
   const brandSeries=useMemo(()=>filters.brand
     ? [...new Set(groups.filter(g=>g.brand===filters.brand).map(g=>g.series))].sort()
         .map(sn=>({name:sn,count:searchGroups(groups,searchText,{...filters,series:sn}).length}))
@@ -516,7 +516,8 @@ export function KioskExperience(){
     if(mode==="idle"&&!searchDocked)captureSearchFlip();
     if(found.clearFilters)setFilters(EMPTY_FILTERS);
     setFiltersOpen(false);setQuery(found.query);setMode("results");
-    setVoiceNote(found.heard?{heard:found.heard,shown:found.query}:null);
+    const message=voiceMessage(found,lang);
+    setVoiceNote(message?{message,shown:found.query}:null);
   };
   const switchLang=(next:Lang)=>{
     if(next===lang)return;
@@ -904,7 +905,7 @@ export function KioskExperience(){
             </div>}
           </div>}
           {voiceNote&&voiceNote.shown===query
-            ? <p className="ex-correction" role="status">{t("Heard “{heard}” — showing {shown}.",voiceNote)}</p>
+            ? <p className="ex-correction" role="status">{voiceNote.message}</p>
             : correction&&<p className="ex-correction" role="status">
               {t("Showing matches for “{to}” — you typed “{from}”.",correction)}</p>}
           {visibleHits.length>0

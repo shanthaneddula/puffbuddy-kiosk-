@@ -4,7 +4,7 @@ import { translateValue } from "@/lib/i18n";
 
 /** Catalog that also answers to each flavor's Spanish line. */
 export const spanishGroups = <T extends ExploreSku>(groups: FlavorGroup<T>[]): FlavorGroup<T>[] =>
-  groups.map((g) => { const es = flavorEs(g.flavorName); return es ? { ...g, searchPhrases: [plain(es)] } : g; });
+  groups.map((g) => { const es = flavorEs(g.flavorName); return es ? { ...g, searchPhrases: [es] } : g; });
 
 /** Search text for a Spanish query. A quick flavor word searches as its
     English twin, so "Frutos rojos" finds exactly what "Berry" finds. */
