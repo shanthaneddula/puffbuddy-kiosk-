@@ -23,11 +23,11 @@ import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
 import type { AdminSession } from "@/lib/admin-auth";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
-import { flavorEs, plain, spanishQuery } from "@/lib/flavor-es";
+import { flavorEs, spanishQuery } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang, type Msg } from "@/lib/i18n";
 import { useAdminIdle } from "@/lib/use-admin-idle";
 import { useVoiceSearch, type VoiceError } from "@/lib/use-voice-search";
-import { resolveSpoken } from "@/lib/voice-match";
+import { resolveSpoken, voiceMessage } from "@/lib/voice-match";
 import { BRAND_CARDS, EMPTY_FILTERS, MOODS, STRENGTH_FILTERS, STRENGTH_SUBLABELS,
   activeFilterCount, capacityForRows, columnsForRows,
   familyLabel, filterCounts, groupFlavors, iceLabel, matchesMood, searchCorrection,
@@ -219,7 +219,7 @@ export function KioskExperience(){
     const minute=setInterval(show,60_000);const refresh=setInterval(()=>void load(),10*60_000);
     return ()=>{live=false;clearInterval(minute);clearInterval(refresh);};
   },[screen]);
-  const [voiceNote,setVoiceNote]=useState<{heard:string;shown:string}|null>(null);
+  const [voiceNote,setVoiceNote]=useState<{message:string;shown:string}|null>(null);
   useEffect(()=>{document.documentElement.lang=lang;},[lang]);
   const [filters,setFilters]=useState<ExploreFilters>(EMPTY_FILTERS);
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -409,7 +409,7 @@ export function KioskExperience(){
   /* Spanish search: each flavor also answers to its Spanish line, and
      the typed/spoken text is reduced to the same plain words. */
   const groups=useMemo(()=>lang==="es"?baseGroups.map(g=>{const es=flavorEs(g.flavorName);
-    return es?{...g,searchPhrases:[plain(es)]}:g;}):baseGroups,[baseGroups,lang]);
+    return es?{...g,searchPhrases:[es]}:g;}):baseGroups,[baseGroups,lang]);
   const searchText=lang==="es"?spanishQuery(query):query;
   const hits=useMemo(()=>searchGroups(groups,searchText,filters),[groups,searchText,filters]);
   /* Counter lookups use the same grouped catalog as tiles. Seed
@@ -467,8 +467,8 @@ export function KioskExperience(){
   const flavorActive=FAMILY_CHIPS.some(f=>query.trim().toLowerCase()===td(f).toLowerCase());
   const filterBadgeCount=activeCount+(flavorActive?1:0);
   const correction=useMemo(
-    ()=>lang==="en"&&query.trim()&&hits.length>0?searchCorrection(groups,query):null,
-    [groups,query,hits.length,lang]);
+    ()=>searchText.trim()&&hits.length>0?searchCorrection(groups,searchText):null,
+    [groups,searchText,hits.length]);
   const brandSeries=useMemo(()=>filters.brand
     ? [...new Set(groups.filter(g=>g.brand===filters.brand).map(g=>g.series))].sort()
         .map(sn=>({name:sn,count:searchGroups(groups,searchText,{...filters,series:sn}).length}))
@@ -511,7 +511,8 @@ export function KioskExperience(){
     if(mode==="idle"&&!searchDocked)captureSearchFlip();
     if(found.clearFilters)setFilters(EMPTY_FILTERS);
     setFiltersOpen(false);setQuery(found.query);setMode("results");
-    setVoiceNote(found.heard?{heard:found.heard,shown:found.query}:null);
+    const message=voiceMessage(found,lang);
+    setVoiceNote(message?{message,shown:found.query}:null);
   };
   const switchLang=(next:Lang)=>{
     if(next===lang)return;
@@ -520,7 +521,7 @@ export function KioskExperience(){
     if(query.trim()){
       const chip=FAMILY_CHIPS.find(f=>translateValue(lang,f).toLowerCase()===query.trim().toLowerCase());
       if(chip)setQuery(translateValue(next,chip));
-      else if(searchGroups(next==="es"?groups.map(g=>({...g,searchPhrases:[plain(flavorEs(g.flavorName)??"")]})):baseGroups,
+      else if(searchGroups(next==="es"?groups.map(g=>({...g,searchPhrases:[flavorEs(g.flavorName)??""]})):baseGroups,
         next==="es"?spanishQuery(query):query,filters).length===0)clearQuery();
     }
   };
@@ -945,7 +946,7 @@ export function KioskExperience(){
             </div>}
           </div>
           {voiceNote&&voiceNote.shown===query
-            ? <p className="ex-correction" role="status">{t("Heard “{heard}” — showing {shown}.",voiceNote)}</p>
+            ? <p className="ex-correction" role="status">{voiceNote.message}</p>
             : correction&&<p className="ex-correction" role="status">
               {t("Showing matches for “{to}” — you typed “{from}”.",correction)}</p>}
           {visibleHits.length>0
