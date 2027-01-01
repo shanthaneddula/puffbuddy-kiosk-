@@ -160,6 +160,25 @@ describe("nicotine strength by voice", () => {
 });
 
 describe("catalog search regressions", () => {
+  it("returns the same ordered Fruity tiles for Blue Razz and Spanish voice or text", () => {
+    const english = groupFlavors([
+      sku({ id: 1, brand: "Example", series: "A", name: "Rocket Pop", short: "Blue raspberry" }),
+      sku({ id: 2, brand: "Example", series: "A", name: "Blue Razz Ice" }),
+      sku({ id: 3, brand: "Example", series: "A", name: "Red Raspberry" }),
+      sku({ id: 4, brand: "Example", series: "A", name: "Blue Razz", pct: 0 }),
+    ]);
+    const spanish = english.map(g => ({ ...g, searchPhrases: [flavorEs(g.flavorName) ?? ""] }));
+    const filters = { ...EMPTY_FILTERS, mood: "fruity" as const };
+    const names = (catalog: typeof english, q: string) =>
+      searchGroups(catalog, q, filters).map(h => h.group.flavorName);
+    const expected = names(english, "Blue Razz");
+    expect(expected).toEqual(["Blue Razz", "Blue Razz Ice", "Rocket Pop"]);
+    expect(names(spanish, spanishQuery("Frambuesa azul"))).toEqual(expected);
+    expect(names(spanish, spanishQuery("frambuesa azul sin nicotina"))).toEqual(["Blue Razz"]);
+    const spoken = resolveSpoken(["frambuesa azul"], spanish, filters, "es")!;
+    expect(spoken).toMatchObject({ query: "Frambuesa azul", clearFilters: false });
+    expect(names(spanish, spanishQuery(spoken.query))).toEqual(expected);
+  });
   const groups = groupFlavors(["Blue Razz Ice", "Blue Raspberry Ice", "Mango Ice", "Mango"].map((name,id) =>
     sku({ id, name, brand: "Geek Bar", series: "Pulse" })));
   const names = (q: string) => searchGroups(groups, q, EMPTY_FILTERS).map(h => h.group.flavorName);

@@ -300,7 +300,10 @@ function variantPasses<T extends ExploreSku>(
 export function searchGroups<T extends ExploreSku>(
   groups: FlavorGroup<T>[], rawQuery: string, filters: ExploreFilters,
 ): SearchHit<T>[] {
-  const parsed = parseQuery(rawQuery);
+  // Match the bilingual chip against the same names and English catalog notes.
+  // Keep the displayed query and speech alternatives in the user's language.
+  const q = rawQuery.trim().toLowerCase().replace(/\bframbuesa\s+azul\b/g, "blue razz");
+  const parsed = parseQuery(q);
   const named: ParsedQuery = { ...parsed, minCooling: 0, minSweetness: 0 };
   const hits: SearchHit<T>[] = [];
   for (const g of groups) {
@@ -318,7 +321,6 @@ export function searchGroups<T extends ExploreSku>(
     }
     if (!ok) continue;
     /* Whole-query exact/starts-with on the flavor name wins ties. */
-    const q = rawQuery.trim().toLowerCase();
     if (q && g.flavorName.toLowerCase() === q) score += 50;
     else if (q && g.flavorName.toLowerCase().startsWith(q)) score += 25;
     hits.push({ group: g, score, matchedVariants });
