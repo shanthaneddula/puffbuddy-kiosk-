@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import review from "@/data/review-catalog.json";
-import { EMPTY_FILTERS, groupFlavors, searchGroups, type ExploreSku } from "@/components/kiosk/explore-search";
+import { EMPTY_FILTERS, groupFlavors, searchGroups, searchCorrection, type ExploreSku } from "@/components/kiosk/explore-search";
 import { flavorEs, plain, spanishQuery } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang } from "@/lib/i18n";
-import { cleanSpoken, resolveSpoken } from "@/lib/voice-match";
+import { cleanSpoken, resolveSpoken, voiceMessage } from "@/lib/voice-match";
 
 type Row = { id: number; brand: string; series: string; name: string; short: string | null; strengths: string[] };
 const sku = (r: Pick<Row, "brand" | "series" | "name"> & { id: string | number; short?: string | null; pct?: number }): ExploreSku => ({
@@ -71,7 +71,7 @@ describe("spoken and typed flavors", () => {
 
 describe("voice choices", () => {
   it("uses a later alternative when the first finds nothing, and says so", () => {
-    expect(show("en", "zebra lamp", "miami mint")).toMatchObject({ query: "Miami Mint", heard: "zebra lamp" });
+    expect(show("en", "zebra lamp", "miami mint")).toMatchObject({ query: "Miami Mint", heard: "miami mint" });
   });
   it("drops filters only when they hide every match", () => {
     const foger = { ...EMPTY_FILTERS, brand: "Foger" };
@@ -156,5 +156,39 @@ describe("nicotine strength by voice", () => {
     expect(hits.map((h) => h.group.flavorName)).toEqual(["Blue Razz Ice Low"]);
     expect(spanishQuery("baja nicotina")).toBe("2%");
     expect(spanishQuery("baja")).toBe("baja");
+  });
+});
+
+describe("catalog search regressions", () => {
+  const groups = groupFlavors(["Blue Razz Ice", "Blue Raspberry Ice", "Mango Ice", "Mango"].map((name,id) =>
+    sku({ id, name, brand: "Geek Bar", series: "Pulse" })));
+  const names = (q: string) => searchGroups(groups, q, EMPTY_FILTERS).map(h => h.group.flavorName);
+  it("finds both spellings without descriptions and ranks the literal match first", () => {
+    expect(names("blue razz")).toEqual(["Blue Razz Ice", "Blue Raspberry Ice"]);
+    expect(names("blue raspberry")).toEqual(["Blue Raspberry Ice", "Blue Razz Ice"]);
+    expect(names("blue raz")).toHaveLength(2);
+    expect(searchCorrection(groups, "blue razz")).toBeNull();
+  });
+  it("includes unscored ice flavors without assigning ratings", () => {
+    expect(names("icy").sort()).toEqual(searchGroups(groups, "", { ...EMPTY_FILTERS, mood: "extra-icy" })
+      .map(h => h.group.flavorName).sort());
+    expect(names("icy mango")).toEqual(["Mango Ice"]);
+  });
+  it("shows the winning fuzzy alternative", () => {
+    expect(resolveSpoken(["qqqq", "gexk bxr"], groups, EMPTY_FILTERS, "en"))
+      .toMatchObject({ heard: "gexk bxr", query: "Geek Bar" });
+  });
+  it("preserves Spanish display spelling and uses it for correction", () => {
+    const spanish = [{ ...groups[0], searchPhrases: ["Piña fresca"] }];
+    expect(resolveSpoken(["pina fresca"], spanish, EMPTY_FILTERS, "es")?.query).toBe("Piña fresca");
+    expect(searchCorrection(spanish, "fresca")).toBeNull();
+    expect(searchCorrection(spanish, "fresxa")?.to).toBe("fresca");
+  });
+  it("explains a filter reset with or without a substitution", () => {
+    const result = resolveSpoken(["mango"], groups, { ...EMPTY_FILTERS, brand: "Foger" }, "en")!;
+    expect(voiceMessage(result, "en")).toBe("Cleared filters to show results.");
+    expect(voiceMessage(result, "es")).toBe("Se quitaron los filtros para mostrar resultados.");
+    expect(voiceMessage({ ...result, heard: "mangoo" }, "en")).toMatch(/mangoo.*Cleared filters/);
+    expect(voiceMessage({ ...result, clearFilters: false }, "en")).toBe("");
   });
 });
