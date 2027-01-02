@@ -96,6 +96,14 @@ const ES = {
   "Next: tap": "Sigue: toca",
   "in the tray, confirm, then show your pickup code at the counter.": "abajo, confirma y muestra tu código en el mostrador.",
   "Back to browsing": "Seguir viendo",
+  // Detail showcase (mock layout, 2027-01-01)
+  "All flavors": "Todos los sabores", "Add to my list": "Agregar a mi lista",
+  "Max puffs": "Inhalaciones máx.", "Nicotine": "Nicotina", "Formula": "Fórmula",
+  "Nixodine": "Nixodina", "Home": "Inicio", "My List": "Mi lista",
+  "Previous flavor": "Sabor anterior", "Next flavor": "Siguiente sabor",
+  "Other flavors in {series}": "Otros sabores de {series}", "Show {name}": "Ver {name}",
+  "Kiosk navigation": "Navegación del kiosco",
+  "Search flavors or brands": "Busca sabores o marcas",
   // Counter + pickup
   "Review your selection": "Revisa tu selección", "Close selection": "Cerrar selección",
   "Your pickup code": "Tu código",

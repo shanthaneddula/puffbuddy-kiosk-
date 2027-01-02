@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
-  type PointerEvent as ReactPointerEvent } from "react";
+  type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, BatteryMedium, CakeSlice, Check, Citrus,
+  Bookmark, ChevronLeft, ChevronRight, Columns2, Home, LayoutGrid,
   Leaf, LockKeyhole, Mic, Minus, Plus, RotateCw, Scale, Search, ShoppingBag,
   SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
 import { brandConfig } from "@/config/brand";
@@ -24,7 +25,8 @@ import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
 import type { AdminSession } from "@/lib/admin-auth";
 import qrcode from "qrcode-generator";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
-import { productGlowStyle } from "@/lib/product-glow";
+import { productGlowRgb, productGlowStyle } from "@/lib/product-glow";
+import { cutoutFromManifest, loadCutoutManifest } from "@/lib/cutouts";
 import { flavorEs } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang, type Msg } from "@/lib/i18n";
 import { useAdminIdle } from "@/lib/use-admin-idle";
@@ -269,6 +271,9 @@ export function KioskExperience(){
   const detailOriginRectRef=useRef<DOMRect|null>(null);
   const detailHeroRef=useRef<HTMLDivElement|null>(null);
   const detailCloseTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const browseCursorRef=useRef<number|null>(null);
+  const [cutouts,setCutouts]=useState<Record<string,string>|null>(null);
+  const [cutoutFailed,setCutoutFailed]=useState<Record<string,boolean>>({});
   const resultsRef=useRef<HTMLElement|null>(null);
   const gridRef=useRef<HTMLDivElement|null>(null);
   const browsePosRef=useRef<{page:number;resultsScrollTop:number;gridScrollTop:number}|null>(null);
@@ -526,6 +531,7 @@ export function KioskExperience(){
   const tileAd=screen==="explore"&&mode==="results"&&orderedHits.length>0?pageAd:null;
   useEffect(()=>{if(tileAd)countAd(tileAd,"tile");},[tileAd,safePage]);
   const dockVisible=compare.length>0||counterCount>0;
+  useEffect(()=>{ if(screen==="explore"&&!cutouts){let live=true;loadCutoutManifest().then(m=>{if(live)setCutouts(m);});return ()=>{live=false;}} },[screen,detail,cutouts]);
   const detailGroup=detail
     ? groups.find(g=>g.variants.some(v=>v.id===detail.id)) : undefined;
   /* Compare vs selected (Reddy iPad 2026-12-20): Add-selected and
@@ -924,7 +930,7 @@ export function KioskExperience(){
               onClose={()=>setScreen(adminReturn)} onLockSession={reset}/>}
       </div>}
 
-      {screen==="explore"&&<div className={searchDocked&&mode==="idle"?"ex-wrap m1-screen-enter ex-search-docked-idle":"ex-wrap m1-screen-enter"}>
+      {screen==="explore"&&<div className={`${searchDocked&&mode==="idle"?"ex-wrap m1-screen-enter ex-search-docked-idle":"ex-wrap m1-screen-enter"}${detail?" mk-detail-open":""}`}>
         <header className="ex-header">
           {/* Logo tap returns to Mood/Brand discovery from any grid;
               selection tray + compare are preserved. */}
@@ -948,7 +954,7 @@ export function KioskExperience(){
           role="search">
           <Search size={19} className="ex-searchglass" aria-hidden="true"/>
           <input ref={searchRef} value={listening?interim:query} enterKeyHint="search"
-            placeholder={listening?t("Listening… say a flavor or brand"):t("Search flavors, brands, strengths…")}
+            placeholder={listening?t("Listening… say a flavor or brand"):detail?t("Search flavors or brands"):t("Search flavors, brands, strengths…")}
             aria-label={t("Search flavors, brands, strengths")}
             onFocus={()=>{cancelVoice();if(mode==="idle"&&!searchDocked){
               captureSearchFlip();setSearchDocked(true);}}}
@@ -1084,22 +1090,57 @@ export function KioskExperience(){
           </div>}
         </section>}
 
-        {detail&&<div className={`dk-detail-layer dk-phase-${detailPhase}`} data-phase={detailPhase} style={productGlowStyle(detail)}>
-          <div className="m1-detail dk-detail" role="dialog" aria-modal="false" aria-label={`${detail.brand} ${detail.flavor_name}`}>
-            <button type="button" className="detail-close detail-close-corner" aria-label={t("Close product")} title={t("Close")}
-              onClick={()=>closeDetail()}><X size={18}/></button>
-            <div className="m1-detailbody dk-detail-info">
-              <div className="dk-detail-top">
-                <button type="button" className="dk-backbtn" onClick={()=>closeDetail()}>
-                  <ArrowLeft size={16}/> {t("Back to browsing")}</button>
+        {detail&&(()=>{
+          const glowRgb=productGlowRgb(detail);
+          const [gr,gg,gb]=glowRgb.split(",").map(v=>Number(v.trim()));
+          const lightRgb=[gr,gg,gb].map(c=>Math.round(c+(255-c)*0.58)).join(", ");
+          const heroSrc=getProductMedia(detail,"product-page-hero").src;
+          const heroCut=cutoutFromManifest(cutouts,heroSrc);
+          const heroIsCut=Boolean(heroCut&&!cutoutFailed[heroCut]);
+          const price=priceOf(detail);
+          const priceText=price===null?t("Ask staff"):Number.isInteger(price)?`$${price}`:`$${price.toFixed(2)}`;
+          const nicText=detail.format==="battery"?t("Battery")
+            :detail.formula==="nixodine"?t("Nixodine")
+            :detail.nicotine_pct<0?t("Ask staff"):`${detail.nicotine_pct}%`;
+          /* Series thumbnails can jump to a flavor outside the current
+             search/filter list; prev/next then continue from the last
+             flavor that was in the browse list. */
+          const foundIdx=detailGroup?orderedHits.findIndex(h=>h.group.key===detailGroup.key):-1;
+          if(foundIdx>=0)browseCursorRef.current=foundIdx;
+          const listIdx=foundIdx>=0?foundIdx
+            :(browseCursorRef.current!==null&&browseCursorRef.current<orderedHits.length?browseCursorRef.current:-1);
+          const stepFlavor=(dir:number)=>{
+            if(listIdx<0||orderedHits.length<1)return;
+            const n=orderedHits.length;
+            const target=foundIdx>=0?(listIdx+dir+n)%n
+              :dir>0?(listIdx+1)%n:listIdx;
+            if(n<2&&foundIdx>=0)return;
+            const h=orderedHits[target];
+            const g=h.group;
+            setDetail(pickVariant(g,h.matchedVariants));
+            setDetailSourceKey(g.key);
+          };
+          const seriesGroups=groups.filter(g=>g.brand===detail.brand&&g.series===detail.series);
+          const sIdx=detailGroup?seriesGroups.findIndex(g=>g.key===detailGroup.key):-1;
+          const thumbGroups=sIdx<0?[]:Array.from({length:Math.min(3,seriesGroups.length)},
+            (_,i)=>seriesGroups[(sIdx+i)%seriesGroups.length]);
+          const inCompare=Boolean(detailGroup&&compare.includes(detailGroup.key));
+          return <div className={`dk-detail-layer mk-layer dk-phase-${detailPhase}`} data-phase={detailPhase}
+            style={{...productGlowStyle(detail),"--accent-light-rgb":lightRgb} as CSSProperties}>
+          <div className="m1-detail dk-detail mk-detail" role="dialog" aria-modal="false" aria-label={`${detail.brand} ${detail.flavor_name}`}>
+            <div className="mk-info dk-detail-info">
+              <p className="mk-eyebrow">{detail.brand} <span aria-hidden="true">/</span> {detail.series}</p>
+              <h2 className="mk-title">{detail.flavor_name}</h2>
+              {flavorLine(detail.flavor_name)&&<p className="ex-flavor-es detail mk-es" lang="es">{flavorLine(detail.flavor_name)}</p>}
+              {detail.secondary_note&&<p className="mk-desc">{detail.secondary_note}</p>}
+              <div className="mk-stats">
+                {detail.format!=="battery"&&<span><b>{detail.max_puffs?detail.max_puffs.toLocaleString():t("Ask staff")}</b><small>{t("Max puffs")}</small></span>}
+                {detail.format==="battery"&&detail.battery_mah&&<span><b>{detail.battery_mah.toLocaleString()} mAh</b><small>{t("Battery")}</small></span>}
+                {detail.format!=="battery"&&<span><b>{nicText}</b><small>{detail.formula==="nixodine"?t("Formula"):t("Nicotine")}</small></span>}
+                {exploreSettings.showPrice&&<span><b>{priceText}</b><small>{t("Price")}</small></span>}
               </div>
-              <p className="m1-brandline">{detail.brand} · {detail.series}</p>
-              <h2>{detail.flavor_name}</h2>
-              {flavorLine(detail.flavor_name)&&<p className="ex-flavor-es detail" lang="es">{flavorLine(detail.flavor_name)}</p>}
-              <p className="ex-strengthpill detail">{td(strengthPill(detail))}</p>
-              {detail.secondary_note&&!flavorLine(detail.flavor_name)&&<p className="m1-note">{detail.secondary_note}</p>}
               {detailGroup&&detailGroup.variants.length>1&&
-                <div className="ex-chips ex-detailchips" role="group" aria-label={t("Strength")}>
+                <div className="ex-chips ex-detailchips mk-variants" role="group" aria-label={t("Strength")}>
                   {detailGroup.variants.map(v=><button key={v.id} type="button"
                     className={v.id===detail.id?"ex-chip on":"ex-chip"}
                     aria-pressed={v.id===detail.id}
@@ -1108,46 +1149,83 @@ export function KioskExperience(){
                     {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
                       aria-label={t("selected")}>✓</span>}{variantLabel(v)}</button>)}
                 </div>}
-              <div className="detail-specs">
-                {detail.format!=="battery"&&<>
-                <span><b>{td(strengthPill(detail))}</b><small>{t("Strength")}</small></span>
-                <span><b>{detail.max_puffs?detail.max_puffs.toLocaleString():t("Ask staff")}</b><small>{t("Puffs")}</small></span>
-                </>}
-                <span><b>{td(formatLabel(detail))}</b><small>{t("Format")}</small></span>
-                <span><b>{detail.series}</b><small>{t("Series")}</small></span>
-                {exploreSettings.showPrice&&<span><b>{priceOf(detail)!==null?`$${priceOf(detail)!.toFixed(2)}`:t("Ask staff")}</b><small>{t("Price")}</small></span>}
-                {exploreSettings.showStock&&<span><b>{td(stockOf(detail))}</b><small>{t("Stock")}</small></span>}
-                <span><b>{family(detail.flavor_family)}</b><small>{t("Profile")}</small></span>
-                {detail.battery_mah&&<span><b>{detail.battery_mah.toLocaleString()} mAh</b><small>{t("Battery")}</small></span>}
-                {detail.liquid_ml&&<span><b>{detail.liquid_ml} ml</b><small>{t("Liquid")}</small></span>}
-              </div>
-              {detail.sweetness_level>=0&&<Meter label="Sweetness" value={detail.sweetness_level} lang={lang}/>}
-              {detail.cooling_level>=0&&<Meter label="Coolness" value={detail.cooling_level} lang={lang}/>}
-              {(detail.sweetness_level>=0||detail.cooling_level>=0)&&
-                <p className="m1-note ex-draftnote">{t("Scores published by {brand}.",{brand:detail.brand})}</p>}
+              {(detail.sweetness_level>=0||detail.cooling_level>=0)&&<div className="mk-scores">
+                {detail.sweetness_level>=0&&<Meter label="Sweetness" value={detail.sweetness_level} lang={lang}/>}
+                {detail.cooling_level>=0&&<Meter label="Coolness" value={detail.cooling_level} lang={lang}/>}
+                <p className="m1-note ex-draftnote">{t("Scores published by {brand}.",{brand:detail.brand})}</p>
+              </div>}
               {(displayConfig.showShelfSlot&&detail.shelf_slot)&&<p className="m1-note">{t("Shelf {slot}",{slot:detail.shelf_slot})}</p>}
-              <div className="detail-addrow">
-                {renderAddControl(detail,detailGroup,true)}
-                {(counter[detail.id]??0)>0&&<span className="m1-note">{t("Selected for counter")}</span>}
-              </div>
-              <div className="detail-actions">
-                {detailGroup&&<Pill variant="outline" size="md" active={compare.includes(detailGroup.key)}
+              <div className="mk-actions">
+                {(counter[detail.id]??0)>0
+                  ? renderAddControl(detail,detailGroup,true)
+                  : <button type="button" className="mk-add"
+                      aria-label={t("Add {name} to selection",{name:detail.flavor_name})}
+                      onClick={()=>addToCounter(detail)}>
+                      <Plus size={20} strokeWidth={1.8}/> {t("Add to my list")}</button>}
+                {detailGroup&&<button type="button" className={inCompare?"mk-compare on":"mk-compare"}
+                  aria-pressed={inCompare}
+                  aria-label={inCompare?t("Remove from compare"):t("Add to compare")}
+                  title={inCompare?t("In compare ✓"):t("Add to compare")}
                   onClick={()=>toggleCompare(detailGroup.key,detail.flavor_name)}>
-                  <Scale size={16}/> {compare.includes(detailGroup.key)?t("In compare ✓"):t("Add to compare")}</Pill>}
-                {counterCount>0&&<Pill variant="outline" size="md"
-                  onClick={()=>{closeDetail(true);
-                    setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
-                  {t("Review selection ({n})",{n:counterCount})}</Pill>}
+                  <Columns2 size={22} strokeWidth={1.8}/></button>}
+                {(counter[detail.id]??0)>0&&<span className="mk-added">{t("Selected for counter")}</span>}
               </div>
+              <button type="button" className="mk-allflavors dk-backbtn" onClick={()=>closeDetail()}>
+                <LayoutGrid size={20} strokeWidth={1.7}/> {t("All flavors")}</button>
             </div>
-            <div className="m1-detailart dk-detail-stage">
-              <div className="dk-detail-glow" aria-hidden="true"/>
-              <div ref={detailHeroRef} className="dk-detail-hero">
-                <ProductImage product={detail} surface="product-page-hero" eager/>
+            <div className="mk-stage dk-detail-stage">
+              <div className="mk-rings dk-detail-glow" aria-hidden="true"/>
+              <div ref={detailHeroRef} className={`dk-detail-hero mk-hero${heroIsCut?" is-cutout":" is-photo"}`}>
+                {heroIsCut
+                  ? <img className="mk-cutout" src={heroCut!} alt={`${detail.brand} ${detail.series} ${detail.flavor_name}`} draggable={false}
+                      onError={()=>setCutoutFailed(prev=>({...prev,[heroCut!]:true}))}/>
+                  : <ProductImage product={detail} surface="product-page-hero" eager/>}
               </div>
+              {thumbGroups.length>1&&<div className="mk-thumbs" role="group" aria-label={t("Other flavors in {series}",{series:detail.series})}>
+                {thumbGroups.map(g=>{
+                  const tp=pickVariant(g,g.variants);
+                  const tSrc=getProductMedia(tp,"product-page-hero").src;
+                  const tCut=cutoutFromManifest(cutouts,tSrc);
+                  const useCut=Boolean(tCut&&!cutoutFailed[tCut]);
+                  const on=detailGroup?.key===g.key;
+                  return <button key={g.key} type="button" className={on?"mk-thumb on":"mk-thumb"}
+                    style={productGlowStyle(tp)} aria-pressed={on}
+                    aria-label={t("Show {name}",{name:g.flavorName})}
+                    onClick={()=>{if(on)return;setDetail(tp);setDetailSourceKey(g.key);}}>
+                    {useCut
+                      ? <img src={tCut!} alt="" draggable={false} loading="eager"
+                          onError={()=>setCutoutFailed(prev=>({...prev,[tCut!]:true}))}/>
+                      : <ProductImage product={tp} surface="product-page-hero" eager/>}
+                  </button>;
+                })}
+              </div>}
             </div>
           </div>
-        </div>}
+          <nav className="mk-bottom" aria-label={t("Kiosk navigation")}>
+            <div className="mk-nav">
+              <button type="button" onClick={goHomeDiscovery}><Home size={22} strokeWidth={1.7}/>{t("Home")}</button>
+              <button type="button" onClick={()=>{
+                  if(detailGroup&&!compare.includes(detailGroup.key)&&compare.length<2)toggleCompare(detailGroup.key,detail.flavor_name);
+                  openCompare();}}><Columns2 size={22} strokeWidth={1.7}/>{t("Compare")}
+                {compare.length>0&&<span className="mk-navcount">{compare.length}</span>}</button>
+              <button type="button" onClick={()=>{setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
+                <Bookmark size={22} strokeWidth={1.7}/>{t("My List")}
+                {counterCount>0&&<span className="mk-navcount">{counterCount}</span>}</button>
+            </div>
+            <div className="mk-bottom-right">
+              <button type="button" className="mk-filters" aria-controls="kiosk-filters" aria-expanded={filtersOpen}
+                aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
+                onClick={()=>{searchRef.current?.blur();cancelVoice();closeDetail(true);setFiltersOpen(true);}}>
+                <SlidersHorizontal size={20} strokeWidth={1.8}/>{t("Filters")}
+                {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
+              </button>
+              <button type="button" className="mk-arrow" aria-label={t("Previous flavor")} title={t("Previous flavor")}
+                disabled={orderedHits.length<1||listIdx<0||(orderedHits.length<2&&foundIdx>=0)} onClick={()=>stepFlavor(-1)}><ChevronLeft size={22} strokeWidth={1.8}/></button>
+              <button type="button" className="mk-arrow" aria-label={t("Next flavor")} title={t("Next flavor")}
+                disabled={orderedHits.length<1||listIdx<0||(orderedHits.length<2&&foundIdx>=0)} onClick={()=>stepFlavor(1)}><ChevronRight size={22} strokeWidth={1.8}/></button>
+            </div>
+          </nav>
+        </div>;})()}
 
         {/* Thumb corner: filters and page arrows stay in the same
             bottom-right place on every browse screen (one hand, D-023). */}

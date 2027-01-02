@@ -107,7 +107,7 @@ describe("dark showcase detail transition and scroll preservation", () => {
     expect(document.querySelector<HTMLElement>(".dk-detail-layer")?.dataset.phase).toBe("open");
 
     // Click Back to browsing -> enters closing phase, then unmounts after ~350ms
-    fireEvent.click(screen.getByRole("button", { name: /^Back to browsing$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^All flavors$/i }));
     expect(document.querySelector<HTMLElement>(".dk-detail-layer")?.dataset.phase).toBe("closing");
 
     await flush(380);
@@ -157,7 +157,7 @@ describe("dark showcase detail transition and scroll preservation", () => {
     fireEvent.click(tile);
     expect(document.querySelector<HTMLElement>(".dk-detail-layer")?.dataset.phase).toBe("open");
 
-    fireEvent.click(screen.getByRole("button", { name: /^Back to browsing$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^All flavors$/i }));
     expect(document.querySelector(".dk-detail-layer")).toBeNull();
   });
 
@@ -181,5 +181,81 @@ describe("dark showcase detail transition and scroll preservation", () => {
     expect(productGlowRgb({ flavor_name: "Watermelon Lush", flavor_family: "Fruit" })).toBe("242, 92, 132");
     expect(productGlowRgb({ flavor_name: "Mango Peach", flavor_family: "Fruit" })).toBe("245, 152, 66");
     expect(productGlowRgb({ flavor_name: "Grape Blow Pop", flavor_family: "Candy/Sour" })).toBe("164, 118, 245");
+  });
+});
+
+describe("mock detail showcase: thumbnails, prev/next, list and compare", () => {
+  const title = () => document.querySelector(".mk-title")?.textContent;
+
+  it("shows the mock layout pieces and steps through the browse list with prev/next", async () => {
+    stubMatchMedia(false);
+    await openResults();
+    const tiles = Array.from(document.querySelectorAll<HTMLElement>(".ex-tile:not(.ex-tile-filler)"));
+    const names = Array.from(document.querySelectorAll<HTMLElement>(".ex-grid .ex-tile h2")).map((h) => h.textContent);
+    fireEvent.click(tiles[1]);
+    await flush(32);
+    expect(document.querySelector(".mk-bottom")).toBeTruthy();
+    expect(document.querySelector(".mk-add")?.textContent).toContain("Add to my list");
+    expect(screen.getByRole("button", { name: /^All flavors$/i })).toBeTruthy();
+    const start = title();
+    expect(names).toContain(start);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next flavor" }));
+    const afterNext = title();
+    expect(afterNext).not.toBe(start);
+    expect(names.indexOf(afterNext ?? "")).toBe(names.indexOf(start ?? "") + 1);
+    // Still open: stepping must not replay or end the detail layer
+    expect(document.querySelector<HTMLElement>(".dk-detail-layer")?.dataset.phase).toBe("open");
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous flavor" }));
+    expect(title()).toBe(start);
+    fireEvent.click(screen.getByRole("button", { name: "Previous flavor" }));
+    expect(title()).not.toBe(start);
+    fireEvent.click(screen.getByRole("button", { name: "Next flavor" }));
+    expect(title()).toBe(start);
+  });
+
+  it("switches flavor from the series thumbnails", async () => {
+    stubMatchMedia(false);
+    await openResults();
+    const tiles = Array.from(document.querySelectorAll<HTMLElement>(".ex-tile:not(.ex-tile-filler)"));
+    fireEvent.click(tiles[0]);
+    await flush(32);
+    const start = title();
+    const thumbs = Array.from(document.querySelectorAll<HTMLButtonElement>(".mk-thumb"));
+    expect(thumbs.length).toBe(3);
+    expect(thumbs[0].getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(thumbs[1]);
+    expect(title()).not.toBe(start);
+    const selected = document.querySelector(".mk-thumb.on");
+    expect(selected?.getAttribute("aria-label")).toContain(title() ?? "?");
+    expect(document.querySelector<HTMLElement>(".dk-detail-layer")?.dataset.phase).toBe("open");
+  });
+
+  it("adds to My List from the accent button and keeps the quantity stepper", async () => {
+    stubMatchMedia(false);
+    await openResults();
+    const tiles = Array.from(document.querySelectorAll<HTMLElement>(".ex-tile:not(.ex-tile-filler)"));
+    fireEvent.click(tiles[0]);
+    await flush(32);
+    fireEvent.click(document.querySelector(".mk-add")!);
+    expect(document.querySelector(".mk-add")).toBeNull();
+    expect(document.querySelector(".mk-actions .ex-stepper")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /My List/ }));
+    expect(document.querySelector(".counter-sheet")).toBeTruthy();
+  });
+
+  it("translates the new detail labels into Spanish", async () => {
+    stubMatchMedia(false);
+    await openResults();
+    fireEvent.click(screen.getByRole("button", { name: "Español" }));
+    await flush();
+    const tiles = Array.from(document.querySelectorAll<HTMLElement>(".ex-tile:not(.ex-tile-filler)"));
+    fireEvent.click(tiles[0]);
+    await flush(32);
+    expect(document.querySelector(".mk-add")?.textContent).toContain("Agregar a mi lista");
+    expect(document.querySelector(".mk-allflavors")?.textContent).toContain("Todos los sabores");
+    expect(document.querySelector(".mk-nav")?.textContent).toContain("Inicio");
+    expect(document.querySelector(".mk-nav")?.textContent).toContain("Mi lista");
   });
 });
