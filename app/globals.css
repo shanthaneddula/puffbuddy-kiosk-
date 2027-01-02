@@ -2080,8 +2080,8 @@ body { background: #101114; color: #f4f5f7; }
 .br-compare.ex-comparebtn { opacity: .55; }
 .br-look-hybrid.m1-screen-explore .br-tile h2,
 .br-look-hybrid.m1-screen-explore .br-tile .br-price { color: #14151a !important; }
-.br-look-hybrid.m1-screen-explore .br-tile .br-eyebrow { color: #6d7180 !important; }
-.br-tile h2 { padding-left: 2px !important; }
+.br-look-hybrid.m1-screen-explore .br-tile .br-eyebrow { color: #666a78 !important; }
+.br-tile h2 { padding-left: 0 !important; }
 .br-variants {
   position: absolute;
   left: 10px;
@@ -2090,3 +2090,35 @@ body { background: #101114; color: #f4f5f7; }
   z-index: 2;
 }
 .br-look-hybrid .br-variants .ex-chip { background: rgba(255,255,255,.86); color: #1c1d24; }
+
+/* Browse tile text: align brand and series with the tile, flavor name and price. */
+.m1-shell:not(.m1-screen-admin) .br-tile .ex-eyebrow.br-eyebrow {
+  margin: 12px 0 0;
+  padding: 0;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #b4b8c3;
+}
+.m1-shell.br-look-hybrid.m1-screen-explore .br-tile .ex-eyebrow.br-eyebrow {
+  color: #666a78;
+}
+.m1-shell:not(.m1-screen-admin) .br-tile h2 {
+  margin: 2px 0 0;
+  padding: 0;
+  text-align: left;
+}
+.m1-shell:not(.m1-screen-admin) .br-tile .br-foot {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.m1-shell:not(.m1-screen-admin) .br-tile .ex-flavor-es {
+  margin-left: 0;
+  padding-left: 0;
+  text-align: left;
+}
