@@ -22,7 +22,9 @@ import { AttractAdmin, EXPLORE_DEFAULTS, EXPLORE_STORAGE_KEY, bulkSeriesKey,
 import { ATTRACT_DEFAULTS, ATTRACT_STORAGE_KEY, sanitizeAttractSettings,
   type AttractSettings } from "@/config/attract";
 import type { AdminSession } from "@/lib/admin-auth";
+import qrcode from "qrcode-generator";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
+import { productGlowStyle } from "@/lib/product-glow";
 import { flavorEs } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang, type Msg } from "@/lib/i18n";
 import { useAdminIdle } from "@/lib/use-admin-idle";
@@ -63,9 +65,41 @@ const MOOD_ICON: Record<MoodId, typeof Snowflake> = {
   "mint-menthol": Leaf, "hookah": Wind, "devices": BatteryMedium,
 };
 const MOOD_TINT: Record<MoodId,string> = {
-  "extra-icy":"#e3f2fd","fruity":"#ffeef5","sweet-dessert":"#fdf0e4",
-  "mint-menthol":"#e2f5ee","hookah":"#efeafd","devices":"#eeeeee",
+  "extra-icy":"radial-gradient(circle at 82% 18%, rgba(66,158,245,.26), rgba(24,26,31,.98) 68%)",
+  "fruity":"radial-gradient(circle at 82% 18%, rgba(242,92,132,.26), rgba(24,26,31,.98) 68%)",
+  "sweet-dessert":"radial-gradient(circle at 82% 18%, rgba(245,152,66,.26), rgba(24,26,31,.98) 68%)",
+  "mint-menthol":"radial-gradient(circle at 82% 18%, rgba(46,213,178,.26), rgba(24,26,31,.98) 68%)",
+  "hookah":"radial-gradient(circle at 82% 18%, rgba(164,118,245,.26), rgba(24,26,31,.98) 68%)",
+  "devices":"radial-gradient(circle at 82% 18%, rgba(168,178,198,.22), rgba(24,26,31,.98) 68%)",
 };
+type DetailPhase = "idle" | "opening" | "open" | "closing";
+const prefersReducedMotion = (): boolean =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function PickupQr({ code, summary }: { code: string; summary: string }) {
+  const { size, d } = useMemo(() => {
+    const qr = qrcode(0, "M");
+    qr.addData(`PUFFBUDDY:${code}:${summary}`.slice(0, 220));
+    qr.make();
+    const n = qr.getModuleCount();
+    let path = "";
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (qr.isDark(y, x)) path += `M${x + 2} ${y + 2}h1v1h-1z`;
+      }
+    }
+    return { size: n + 4, d: path };
+  }, [code, summary]);
+  return (
+    <svg className="pickup-qr" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges"
+      role="img" aria-label={`QR code for pickup ${code}`}>
+      <rect width={size} height={size} fill="#ffffff" />
+      <path d={d} fill="#101114" />
+    </svg>
+  );
+}
 
 function Meter({label,value,lang}:{label:Msg;value:number;lang:Lang}){
   const text=translate(lang,label);
@@ -230,6 +264,14 @@ export function KioskExperience(){
   const [counter,setCounter]=useState<Record<string,number>>({});
   const [notice,setNotice]=useState<string|null>(null);
   const [detail,setDetail]=useState<Sku|null>(null);
+  const [detailPhase,setDetailPhase]=useState<DetailPhase>("idle");
+  const [detailSourceKey,setDetailSourceKey]=useState<string|null>(null);
+  const detailOriginRectRef=useRef<DOMRect|null>(null);
+  const detailHeroRef=useRef<HTMLDivElement|null>(null);
+  const detailCloseTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const resultsRef=useRef<HTMLElement|null>(null);
+  const gridRef=useRef<HTMLDivElement|null>(null);
+  const browsePosRef=useRef<{page:number;resultsScrollTop:number;gridScrollTop:number}|null>(null);
   const [adminSession,setAdminSession]=useState<AdminSession|null>(null);
   const [page,setPage]=useState(0);
   const [showCompare,setShowCompare]=useState(false);
@@ -296,7 +338,9 @@ export function KioskExperience(){
   const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);
     setSelectedVariant({});setCompare([]);setCounter({});setPickupCode(null);
-    setCounterPhase("review");setNotice(null);setDetail(null);
+    setCounterPhase("review");setNotice(null);
+    if(detailCloseTimerRef.current){clearTimeout(detailCloseTimerRef.current);detailCloseTimerRef.current=null;}
+    setDetail(null);setDetailPhase("idle");setDetailSourceKey(null);detailOriginRectRef.current=null;browsePosRef.current=null;
     setPage(0);setShowCompare(false);
     setShowCounter(false);setCodeOpen(false);setIdleWarn(null);
     setSearchDocked(false);searchFlipRef.current=null;
@@ -350,7 +394,7 @@ export function KioskExperience(){
       else if(codeOpen)setCodeOpen(false);
       else if(showCounter)setShowCounter(false);
       else if(showCompare)setShowCompare(false);
-      else if(detail)setDetail(null);};
+      else if(detail)closeDetailRef.current();};
     window.addEventListener("keydown",onKey);
     return ()=>window.removeEventListener("keydown",onKey);},
     [adOpen,filtersOpen,codeOpen,showCounter,showCompare,detail]);
@@ -547,7 +591,99 @@ export function KioskExperience(){
      Home discovery (Mood/Brand). Search X inside a brand/mood
      context returns to that context grid; otherwise Home. X never
      goes to attract/age gate. */
+  const finishCloseDetail=useCallback(()=>{
+    if(detailCloseTimerRef.current){clearTimeout(detailCloseTimerRef.current);detailCloseTimerRef.current=null;}
+    setDetail(null);
+    setDetailPhase("idle");
+    setDetailSourceKey(null);
+    detailOriginRectRef.current=null;
+    const saved=browsePosRef.current;
+    if(saved){
+      setPage(saved.page);
+      if(resultsRef.current)resultsRef.current.scrollTop=saved.resultsScrollTop;
+      if(gridRef.current)gridRef.current.scrollTop=saved.gridScrollTop;
+      if(typeof requestAnimationFrame==="function"){
+        requestAnimationFrame(()=>{
+          if(resultsRef.current)resultsRef.current.scrollTop=saved.resultsScrollTop;
+          if(gridRef.current)gridRef.current.scrollTop=saved.gridScrollTop;
+        });
+      }
+    }
+  },[]);
+  const openDetail=useCallback((p:Sku,groupKey:string,tileEl?:HTMLElement|null)=>{
+    if(detailCloseTimerRef.current){clearTimeout(detailCloseTimerRef.current);detailCloseTimerRef.current=null;}
+    browsePosRef.current={
+      page:safePage,
+      resultsScrollTop:resultsRef.current?.scrollTop??0,
+      gridScrollTop:gridRef.current?.scrollTop??0,
+    };
+    const visualEl=tileEl?.querySelector<HTMLElement>(".ex-visual")??tileEl??null;
+    detailOriginRectRef.current=visualEl?visualEl.getBoundingClientRect():null;
+    setDetailSourceKey(groupKey);
+    setDetail(p);
+    setDetailPhase(prefersReducedMotion()?"open":"opening");
+  },[safePage]);
+  const closeDetail=useCallback((immediate=false)=>{
+    if(!detail)return;
+    if(immediate||prefersReducedMotion()){
+      finishCloseDetail();
+      return;
+    }
+    if(detailPhase==="closing")return;
+    setDetailPhase("closing");
+    const heroEl=detailHeroRef.current;
+    let targetRect=detailOriginRectRef.current;
+    if(detailSourceKey&&gridRef.current){
+      const match=Array.from(gridRef.current.querySelectorAll<HTMLElement>(".ex-tile"))
+        .find(el=>el.dataset.groupKey===detailSourceKey);
+      const vis=match?.querySelector<HTMLElement>(".ex-visual")??match??null;
+      if(vis)targetRect=vis.getBoundingClientRect();
+    }
+    if(heroEl&&targetRect&&targetRect.width>0&&targetRect.height>0){
+      const cur=heroEl.getBoundingClientRect();
+      if(cur.width>0&&cur.height>0){
+        const dx=(targetRect.left+targetRect.width/2)-(cur.left+cur.width/2);
+        const dy=(targetRect.top+targetRect.height/2)-(cur.top+cur.height/2);
+        const scale=Math.max(0.28,Math.min(1,targetRect.width/cur.width));
+        heroEl.style.transform=`translate3d(${dx}px,${dy}px,0) scale(${scale})`;
+      }
+    }
+    if(detailCloseTimerRef.current)clearTimeout(detailCloseTimerRef.current);
+    detailCloseTimerRef.current=setTimeout(finishCloseDetail,350);
+  },[detail,detailPhase,detailSourceKey,finishCloseDetail]);
+  const closeDetailRef=useRef<(immediate?:boolean)=>void>(()=>{});
+  closeDetailRef.current=closeDetail;
+  useLayoutEffect(()=>{
+    if(detailPhase!=="opening")return;
+    const heroEl=detailHeroRef.current;
+    const origin=detailOriginRectRef.current;
+    let raf1=0,raf2=0;
+    if(heroEl&&origin&&origin.width>0&&origin.height>0){
+      const target=heroEl.getBoundingClientRect();
+      if(target.width>0&&target.height>0){
+        const dx=(origin.left+origin.width/2)-(target.left+target.width/2);
+        const dy=(origin.top+origin.height/2)-(target.top+target.height/2);
+        const scale=Math.max(0.28,Math.min(1,origin.width/target.width));
+        heroEl.style.transition="none";
+        heroEl.style.transform=`translate3d(${dx}px,${dy}px,0) scale(${scale})`;
+        raf1=requestAnimationFrame(()=>{
+          raf2=requestAnimationFrame(()=>{
+            heroEl.style.transition="";
+            heroEl.style.transform="translate3d(0,0,0) scale(1)";
+            setDetailPhase("open");
+          });
+        });
+        return ()=>{cancelAnimationFrame(raf1);cancelAnimationFrame(raf2);};
+      }
+    }
+    raf1=requestAnimationFrame(()=>setDetailPhase("open"));
+    return ()=>cancelAnimationFrame(raf1);
+  },[detailPhase,detail]);
+  useEffect(()=>()=>{if(detailCloseTimerRef.current)clearTimeout(detailCloseTimerRef.current);},[]);
+
   const goHomeDiscovery=useCallback(()=>{
+    if(detailCloseTimerRef.current){clearTimeout(detailCloseTimerRef.current);detailCloseTimerRef.current=null;}
+    setDetail(null);setDetailPhase("idle");setDetailSourceKey(null);
     captureSearchFlip();
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");
     setSearchDocked(false);
@@ -681,10 +817,12 @@ export function KioskExperience(){
         onClick={e=>{e.stopPropagation();toggleCompare(g.key,g.flavorName);}}>
         <Scale size={20}/>
       </button>;
+    const isFlightSource=detail!==null&&detailSourceKey===g.key;
     return <article key={g.key}
-      className={selected?"ex-tile selected":"ex-tile"}
-      style={{animationDelay:`${i*45}ms`}}
-      onClick={()=>setDetail(p)}>
+      data-group-key={g.key}
+      className={`ex-tile${selected?" selected":""}${isFlightSource?" dk-flight-source":""}`}
+      style={{...productGlowStyle(p),animationDelay:`${i*45}ms`}}
+      onClick={e=>openDetail(p,g.key,e.currentTarget)}>
       {selected&&<span className="ex-selected-badge" aria-label={t("Selected")}>
         <Check size={16} strokeWidth={3}/></span>}
       {compareBtn}
@@ -817,6 +955,7 @@ export function KioskExperience(){
             onBlur={()=>{if(mode==="idle"&&!query.trim()&&searchDocked){
               captureSearchFlip();setSearchDocked(false);}}}
             onChange={e=>{const v=e.target.value;setVoiceNote(null);
+              if(detail)closeDetail(true);
               if(mode==="idle"&&!searchDocked)captureSearchFlip();
               setQuery(v);
               if(v.trim()){setFiltersOpen(false);setMode("results");}
@@ -889,8 +1028,9 @@ export function KioskExperience(){
           </section>
         </>}
 
-        {mode==="results"&&<section
-          className={`ex-results ex-rows-${exploreSettings.rows}${filters.brand?" ex-results-brand":""}`}
+        {mode==="results"&&<section ref={resultsRef}
+          className={`ex-results ex-rows-${exploreSettings.rows}${filters.brand?" ex-results-brand":""}${detail&&detailPhase!=="closing"?" ex-results-dimmed":""}`}
+          aria-hidden={detail&&detailPhase!=="closing"?true:undefined}
           aria-label={t("Flavor results")} onPointerDown={blurOnEmptyTap}>
           {(activeChips||(filters.brand&&brandSeries.length>1))&&<div className="ex-chipbar">
           {activeChips}
@@ -909,7 +1049,7 @@ export function KioskExperience(){
             : correction&&<p className="ex-correction" role="status">
               {t("Showing matches for “{to}” — you typed “{from}”.",correction)}</p>}
           {visibleHits.length>0
-            ? <div className="ex-grid" onPointerDown={blurOnEmptyTap}
+            ? <div ref={gridRef} className="ex-grid" onPointerDown={blurOnEmptyTap}
                 onTouchStart={e=>{const x=e.touches[0];swipeRef.current=e.touches.length===1?{x:x.clientX,y:x.clientY}:null;}}
                 onTouchEnd={e=>{const from=swipeRef.current;swipeRef.current=null;const to=e.changedTouches[0];if(!from||!to)return;
                   const dx=to.clientX-from.x;if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(to.clientY-from.y))return;
@@ -944,6 +1084,71 @@ export function KioskExperience(){
           </div>}
         </section>}
 
+        {detail&&<div className={`dk-detail-layer dk-phase-${detailPhase}`} data-phase={detailPhase} style={productGlowStyle(detail)}>
+          <div className="m1-detail dk-detail" role="dialog" aria-modal="false" aria-label={`${detail.brand} ${detail.flavor_name}`}>
+            <button type="button" className="detail-close detail-close-corner" aria-label={t("Close product")} title={t("Close")}
+              onClick={()=>closeDetail()}><X size={18}/></button>
+            <div className="m1-detailbody dk-detail-info">
+              <div className="dk-detail-top">
+                <button type="button" className="dk-backbtn" onClick={()=>closeDetail()}>
+                  <ArrowLeft size={16}/> {t("Back to browsing")}</button>
+              </div>
+              <p className="m1-brandline">{detail.brand} · {detail.series}</p>
+              <h2>{detail.flavor_name}</h2>
+              {flavorLine(detail.flavor_name)&&<p className="ex-flavor-es detail" lang="es">{flavorLine(detail.flavor_name)}</p>}
+              <p className="ex-strengthpill detail">{td(strengthPill(detail))}</p>
+              {detail.secondary_note&&!flavorLine(detail.flavor_name)&&<p className="m1-note">{detail.secondary_note}</p>}
+              {detailGroup&&detailGroup.variants.length>1&&
+                <div className="ex-chips ex-detailchips" role="group" aria-label={t("Strength")}>
+                  {detailGroup.variants.map(v=><button key={v.id} type="button"
+                    className={v.id===detail.id?"ex-chip on":"ex-chip"}
+                    aria-pressed={v.id===detail.id}
+                    onClick={()=>{setDetail(v);
+                      setSelectedVariant(prev=>({...prev,[detailGroup.key]:v.id}));}}>
+                    {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
+                      aria-label={t("selected")}>✓</span>}{variantLabel(v)}</button>)}
+                </div>}
+              <div className="detail-specs">
+                {detail.format!=="battery"&&<>
+                <span><b>{td(strengthPill(detail))}</b><small>{t("Strength")}</small></span>
+                <span><b>{detail.max_puffs?detail.max_puffs.toLocaleString():t("Ask staff")}</b><small>{t("Puffs")}</small></span>
+                </>}
+                <span><b>{td(formatLabel(detail))}</b><small>{t("Format")}</small></span>
+                <span><b>{detail.series}</b><small>{t("Series")}</small></span>
+                {exploreSettings.showPrice&&<span><b>{priceOf(detail)!==null?`$${priceOf(detail)!.toFixed(2)}`:t("Ask staff")}</b><small>{t("Price")}</small></span>}
+                {exploreSettings.showStock&&<span><b>{td(stockOf(detail))}</b><small>{t("Stock")}</small></span>}
+                <span><b>{family(detail.flavor_family)}</b><small>{t("Profile")}</small></span>
+                {detail.battery_mah&&<span><b>{detail.battery_mah.toLocaleString()} mAh</b><small>{t("Battery")}</small></span>}
+                {detail.liquid_ml&&<span><b>{detail.liquid_ml} ml</b><small>{t("Liquid")}</small></span>}
+              </div>
+              {detail.sweetness_level>=0&&<Meter label="Sweetness" value={detail.sweetness_level} lang={lang}/>}
+              {detail.cooling_level>=0&&<Meter label="Coolness" value={detail.cooling_level} lang={lang}/>}
+              {(detail.sweetness_level>=0||detail.cooling_level>=0)&&
+                <p className="m1-note ex-draftnote">{t("Scores published by {brand}.",{brand:detail.brand})}</p>}
+              {(displayConfig.showShelfSlot&&detail.shelf_slot)&&<p className="m1-note">{t("Shelf {slot}",{slot:detail.shelf_slot})}</p>}
+              <div className="detail-addrow">
+                {renderAddControl(detail,detailGroup,true)}
+                {(counter[detail.id]??0)>0&&<span className="m1-note">{t("Selected for counter")}</span>}
+              </div>
+              <div className="detail-actions">
+                {detailGroup&&<Pill variant="outline" size="md" active={compare.includes(detailGroup.key)}
+                  onClick={()=>toggleCompare(detailGroup.key,detail.flavor_name)}>
+                  <Scale size={16}/> {compare.includes(detailGroup.key)?t("In compare ✓"):t("Add to compare")}</Pill>}
+                {counterCount>0&&<Pill variant="outline" size="md"
+                  onClick={()=>{closeDetail(true);
+                    setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
+                  {t("Review selection ({n})",{n:counterCount})}</Pill>}
+              </div>
+            </div>
+            <div className="m1-detailart dk-detail-stage">
+              <div className="dk-detail-glow" aria-hidden="true"/>
+              <div ref={detailHeroRef} className="dk-detail-hero">
+                <ProductImage product={detail} surface="product-page-hero" eager/>
+              </div>
+            </div>
+          </div>
+        </div>}
+
         {/* Thumb corner: filters and page arrows stay in the same
             bottom-right place on every browse screen (one hand, D-023). */}
         <div className="ex-thumb">
@@ -951,7 +1156,7 @@ export function KioskExperience(){
           <button type="button" className={filtersOpen?"ex-filterbtn open":"ex-filterbtn"} aria-controls="kiosk-filters"
             aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
             aria-expanded={filtersOpen}
-            onClick={()=>{searchRef.current?.blur();cancelVoice();if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
+            onClick={()=>{searchRef.current?.blur();cancelVoice();if(detail)closeDetail(true);if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
             <SlidersHorizontal size={19}/>{t("Filters")}
             {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
           </button>
@@ -976,62 +1181,7 @@ export function KioskExperience(){
         </footer>
       </div>}
 
-      {detail&&<div className="m1-overlay" onClick={()=>setDetail(null)}><div className="m1-detail" role="dialog" aria-modal="true" aria-label={`${detail.brand} ${detail.flavor_name}`} onClick={e=>e.stopPropagation()}>
-        <button type="button" className="detail-close detail-close-corner" aria-label={t("Close product")} title={t("Close")}
-          onClick={()=>setDetail(null)}><X size={18}/></button>
-        <div className="m1-detailart"><ProductImage product={detail} surface="product-page-hero"/></div>
-        <div className="m1-detailbody">
-          <p className="m1-brandline">{detail.brand} · {detail.series}</p>
-          <h2>{detail.flavor_name}</h2>
-          {flavorLine(detail.flavor_name)&&<p className="ex-flavor-es detail" lang="es">{flavorLine(detail.flavor_name)}</p>}
-          <p className="ex-strengthpill detail">{td(strengthPill(detail))}</p>
-          {detail.secondary_note&&!flavorLine(detail.flavor_name)&&<p className="m1-note">{detail.secondary_note}</p>}
-          {detailGroup&&detailGroup.variants.length>1&&
-            <div className="ex-chips ex-detailchips" role="group" aria-label={t("Strength")}>
-              {detailGroup.variants.map(v=><button key={v.id} type="button"
-                className={v.id===detail.id?"ex-chip on":"ex-chip"}
-                aria-pressed={v.id===detail.id}
-                onClick={()=>{setDetail(v);
-                  setSelectedVariant(prev=>({...prev,[detailGroup.key]:v.id}));}}>
-                {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
-                  aria-label={t("selected")}>✓</span>}{variantLabel(v)}</button>)}
-            </div>}
-          <div className="detail-specs">
-            {detail.format!=="battery"&&<>
-            <span><b>{td(strengthPill(detail))}</b><small>{t("Strength")}</small></span>
-            <span><b>{detail.max_puffs?detail.max_puffs.toLocaleString():t("Ask staff")}</b><small>{t("Puffs")}</small></span>
-            </>}
-            <span><b>{td(formatLabel(detail))}</b><small>{t("Format")}</small></span>
-            <span><b>{detail.series}</b><small>{t("Series")}</small></span>
-            {exploreSettings.showPrice&&<span><b>{priceOf(detail)!==null?`$${priceOf(detail)!.toFixed(2)}`:t("Ask staff")}</b><small>{t("Price")}</small></span>}
-            {exploreSettings.showStock&&<span><b>{td(stockOf(detail))}</b><small>{t("Stock")}</small></span>}
-            <span><b>{family(detail.flavor_family)}</b><small>{t("Profile")}</small></span>
-            {detail.battery_mah&&<span><b>{detail.battery_mah.toLocaleString()} mAh</b><small>{t("Battery")}</small></span>}
-            {detail.liquid_ml&&<span><b>{detail.liquid_ml} ml</b><small>{t("Liquid")}</small></span>}
-          </div>
-          {detail.sweetness_level>=0&&<Meter label="Sweetness" value={detail.sweetness_level} lang={lang}/>}
-          {detail.cooling_level>=0&&<Meter label="Coolness" value={detail.cooling_level} lang={lang}/>}
-          {(detail.sweetness_level>=0||detail.cooling_level>=0)&&
-            <p className="m1-note ex-draftnote">{t("Scores published by {brand}.",{brand:detail.brand})}</p>}
-          {(displayConfig.showShelfSlot&&detail.shelf_slot)&&<p className="m1-note">{t("Shelf {slot}",{slot:detail.shelf_slot})}</p>}
-          <div className="detail-addrow">
-            {renderAddControl(detail,detailGroup,true)}
-            {(counter[detail.id]??0)>0&&<span className="m1-note">{t("Selected for counter")}</span>}
-          </div>
-          <p className="detail-nextstep">{t("Next: tap")} <b>{t("Review selection")}</b> {t("in the tray, confirm, then show your pickup code at the counter.")}</p>
-          <div className="detail-actions">
-            {detailGroup&&<Pill variant="outline" size="md" active={compare.includes(detailGroup.key)}
-              onClick={()=>toggleCompare(detailGroup.key,detail.flavor_name)}>
-              <Scale size={16}/> {compare.includes(detailGroup.key)?t("In compare ✓"):t("Add to compare")}</Pill>}
-            {counterCount>0&&<Pill variant="outline" size="md"
-              onClick={()=>{setDetail(null);
-                setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
-              {t("Review selection ({n})",{n:counterCount})}</Pill>}
-            <Pill variant="ghost" size="sm" onClick={()=>setDetail(null)}>
-              <ArrowLeft size={15}/> {t("Back to browsing")}</Pill>
-          </div>
-        </div>
-      </div></div>}
+
 
       {adOpen&&screen==="explore"&&<AdOffer ad={adOpen} lang={lang} onClose={()=>setAdOpen(null)}/>}
       {showCompare&&<div className="m1-overlay" onClick={()=>setShowCompare(false)}>
@@ -1056,7 +1206,7 @@ export function KioskExperience(){
               ...(items.some(p=>p.cooling_level>=0)?[{label:"Ice" as const,value:(p:Sku)=>p.cooling_level>=0?`${p.cooling_level}/3 · ${iceLabel(p.cooling_level)}`:"—"}]:[]),
             ];
             return <div className="compare-grid" style={{gridTemplateColumns:`repeat(${Math.max(items.length,1)},1fr)`}}>
-            {items.map((p,ci)=><article key={compareGroups[ci].key} className="compare-col">
+            {items.map((p,ci)=><article key={compareGroups[ci].key} className="compare-col" style={productGlowStyle(p)}>
                 <ProductImage product={p} surface="compare"/>
                 <p className="m1-brandline">{p.brand} · {p.series}</p>
                 <h3>{p.flavor_name}</h3>
@@ -1102,8 +1252,14 @@ export function KioskExperience(){
               onClick={()=>setShowCounter(false)}><X size={18}/></button></div>
           {counterPhase==="confirmed"&&pickupCode
             ? <div className="pickup-code" role="status">
-                <span>{t("Your pickup code")}</span><b>{pickupCode}</b>
-                <p>{t("Show this screen or code at the counter — staff will grab these for you. Code works on this kiosk for 2 hours if the screen resets (“Have a pickup code?”).")}</p></div>
+                <div className="pickup-code-main">
+                  <span>{t("Your pickup code")}</span><b>{pickupCode}</b>
+                  <p>{t("Show this screen or code at the counter — staff will grab these for you. Code works on this kiosk for 2 hours if the screen resets (“Have a pickup code?”).")}</p>
+                </div>
+                <div className="pickup-qr-wrap">
+                  <PickupQr code={pickupCode} summary={counterIds.map(id=>{const s=counterSkuById.get(id);return s?`${counter[id]??1}x ${s.brand} ${s.flavor_name}`:id;}).join(", ")}/>
+                </div>
+              </div>
             : <p className="m1-note">{t("Check your flavors, then confirm to get a 4-digit pickup code to show at the counter.")}</p>}
           <ol className="counter-list">
             {counterIds.map(id=>{const p=counterSkuById.get(id); if(!p)return null;
