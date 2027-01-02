@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Puffbuddy | In-store kiosk",
   description: "An in-store product discovery kiosk.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Puffbuddy" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Puffbuddy" },
   icons: { icon: "/icon.svg", apple: "/apple-icon.svg" },
   formatDetection: { telephone: false },
   other: { "mobile-web-app-capable": "yes" },
@@ -21,7 +21,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  themeColor: "#101114",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
