@@ -97,6 +97,11 @@ const ES = {
   "in the tray, confirm, then show your pickup code at the counter.": "abajo, confirma y muestra tu código en el mostrador.",
   "Back to browsing": "Seguir viendo",
   // Detail showcase (mock layout, 2027-01-01)
+  "Explore flavors": "Explorar sabores", "Browse by brand": "Ver por marca", "All brands": "Todas las marcas",
+  "Search results": "Resultados", "Flavor categories": "Categorías de sabores",
+  "Sweet & dessert": "Dulce y postre", "Mint & menthol": "Menta y mentol", "Hookah": "Hookah",
+  "Devices": "Dispositivos", "Save {name} to My List": "Guardar {name} en Mi lista",
+  "Remove {name} from My List": "Quitar {name} de Mi lista", "{name} removed from My List.": "{name} se quitó de Mi lista.",
   "All flavors": "Todos los sabores", "Add to my list": "Agregar a mi lista",
   "Max puffs": "Inhalaciones máx.", "Nicotine": "Nicotina", "Formula": "Fórmula",
   "Nixodine": "Nixodina", "Home": "Inicio", "My List": "Mi lista",

@@ -163,7 +163,9 @@ function Row<T extends string | number | boolean>({ label, hint, value, options,
 }
 
 export function AttractAdmin({ settings, onChange, onClose, closeLabel,
-  explore, onExploreChange, onLockSession }: {
+  explore, onExploreChange, onLockSession, look, onLookChange }: {
+  look?: { current: "dark" | "hybrid"; status: "idle" | "saving" | "saved" | "failed" };
+  onLookChange?: (look: "dark" | "hybrid") => void;
   settings: AttractSettings;
   onChange: (next: AttractSettings) => void;
   onClose: () => void;
@@ -190,6 +192,15 @@ export function AttractAdmin({ settings, onChange, onClose, closeLabel,
         </div>
         <p className="st-hint">Changes save right away, on this iPad only.</p>
         <div className="st-groups">
+          {look && onLookChange && <Group title="Kiosk look">
+            <Row label="Browse screen" hint="What customers see when browsing flavors. Saved for every kiosk."
+              value={look.current} options={[["dark", "Luxury Dark"], ["hybrid", "Modern Hybrid"]]}
+              onPick={(v) => onLookChange(v)} />
+            <p className="st-hint" role="status">{look.status === "saving" ? "Saving…"
+              : look.status === "saved" ? "Saved. Kiosks pick it up when they load or go back to the welcome screen."
+              : look.status === "failed" ? "Could not save. Check the connection and try again."
+              : "Luxury Dark is the default."}</p>
+          </Group>}
           <Group title="Browsing">
             <Row label="Rows of flavors" hint="More rows, smaller tiles" value={explore.rows}
               options={[[1, "1"], [2, "2"], [3, "3"]]} onPick={(rows) => show({ rows })} />

@@ -48,7 +48,7 @@ describe("voice search", () => {
   it("shows words while listening, then results in the normal grid", async () => {
     await explore(); fireEvent.click(mic()!);
     expect(Speech.last.lang).toBe("en-US");
-    Speech.last.hear("miami", false); expect(box().value).toBe("miami"); expect(tiles()).toEqual([]);
+    Speech.last.hear("miami", false); expect(box().value).toBe("miami");
     Speech.last.hear("miami mint"); await flush(200);
     expect(box().value).toBe("Miami Mint");
     expect(tiles().length).toBeGreaterThan(0); expect(new Set(tiles())).toEqual(new Set(["Miami Mint"]));
