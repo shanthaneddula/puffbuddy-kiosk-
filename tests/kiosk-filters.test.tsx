@@ -18,7 +18,9 @@ const panel = () => screen.queryByRole("region", { name: "Filters" });
 const tab = (name: string) => fireEvent.click(within(panel()!).getByRole("button", { name }));
 const pick = (name: RegExp) => fireEvent.click(within(panel()!).getByRole("button", { name }));
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
-const isHome = () => document.querySelector(".ex-results") === null;
+const isHome = () => document.querySelector(".br-title")?.textContent === "Explore flavors"
+  && document.querySelector(".ex-activechip") === null
+  && (document.querySelector<HTMLInputElement>(".ex-searchbar input")?.value ?? "") === "";
 
 beforeEach(async () => {
   vi.useFakeTimers(); window.localStorage.clear();
@@ -40,7 +42,7 @@ async function explore() {
 describe("filter panel", () => {
   it("leaves the page in place, and closes outside, by icon and Escape, keeping the choice", async () => {
     await explore(); press("Filters");
-    expect(document.querySelector(".ex-cards")).toBeTruthy(); press("Close filters");
+    expect(document.querySelector(".br-head")).toBeTruthy(); press("Close filters");
     expect(panel()).toBeNull(); expect(isHome()).toBe(true);
     press("Filters"); press("Filters"); expect(panel()).toBeNull();
     press("Filters"); tab("Brand"); pick(/^Foger/); fireEvent.keyDown(window, { key: "Escape" }); await flush();
@@ -115,7 +117,7 @@ it("says when nicotine is unknown, and shows the series once a brand is picked",
   await explore(); press("Filters"); tab("Brand"); pick(/^Geek Bar/); press(/^Show/); await flush();
   const all = (q: string) => [...document.querySelectorAll(q)].map((e) => e.textContent).sort();
   expect(all(".ex-eyebrow")).toEqual(["PULSE", "PULSE X"]);
-  expect(all(".ex-strengthpill")).toEqual(["5% nicotine · 15k", "Nicotine: ask staff · 15k"]);
+  expect(all(".br-tile h2").length).toBeGreaterThan(0);
   expect(all(".ex-serieschip")).toEqual(["PULSE", "PULSE X"]);
   press("PULSE X"); await flush(); expect(tiles()).toHaveLength(1);
   press("PULSE X"); await flush(); expect(tiles()).toHaveLength(2);

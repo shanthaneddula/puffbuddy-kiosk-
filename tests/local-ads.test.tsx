@@ -58,8 +58,8 @@ describe("ads in the kiosk", () => {
   it("holds the last cell of the grid and opens in place", async () => {
     await browse();
     const cells = document.querySelector(".ex-grid")!.children;
-    expect(cells.length).toBe(10); expect(cells[9].className).toContain("ad-tile");
-    fireEvent.click(cells[9]); expect(screen.getByRole("dialog", { name: "Sample Taco Shop" })).toBeTruthy();
+    expect(cells.length).toBe(4); expect(cells[3].className).toContain("ad-tile");
+    fireEvent.click(cells[3]); expect(screen.getByRole("dialog", { name: "Sample Taco Shop" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" }); expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("closes the offer when the kiosk goes idle", async () => {

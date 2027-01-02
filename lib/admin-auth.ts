@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminAds, type AdsApi } from "@/lib/local-ads-admin";
+import type { KioskLook } from "@/lib/kiosk-look";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/config/supabase";
 
 /* Admin email-code sign-in (D-016). The database is the real gate:
@@ -18,6 +19,8 @@ export interface AdminSession {
   /** False when the database did not take the row. */
   saveReview: (row: AdminReviewRow) => Promise<boolean>;
   ads: AdsApi;
+  /** Saves the browse look for every kiosk. False when the database refused it. */
+  saveLook: (look: KioskLook) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 export type SendResult =
@@ -80,6 +83,14 @@ export async function verifyAdminCode(rawEmail: string, token: string, load = lo
       session: {
         signOut,
         ads: adminAds(client),
+        saveLook: async (look) => {
+          try {
+            const { data, error: lookError } = await client.from("kiosk_settings")
+              .upsert({ key: "kiosk_look", value: look, updated_at: new Date().toISOString() }, { onConflict: "key" })
+              .select("key");
+            return !lookError && Array.isArray(data) && data.length > 0;
+          } catch { return false; }
+        },
         saveReview: async (row) => {
           try {
             const { error: insertError } = await client.from("admin_reviews").insert(row);

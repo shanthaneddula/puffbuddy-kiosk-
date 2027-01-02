@@ -122,8 +122,8 @@ describe("dark showcase detail transition and scroll preservation", () => {
     // Move to page 2 and set explicit scrollTop on results and grid
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await flush();
-    const page2Label = document.querySelector(".ex-pager [role='status']")?.textContent;
-    expect(page2Label).toMatch(/^(10|11)–/);
+    const page2Label = document.querySelector(".br-pagestatus")?.textContent;
+    expect(page2Label).toMatch(/^5–/);
 
     const resultsEl = document.querySelector<HTMLElement>(".ex-results")!;
     const gridEl = document.querySelector<HTMLElement>(".ex-grid")!;
@@ -144,7 +144,7 @@ describe("dark showcase detail transition and scroll preservation", () => {
     await flush(400);
 
     expect(document.querySelector(".dk-detail-layer")).toBeNull();
-    expect(document.querySelector(".ex-pager [role='status']")?.textContent).toBe(page2Label);
+    expect(document.querySelector(".br-pagestatus")?.textContent).toBe(page2Label);
     expect(resultsEl.scrollTop).toBe(142);
     expect(gridEl.scrollTop).toBe(64);
   });

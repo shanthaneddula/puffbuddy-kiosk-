@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
 import { ArrowLeft, ArrowRight, BatteryMedium, CakeSlice, Check, Citrus,
   Bookmark, ChevronLeft, ChevronRight, Columns2, Home, LayoutGrid,
   Leaf, LockKeyhole, Mic, Minus, Plus, RotateCw, Scale, Search, ShoppingBag,
-  SlidersHorizontal, Snowflake, Wind, X } from "lucide-react";
+  SlidersHorizontal, Snowflake, Wind, X, ChevronDown } from "lucide-react";
 import { brandConfig } from "@/config/brand";
 import { displayConfig } from "@/config/display";
 import { LOCAL_ADS, SHOW_SAMPLES, activeAds, type LocalAd } from "@/config/local-ads";
@@ -27,6 +27,8 @@ import qrcode from "qrcode-generator";
 import { getProductMedia, type ProductMediaCandidate } from "@/lib/product-media";
 import { productGlowRgb, productGlowStyle } from "@/lib/product-glow";
 import { cutoutFromManifest, loadCutoutManifest } from "@/lib/cutouts";
+import { DEFAULT_KIOSK_LOOK, KIOSK_LOOK_CACHE, fetchKioskLook, sanitizeKioskLook,
+  type KioskLook } from "@/lib/kiosk-look";
 import { flavorEs } from "@/lib/flavor-es";
 import { translate, translateValue, type Lang, type Msg } from "@/lib/i18n";
 import { useAdminIdle } from "@/lib/use-admin-idle";
@@ -217,7 +219,7 @@ export function KioskExperience(){
   const [screen,setScreen]=useState<Screen>("attract");
   const [adminReturn,setAdminReturn]=useState<"attract"|"explore">("attract");
   const [adminTab,setAdminTab]=useState<"settings"|"review"|"ads">("review");
-  const [mode,setMode]=useState<"idle"|"results">("idle");
+  const [mode,setMode]=useState<"idle"|"results">("results");
   const [cardTab,setCardTab]=useState<"mood"|"brand">("mood");
   /* Search FLIP glide: docked = search pill physically in header
      (focused from Home, or results). Same DOM node throughout. */
@@ -297,6 +299,32 @@ export function KioskExperience(){
   const stockOf=(p:Sku)=>p.stock_label??"Ask staff";
   const [attractSettings,setAttractSettings]=useState<AttractSettings>(ATTRACT_DEFAULTS);
   const [exploreSettings,setExploreSettings]=useState<ExploreSettings>(EXPLORE_DEFAULTS);
+  /* Browse look chosen by the admin (kiosk_settings on the kiosk database).
+     Cached on the device so the first paint matches; refreshed on load and
+     whenever the kiosk goes back to the welcome screen. */
+  const [kioskLook,setKioskLook]=useState<KioskLook>(DEFAULT_KIOSK_LOOK);
+  const [brandMenuOpen,setBrandMenuOpen]=useState(false);
+  const [lookSaveStatus,setLookSaveStatus]=useState<"idle"|"saving"|"saved"|"failed">("idle");
+  const changeKioskLook=useCallback((look:KioskLook)=>{
+    if(!adminSession)return;
+    setLookSaveStatus("saving");
+    void adminSession.saveLook(look).then(ok=>{
+      if(ok){setKioskLook(look);try{window.localStorage.setItem(KIOSK_LOOK_CACHE,look);}catch{ /* private mode */ }}
+      setLookSaveStatus(ok?"saved":"failed");
+    });
+  },[adminSession]);
+  const refreshKioskLook=useCallback(()=>{
+    void fetchKioskLook().then(look=>{
+      if(!look)return;
+      setKioskLook(look);
+      try{window.localStorage.setItem(KIOSK_LOOK_CACHE,look);}catch{ /* private mode */ }
+    });
+  },[]);
+  useEffect(()=>{
+    try{const cached=window.localStorage.getItem(KIOSK_LOOK_CACHE); if(cached)setKioskLook(sanitizeKioskLook(cached));}catch{ /* keep default */ }
+    refreshKioskLook();
+  },[refreshKioskLook]);
+  useEffect(()=>{ if(screen==="attract")refreshKioskLook(); },[screen,refreshKioskLook]);
   useEffect(()=>{ if(!notice)return;
     const t=setTimeout(()=>setNotice(null),3600); return ()=>clearTimeout(t);
   },[notice]);
@@ -340,7 +368,7 @@ export function KioskExperience(){
   useEffect(()=>{if(screen!=="explore")cancelVoice();},[screen,cancelVoice]);
   /* Idle/session reset keeps any saved pickup code on the device so the
      customer can recover the list with "Have a code?" (2h expiry). */
-  const reset=useCallback(()=>{setScreen("attract");setMode("idle");setCardTab("mood");
+  const reset=useCallback(()=>{setScreen("attract");setMode("results");setCardTab("mood");
     setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);
     setSelectedVariant({});setCompare([]);setCounter({});setPickupCode(null);
     setCounterPhase("review");setNotice(null);
@@ -475,13 +503,14 @@ export function KioskExperience(){
   const familyCounts=useMemo(()=>Object.fromEntries(FAMILY_CHIPS.map(f=>
     [f,searchGroups(groups,f,filters).length])),
     [groups,filters]);
-  const capacity=capacityForRows(exploreSettings.rows);
+  /* Browse tiles: 4 columns, 2 rows, matching the owner's browse mockups. */
+  const capacity=4;
   /* A-Z within mood/brand/series (search score first when querying):
      flavor finding beats brand-diversifying the first screen. */
   const orderedHits=hits;
   /* The ad always holds the bottom-right cell, so flavors never move
      under it. Three rows already leave a spare cell there. */
-  const cells=columnsForRows(exploreSettings.rows)*exploreSettings.rows;
+  const cells=4;
   const perPage=ads.length>0?Math.min(capacity,cells-1):capacity;
   const pageCount=Math.max(1,Math.ceil(orderedHits.length/perPage));
   const safePage=Math.min(page,pageCount-1);
@@ -691,7 +720,7 @@ export function KioskExperience(){
     if(detailCloseTimerRef.current){clearTimeout(detailCloseTimerRef.current);detailCloseTimerRef.current=null;}
     setDetail(null);setDetailPhase("idle");setDetailSourceKey(null);
     captureSearchFlip();
-    setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("idle");
+    setQuery("");setFilters(EMPTY_FILTERS);setFiltersOpen(false);setMode("results");setBrandMenuOpen(false);
     setSearchDocked(false);
     searchRef.current?.blur();
   },[captureSearchFlip]);
@@ -813,33 +842,36 @@ export function KioskExperience(){
     const inCompare=compare.includes(g.key);
     const selected=g.variants.some(v=>(counter[v.id]??0)>0);
     const price=priceOf(p);
-    const actions=<div className="ex-tileactions">
-        {renderAddControl(p,g)}
-      </div>;
-    const compareBtn=<button type="button"
-        className={inCompare?"ex-comparebtn on":"ex-comparebtn"}
-        aria-label={t(inCompare?"Remove {name} from compare":"Add {name} to compare",{name:g.flavorName})}
-        aria-pressed={inCompare} title={t("Compare")}
-        onClick={e=>{e.stopPropagation();toggleCompare(g.key,g.flavorName);}}>
-        <Scale size={20}/>
-      </button>;
+    const priceLabel=price===null?t("Ask staff"):Number.isInteger(price)?`$${price}`:`$${price.toFixed(2)}`;
+    const tileSrc=getProductMedia(p,"product-page-hero").src;
+    const tileCut=cutoutFromManifest(cutouts,tileSrc);
+    const useCut=Boolean(tileCut&&!cutoutFailed[tileCut]);
     const isFlightSource=detail!==null&&detailSourceKey===g.key;
     return <article key={g.key}
       data-group-key={g.key}
-      className={`ex-tile${selected?" selected":""}${isFlightSource?" dk-flight-source":""}`}
+      className={`ex-tile br-tile${selected?" selected":""}${isFlightSource?" dk-flight-source":""}`}
       style={{...productGlowStyle(p),animationDelay:`${i*45}ms`}}
       onClick={e=>openDetail(p,g.key,e.currentTarget)}>
-      {selected&&<span className="ex-selected-badge" aria-label={t("Selected")}>
-        <Check size={16} strokeWidth={3}/></span>}
-      {compareBtn}
-      {/* With a brand picked, the brand is already in the row above. */}
-      <p className="ex-eyebrow">{filters.brand?g.series:`${g.brand} · ${g.series}`}</p>
-      <h2>{g.flavorName}</h2>
-      {flavorLine(g.flavorName)&&<p className="ex-flavor-es" lang="es">{flavorLine(g.flavorName)}</p>}
-      <p className="ex-strengthpill">{td(cardBadge(p))}</p>
-      {lang==="en"&&g.secondaryNote.trim()&&<p className="ex-snippet">{g.secondaryNote.trim()}</p>}
-      <div className="ex-visual"><ProductImage product={p} surface="kiosk-tile"/></div>
-      {g.variants.length>1&&<div className="ex-chips" role="group"
+      <div className={`br-photo${useCut?" is-cutout":" is-photo"}`}>
+        <button type="button"
+          className={inCompare?"ex-comparebtn br-compare on":"ex-comparebtn br-compare"}
+          aria-label={t(inCompare?"Remove {name} from compare":"Add {name} to compare",{name:g.flavorName})}
+          aria-pressed={inCompare} title={t("Compare")}
+          onClick={e=>{e.stopPropagation();toggleCompare(g.key,g.flavorName);}}>
+          <Scale size={16}/></button>
+        <button type="button" className={selected?"br-bookmark on":"br-bookmark"}
+          aria-pressed={selected}
+          aria-label={t(selected?"Remove {name} from My List":"Save {name} to My List",{name:g.flavorName})}
+          onClick={e=>{e.stopPropagation();
+            if(selected){setCounter(prev=>{const next={...prev};for(const v of g.variants)delete next[v.id];return next;});
+              setNotice(t("{name} removed from My List.",{name:g.flavorName}));}
+            else addToCounter(p);}}>
+          <Bookmark size={18} strokeWidth={1.8} fill={selected?"currentColor":"none"}/></button>
+        {useCut
+          ? <img className="br-cutout" src={tileCut!} alt={`${g.brand} ${g.series} ${g.flavorName}`} draggable={false} loading="lazy"
+              onError={()=>setCutoutFailed(prev=>({...prev,[tileCut!]:true}))}/>
+          : <ProductImage product={p} surface="kiosk-tile"/>}
+      {g.variants.length>1&&<div className="ex-chips br-variants" role="group"
         aria-label={t("{name} strengths",{name:g.flavorName})}>
         {g.variants.map(v=><button key={v.id} type="button"
           className={v.id===p.id?"ex-chip on":"ex-chip"} aria-pressed={v.id===p.id}
@@ -848,21 +880,14 @@ export function KioskExperience(){
           {(counter[v.id]??0)>0&&<span className="ex-variant-dot"
             aria-label={t("selected")}>✓</span>}{variantLabel(v)}</button>)}
       </div>}
-      {(exploreSettings.showPrice||exploreSettings.showStock)&&
-        <div className="ex-pricestock">
-          {exploreSettings.showPrice&&price!==null&&
-            <span className="ex-price">${price.toFixed(2)}</span>}
-          {exploreSettings.showPrice&&price===null&&exploreSettings.showStock&&stockOf(p)==="Ask staff"
-            ? <span className="ex-stock">{t("Price & stock: ask staff")}</span>
-            : <>
-                {exploreSettings.showPrice&&price===null&&
-                  <span className="ex-stock">{t("Price: ask staff")}</span>}
-                {exploreSettings.showStock&&
-                  <span className="ex-stock">{td(stockOf(p))}</span>}
-              </>}
-        </div>}
-      {(g.sweetness>=0||g.cooling>=0)&&<MiniBars lang={lang} sweet={Math.max(g.sweetness,0)} cool={Math.max(g.cooling,0)}/>}
-      {actions}
+      </div>
+      <p className="ex-eyebrow br-eyebrow">{filters.brand?g.series:`${g.brand} · ${g.series}`}</p>
+      <h2>{g.flavorName}</h2>
+      {flavorLine(g.flavorName)&&<p className="ex-flavor-es" lang="es">{flavorLine(g.flavorName)}</p>}
+      <div className="br-foot">
+        {exploreSettings.showPrice&&<span className="ex-price br-price">{priceLabel}</span>}
+        <div className="ex-tileactions br-add">{renderAddControl(p,g)}</div>
+      </div>
     </article>;
   };
 
@@ -873,7 +898,7 @@ export function KioskExperience(){
       <h1>{t("Turn your iPad sideways")}</h1><p>{t("Designed for landscape. Rotate to continue.")}</p>
     </div></section>
 
-    <main className={`m1-shell m1-screen-${screen}`} aria-label={`${brandConfig.name} in-store kiosk`}>
+    <main className={`m1-shell m1-screen-${screen} br-look-${kioskLook}`} data-look={kioskLook} aria-label={`${brandConfig.name} in-store kiosk`}>
       {(screen==="attract"||screen==="age")&&<>
         <header className="m1-top">
           <span className="m1-wordmark"><span className="m1-mark">p</span>{brandConfig.name}</span>
@@ -925,6 +950,7 @@ export function KioskExperience(){
           ? <AdsAdmin api={adminSession.ads} closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
               onClose={()=>setScreen(adminReturn)}/>
           : <AttractAdmin settings={attractSettings} onChange={updateAttractSettings}
+              look={{current:kioskLook,status:lookSaveStatus}} onLookChange={changeKioskLook}
               explore={exploreSettings} onExploreChange={updateExploreSettings}
               closeLabel={adminReturn==="explore"?"Back to Explore":"Back to attract"}
               onClose={()=>setScreen(adminReturn)} onLockSession={reset}/>}
@@ -954,7 +980,7 @@ export function KioskExperience(){
           role="search">
           <Search size={19} className="ex-searchglass" aria-hidden="true"/>
           <input ref={searchRef} value={listening?interim:query} enterKeyHint="search"
-            placeholder={listening?t("Listening… say a flavor or brand"):detail?t("Search flavors or brands"):t("Search flavors, brands, strengths…")}
+            placeholder={listening?t("Listening… say a flavor or brand"):t("Search flavors or brands")}
             aria-label={t("Search flavors, brands, strengths")}
             onFocus={()=>{cancelVoice();if(mode==="idle"&&!searchDocked){
               captureSearchFlip();setSearchDocked(true);}}}
@@ -1034,6 +1060,34 @@ export function KioskExperience(){
           </section>
         </>}
 
+        {mode==="results"&&<div className="br-head" hidden={Boolean(detail)} aria-hidden={detail?true:undefined}>
+          <div className="br-titlerow">
+            <h1 className="br-title">{query.trim()?t("Search results"):t("Explore flavors")}</h1>
+            <div className="br-brandmenu">
+              <button type="button" className="br-brandbtn" aria-expanded={brandMenuOpen} aria-haspopup="listbox"
+                onClick={()=>setBrandMenuOpen(o=>!o)}>
+                {filters.brand??t("Browse by brand")} <ChevronDown size={18} strokeWidth={2}/></button>
+              {brandMenuOpen&&<div className="br-brandlist" role="listbox" aria-label={t("Browse by brand")}>
+                <button type="button" role="option" aria-selected={!filters.brand}
+                  className={!filters.brand?"on":""}
+                  onClick={()=>{setFilters(f=>({...f,brand:null,series:null}));setBrandMenuOpen(false);}}>{t("All brands")}</button>
+                {[...new Set(groups.map(g=>g.brand))].sort((a,b)=>a.localeCompare(b)).map(b=>
+                  <button key={b} type="button" role="option" aria-selected={filters.brand===b}
+                    className={filters.brand===b?"on":""}
+                    onClick={()=>{setFilters(f=>({...f,brand:b,series:null}));setMode("results");setBrandMenuOpen(false);}}>{b}</button>)}
+              </div>}
+            </div>
+          </div>
+          <div className="br-chips" role="group" aria-label={t("Flavor categories")}>
+            <button type="button" className={!filters.mood?"br-chip on":"br-chip"} aria-pressed={!filters.mood}
+              onClick={()=>setFilters(f=>({...f,mood:null}))}>{t("All flavors")}</button>
+            {([["fruity","Fruity"],["extra-icy","Extra icy"],["sweet-dessert","Sweet & dessert"],["mint-menthol","Mint & menthol"],["hookah","Hookah"],["devices","Devices"]] as const)
+              .map(([id,label])=><button key={id} type="button"
+                className={filters.mood===id?"br-chip on":"br-chip"} aria-pressed={filters.mood===id}
+                onClick={()=>setFilters(f=>({...f,mood:f.mood===id?null:id}))}>{t(label)}</button>)}
+          </div>
+        </div>}
+
         {mode==="results"&&<section ref={resultsRef}
           className={`ex-results ex-rows-${exploreSettings.rows}${filters.brand?" ex-results-brand":""}${detail&&detailPhase!=="closing"?" ex-results-dimmed":""}`}
           aria-hidden={detail&&detailPhase!=="closing"?true:undefined}
@@ -1060,8 +1114,8 @@ export function KioskExperience(){
                 onTouchEnd={e=>{const from=swipeRef.current;swipeRef.current=null;const to=e.changedTouches[0];if(!from||!to)return;
                   const dx=to.clientX-from.x;if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(to.clientY-from.y))return;
                   const next=safePage+(dx<0?1:-1);if(next>=0&&next<pageCount)setPage(next);}}
-                style={{gridTemplateColumns:`repeat(${columnsForRows(exploreSettings.rows)},1fr)`,
-                        gridTemplateRows:`repeat(${exploreSettings.rows},1fr)`}}>
+                style={{gridTemplateColumns:"repeat(4,minmax(0,1fr))",
+                        gridTemplateRows:"repeat(1,minmax(0,1fr))"}}>
                 {visibleHits.map(renderTile)}
                 {Array.from({length:Math.max(0,perPage-visibleHits.length)},
                   (_,k)=><div key={`filler-${k}`} className="ex-tile ex-tile-filler"
@@ -1081,13 +1135,7 @@ export function KioskExperience(){
                   <Pill variant="outline" size="md" onClick={goHomeDiscovery}>{t("Browse by mood or brand")}</Pill>
                 </div>
               </div>}
-          {hits.length>0&&<div className="ex-pager">
-            <Pill variant="outline" size="sm" disabled={safePage===0} className="ex-pagerbtn" aria-label={t("Previous page")} title={t("Previous page")}
-              onClick={()=>setPage(safePage-1)}><ArrowLeft size={18}/></Pill>
-            <span role="status">{t("{a}–{b} of {n}",{a:safePage*perPage+1,b:safePage*perPage+visibleHits.length,n:hits.length})}</span>
-            <Pill variant="outline" size="sm" disabled={safePage>=pageCount-1} className="ex-pagerbtn" aria-label={t("Next page")} title={t("Next page")}
-              onClick={()=>setPage(safePage+1)}><ArrowRight size={18}/></Pill>
-          </div>}
+
         </section>}
 
         {detail&&(()=>{
@@ -1227,17 +1275,34 @@ export function KioskExperience(){
           </nav>
         </div>;})()}
 
+        <span className="br-pagestatus" hidden role="status">{hits.length>0?`${safePage*perPage+1}–${safePage*perPage+visibleHits.length} of ${hits.length}`:""}</span>
+        {!detail&&<nav className="mk-bottom br-bottom" aria-label={t("Kiosk navigation")}>
+          <div className="mk-nav">
+            <button type="button" onClick={goHomeDiscovery}><Home size={22} strokeWidth={1.7}/>{t("Home")}</button>
+            <button type="button" onClick={openCompare}><Columns2 size={22} strokeWidth={1.7}/>{t("Compare")}
+              {compare.length>0&&<span className="mk-navcount">{compare.length}</span>}</button>
+            <button type="button" onClick={()=>{setCounterPhase(pickupCode?"confirmed":"review");setShowCounter(true);}}>
+              <Bookmark size={22} strokeWidth={1.7}/>{t("My List")}
+              {counterCount>0&&<span className="mk-navcount">{counterCount}</span>}</button>
+          </div>
+          <div className="mk-bottom-right">
+            <button type="button" className="mk-filters br-filters" aria-controls="kiosk-filters" aria-expanded={filtersOpen}
+              aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
+              onClick={()=>{searchRef.current?.blur();cancelVoice();if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
+              <SlidersHorizontal size={20} strokeWidth={1.8}/>{t("Filters")}
+              {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
+            </button>
+            <button type="button" className="mk-arrow" aria-label={t("Previous page")} title={t("Previous page")}
+              disabled={safePage===0} onClick={()=>setPage(safePage-1)}><ChevronLeft size={22} strokeWidth={1.8}/></button>
+            <button type="button" className="mk-arrow" aria-label={t("Next page")} title={t("Next page")}
+              disabled={safePage>=pageCount-1} onClick={()=>setPage(safePage+1)}><ChevronRight size={22} strokeWidth={1.8}/></button>
+          </div>
+        </nav>}
+
         {/* Thumb corner: filters and page arrows stay in the same
             bottom-right place on every browse screen (one hand, D-023). */}
         <div className="ex-thumb">
           {filterPanel}
-          <button type="button" className={filtersOpen?"ex-filterbtn open":"ex-filterbtn"} aria-controls="kiosk-filters"
-            aria-label={filterBadgeCount>0?t("Filters, {n} active",{n:filterBadgeCount}):t("Filters")}
-            aria-expanded={filtersOpen}
-            onClick={()=>{searchRef.current?.blur();cancelVoice();if(detail)closeDetail(true);if(filtersOpen)closeFilters();else setFiltersOpen(true);}}>
-            <SlidersHorizontal size={19}/>{t("Filters")}
-            {filterBadgeCount>0&&<span className="ex-filterbadge" aria-hidden="true">{filterBadgeCount}</span>}
-          </button>
         </div>
         <footer className={dockVisible?"m1-dock show ex-tray":"m1-dock ex-tray"}
           aria-hidden={!dockVisible}>
